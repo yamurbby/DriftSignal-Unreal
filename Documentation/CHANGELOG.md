@@ -24,3 +24,23 @@
 - A normal editor link was blocked because Live Coding was active. `Build.bat` with `-LiveCoding` then compiled successfully (44 seconds, no link step in the log). The editor kept the previous DLL, so reverse still showed DRIFT.
 - Debug readout now starts with build tag `v3`. Normal full link of `DriftSignalEditor` Win64 Development, without `-LiveCoding`, succeeded in 31 seconds and linked `UnrealEditor-DriftSignal.dll`.
 - Owner confirmed `v3` is running: reverse shows SPIN, and driving straight shows grip.
+
+## 2026-11-17 — M1 drift assist v1
+
+- Added `UDSDriftAssistComponent`. While `bIsDrifting` and the slip is past `DriftAssistTargetAngleDegrees`, it applies yaw damping and counter-steer through `UPrimitiveComponent::AddTorqueInRadians` (`bAccelChange` true), scaled by `DriftAssistStrength`. It does not add slip.
+- Assist debug line is `DS assist v1`. The drift line stays `v3`.
+- First compile failed: `VehicleState` is protected. After removing that read, a normal full link succeeded (`Result: Succeeded`, 6 seconds) and linked `UnrealEditor-DriftSignal.dll`. Not driven yet.
+
+## 2026-11-17 — Drift telemetry
+
+- While playing, `ds.Telemetry` (default 1) writes `Saved/Telemetry/drift_<timestamp>.csv` at 20 rows per second and flushes when play ends.
+- The yellow assist line is gone. A session summary stays on screen: drifts started, clean returns to grip, spins that ended a drift, longest drift, max absolute slip. Debug tag is `v4`.
+- Normal full link of `DriftSignalEditor` Win64 Development succeeded (`Result: Succeeded`, 8 seconds) and linked `UnrealEditor-DriftSignal.dll`. Not driven yet.
+
+## 2026-11-17 — Handbrake initiation (v5)
+
+- A 2-minute telemetry pass showed the handbrake slowing the car in a straight line (slip about 3°) and assist never starting because slip stayed under the 32° target. Stopped, slip jumped to ±180 and showed SPIN.
+- While the handbrake is held above 30 km/h, rear wheels (`EAxleType::Rear`) get `SetWheelFrictionMultiplier` scaled by `HandbrakeRearGripMultiplier` (0.2), restored over `HandbrakeGripRecoverySeconds` (0.35). A steer-direction yaw kick uses `HandbrakeYawKick` (1.5 rad/s²).
+- `SetWheelSlipGraphMultiplier` is called with the same scale. `WheelSystem.cpp` multiplies lateral force by `LateralSlipGraphMultiplier` only when the slip graph is not empty. These sports wheels leave `LateralSlipGraph` empty, so the call that changes their lateral limit is `SetWheelFrictionMultiplier` (`FrictionMultiplier` on the grip circle).
+- Assist target default is 18°. Below `DriftLowSpeedGripKmh` (5) slip is 0 and the state is grip. Debug tag is `v5`.
+- Normal full link of `DriftSignalEditor` Win64 Development succeeded (`Result: Succeeded`, 66 seconds) and linked `UnrealEditor-DriftSignal.dll`. Not driven yet.

@@ -3,6 +3,7 @@
 #include "DSVehiclePawn.h"
 #include "DSVehicleTuning.h"
 #include "DSDriftComponent.h"
+#include "DSDriftAssistComponent.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "ChaosVehicleWheel.h"
 #include "DriftSignal.h"
@@ -10,6 +11,7 @@
 ADSVehiclePawn::ADSVehiclePawn()
 {
 	Drift = CreateDefaultSubobject<UDSDriftComponent>(TEXT("Drift"));
+	DriftAssist = CreateDefaultSubobject<UDSDriftAssistComponent>(TEXT("DriftAssist"));
 }
 
 void ADSVehiclePawn::BeginPlay()

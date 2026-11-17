@@ -8,6 +8,7 @@
 
 class UDSVehicleTuning;
 class UDSDriftComponent;
+class UDSDriftAssistComponent;
 class UChaosWheeledVehicleMovementComponent;
 
 /**
@@ -35,6 +36,10 @@ public:
 	/** Slip angle, drift flag, and band. Created in the constructor. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
 	TObjectPtr<UDSDriftComponent> Drift;
+
+	/** Yaw damping and counter-steer while drifting. Created in the constructor. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
+	TObjectPtr<UDSDriftAssistComponent> DriftAssist;
 
 private:
 

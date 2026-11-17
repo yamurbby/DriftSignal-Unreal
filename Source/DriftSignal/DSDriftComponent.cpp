@@ -1,16 +1,28 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DSDriftComponent.h"
+#include "DSDriftAssistComponent.h"
 #include "DSVehiclePawn.h"
 #include "DSVehicleTuning.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
+#include "DriftSignal.h"
 #include "Engine/Engine.h"
+#include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/DateTime.h"
+#include "Misc/Paths.h"
+#include "Serialization/Archive.h"
 
 static TAutoConsoleVariable<int32> CVarDSDriftDebug(
 	TEXT("ds.DriftDebug"),
 	1,
 	TEXT("Temporary drift readout. 0 hides it, 1 shows slip angle, speed, drifting, and band."),
+	ECVF_Default);
+
+static TAutoConsoleVariable<int32> CVarDSTelemetry(
+	TEXT("ds.Telemetry"),
+	1,
+	TEXT("Write Saved/Telemetry/drift_<timestamp>.csv while playing. 0 stops and flushes the file."),
 	ECVF_Default);
 
 namespace DSDrift
@@ -19,7 +31,10 @@ namespace DSDrift
 	constexpr float CmPerSecPerKmh = 100000.0f / 3600.0f;
 
 	/** Bump this whenever UDSDriftComponent behavior changes, so the on-screen line shows which build is running. */
-	const TCHAR* DebugBuildTag = TEXT("v3");
+	const TCHAR* DebugBuildTag = TEXT("v5");
+
+	/** One sample each 1/20 second. */
+	constexpr float TelemetryIntervalSeconds = 1.0f / 20.0f;
 
 	bool AngleInBand(const FDSDriftAngleBand& Band, float AbsoluteAngleDegrees, float PaddingDegrees)
 	{
@@ -50,9 +65,15 @@ UDSDriftComponent::UDSDriftComponent()
 	PrimaryComponentTick.TickGroup = TG_PostPhysics;
 }
 
+UDSDriftComponent::~UDSDriftComponent()
+{
+	CloseTelemetry();
+}
+
 void UDSDriftComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	SessionTime += DeltaTime;
 
 	const ADSVehiclePawn* Vehicle = Cast<ADSVehiclePawn>(GetOwner());
 	const UDSVehicleTuning* Tuning = Vehicle != nullptr ? Vehicle->Tuning.Get() : nullptr;
@@ -60,7 +81,10 @@ void UDSDriftComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	if (Vehicle == nullptr || Tuning == nullptr || Owner == nullptr)
 	{
 		ClearState();
+		NoteSessionState();
 		DrawDebug();
+		DrawSessionSummary();
+		UpdateTelemetry(DeltaTime);
 		return;
 	}
 
@@ -68,8 +92,9 @@ void UDSDriftComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	const FVector HorizontalVelocity(Velocity.X, Velocity.Y, 0.0f);
 	SpeedKmh = HorizontalVelocity.Size() / DSDrift::CmPerSecPerKmh;
 
+	const bool bTooSlowForSlip = SpeedKmh < Tuning->DriftLowSpeedGripKmh;
 	SlipAngleDegrees = 0.0f;
-	if (!HorizontalVelocity.IsNearlyZero())
+	if (!bTooSlowForSlip && !HorizontalVelocity.IsNearlyZero())
 	{
 		FVector Forward = Owner->GetActorForwardVector();
 		Forward.Z = 0.0f;
@@ -84,33 +109,31 @@ void UDSDriftComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 		}
 	}
 
-	const float AbsoluteAngle = FMath::Abs(SlipAngleDegrees);
-
-	// Dot of the ground-plane directions is negative when velocity points behind the nose.
-	// Straight reverse is about 180 degrees, which is that case. A normal drift stays under 90.
 	bool bMovingBackward = false;
-	if (!HorizontalVelocity.IsNearlyZero())
+	bool bReverseGear = false;
+	if (!bTooSlowForSlip)
 	{
-		FVector Forward = Owner->GetActorForwardVector();
-		Forward.Z = 0.0f;
-		if (!Forward.IsNearlyZero())
+		if (!HorizontalVelocity.IsNearlyZero())
 		{
-			bMovingBackward = FVector::DotProduct(Forward, HorizontalVelocity) < 0.0f;
+			FVector Forward = Owner->GetActorForwardVector();
+			Forward.Z = 0.0f;
+			if (!Forward.IsNearlyZero())
+			{
+				bMovingBackward = FVector::DotProduct(Forward, HorizontalVelocity) < 0.0f;
+			}
+		}
+
+		if (const UChaosVehicleMovementComponent* Movement = Vehicle->GetChaosVehicleMovement().Get())
+		{
+			bReverseGear = Movement->GetCurrentGear() < 0 || Movement->GetTargetGear() < 0;
 		}
 	}
 
-	// SetTargetGear documents -1 as reverse, 0 as neutral, and 1+ as forward.
-	// GetCurrentGear lags the request, so a targeted reverse gear counts too.
-	bool bReverseGear = false;
-	if (const UChaosVehicleMovementComponent* Movement = Vehicle->GetChaosVehicleMovement().Get())
-	{
-		bReverseGear = Movement->GetCurrentGear() < 0 || Movement->GetTargetGear() < 0;
-	}
+	const float AbsoluteAngle = FMath::Abs(SlipAngleDegrees);
+	bIsSpinning = !bTooSlowForSlip && AbsoluteAngle > Tuning->DriftSpinAngleDegrees;
+	const bool bCanDrift = !bTooSlowForSlip && !bMovingBackward && !bReverseGear && !bIsSpinning;
 
-	bIsSpinning = AbsoluteAngle > Tuning->DriftSpinAngleDegrees;
-	const bool bCanDrift = !bMovingBackward && !bReverseGear && !bIsSpinning;
-
-	const bool bWasDrifting = bIsDrifting;
+	const bool bDriftingBefore = bIsDrifting;
 	if (!bCanDrift)
 	{
 		bIsDrifting = false;
@@ -127,7 +150,7 @@ void UDSDriftComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	const EDSDriftBand PreviousBand = CurrentBand;
 	CurrentBand = bIsDrifting ? SelectBand(AbsoluteAngle, Tuning) : EDSDriftBand::None;
 
-	if (bIsDrifting != bWasDrifting)
+	if (bIsDrifting != bDriftingBefore)
 	{
 		if (bIsDrifting)
 		{
@@ -145,11 +168,14 @@ void UDSDriftComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	}
 
 	DrawDebug();
+	NoteSessionState();
+	DrawSessionSummary();
+	UpdateTelemetry(DeltaTime);
 }
 
 void UDSDriftComponent::ClearState()
 {
-	const bool bWasDrifting = bIsDrifting;
+	const bool bDriftingBefore = bIsDrifting;
 	const EDSDriftBand PreviousBand = CurrentBand;
 
 	SlipAngleDegrees = 0.0f;
@@ -158,7 +184,7 @@ void UDSDriftComponent::ClearState()
 	bIsSpinning = false;
 	CurrentBand = EDSDriftBand::None;
 
-	if (bWasDrifting)
+	if (bDriftingBefore)
 	{
 		OnDriftEnded.Broadcast();
 	}
@@ -223,4 +249,189 @@ void UDSDriftComponent::DrawDebug() const
 		TuningText);
 
 	GEngine->AddOnScreenDebugMessage(0xD51F7, 0.0f, FColor::Cyan, Message);
+}
+
+void UDSDriftComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	if (CVarDSTelemetry.GetValueOnGameThread() != 0)
+	{
+		OpenTelemetry();
+	}
+}
+
+void UDSDriftComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	CloseTelemetry();
+	Super::EndPlay(EndPlayReason);
+}
+
+void UDSDriftComponent::NoteSessionState()
+{
+	MaxAbsSlipDegrees = FMath::Max(MaxAbsSlipDegrees, FMath::Abs(SlipAngleDegrees));
+
+	if (!bWasDrifting && bIsDrifting)
+	{
+		++DriftsStarted;
+		DriftStartTime = SessionTime;
+		bDriftOpen = true;
+	}
+	else if (bWasDrifting && !bIsDrifting)
+	{
+		LongestCompletedDrift = FMath::Max(LongestCompletedDrift, SessionTime - DriftStartTime);
+		bDriftOpen = false;
+		if (bIsSpinning)
+		{
+			++Spins;
+		}
+		else
+		{
+			++DriftsEndedClean;
+		}
+	}
+
+	bWasDrifting = bIsDrifting;
+}
+
+float UDSDriftComponent::LongestDriftSeconds() const
+{
+	float Longest = LongestCompletedDrift;
+	if (bDriftOpen)
+	{
+		Longest = FMath::Max(Longest, SessionTime - DriftStartTime);
+	}
+	return Longest;
+}
+
+const TCHAR* UDSDriftComponent::StateLabel() const
+{
+	if (bIsDrifting)
+	{
+		return TEXT("DRIFT");
+	}
+	if (bIsSpinning)
+	{
+		return TEXT("SPIN");
+	}
+	return TEXT("grip");
+}
+
+const TCHAR* UDSDriftComponent::BandLabel(const UDSVehicleTuning* Tuning) const
+{
+	if (Tuning != nullptr && FMath::Abs(SlipAngleDegrees) > Tuning->DeepBand.MaxAngleDegrees)
+	{
+		return TEXT("OVER");
+	}
+	return DSDrift::BandName(CurrentBand);
+}
+
+void UDSDriftComponent::DrawSessionSummary() const
+{
+	if (GEngine == nullptr)
+	{
+		return;
+	}
+
+	const FString Message = FString::Printf(
+		TEXT("DS %s  started %d  clean %d  spins %d  longest %.1fs  max slip %.0f deg"),
+		DSDrift::DebugBuildTag,
+		DriftsStarted,
+		DriftsEndedClean,
+		Spins,
+		LongestDriftSeconds(),
+		MaxAbsSlipDegrees);
+	GEngine->AddOnScreenDebugMessage(0xD51F8, 0.0f, FColor::White, Message);
+}
+
+void UDSDriftComponent::UpdateTelemetry(float DeltaTime)
+{
+	const bool bEnabled = CVarDSTelemetry.GetValueOnGameThread() != 0;
+	if (!bEnabled)
+	{
+		if (TelemetryWriter)
+		{
+			CloseTelemetry();
+		}
+		return;
+	}
+
+	if (!TelemetryWriter)
+	{
+		OpenTelemetry();
+	}
+	if (!TelemetryWriter)
+	{
+		return;
+	}
+
+	TelemetryAccumulator += DeltaTime;
+	if (TelemetryAccumulator < DSDrift::TelemetryIntervalSeconds)
+	{
+		return;
+	}
+
+	TelemetryAccumulator = FMath::Min(TelemetryAccumulator - DSDrift::TelemetryIntervalSeconds, DSDrift::TelemetryIntervalSeconds);
+
+	const ADSVehiclePawn* Vehicle = Cast<ADSVehiclePawn>(GetOwner());
+	UChaosWheeledVehicleMovementComponent* Movement = Vehicle != nullptr ? Vehicle->GetChaosVehicleMovement().Get() : nullptr;
+	const UDSDriftAssistComponent* Assist = Vehicle != nullptr ? Vehicle->DriftAssist.Get() : nullptr;
+	const UDSVehicleTuning* Tuning = Vehicle != nullptr ? Vehicle->Tuning.Get() : nullptr;
+	const float Steer = Movement != nullptr ? Movement->GetSteeringInput() : 0.0f;
+	const float Throttle = Movement != nullptr ? Movement->GetThrottleInput() : 0.0f;
+	const int32 Handbrake = (Movement != nullptr && Movement->GetHandbrakeInput()) ? 1 : 0;
+	const float AssistAccel = Assist != nullptr ? Assist->GetLastYawAcceleration() : 0.0f;
+
+	WriteTelemetryLine(FString::Printf(
+		TEXT("%.3f,%.2f,%.2f,%s,%s,%.3f,%.3f,%d,%.3f\n"),
+		SessionTime,
+		SpeedKmh,
+		SlipAngleDegrees,
+		StateLabel(),
+		BandLabel(Tuning),
+		Steer,
+		Throttle,
+		Handbrake,
+		AssistAccel));
+}
+
+void UDSDriftComponent::OpenTelemetry()
+{
+	const FString Directory = FPaths::ProjectSavedDir() / TEXT("Telemetry");
+	IFileManager::Get().MakeDirectory(*Directory, true);
+
+	const FString Stamp = FDateTime::Now().ToString(TEXT("%Y%m%d_%H%M%S"));
+	const FString Path = Directory / FString::Printf(TEXT("drift_%s.csv"), *Stamp);
+	TelemetryWriter = IFileManager::Get().CreateFileWriter(*Path);
+	TelemetryAccumulator = 0.0f;
+	if (!TelemetryWriter)
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("Could not open drift telemetry file %s"), *Path);
+		return;
+	}
+
+	WriteTelemetryLine(TEXT("time,speed_kmh,slip_deg,state,band,steer_input,throttle_input,handbrake,assist_accel\n"));
+	UE_LOG(LogDriftSignal, Log, TEXT("Drift telemetry: %s"), *Path);
+}
+
+void UDSDriftComponent::CloseTelemetry()
+{
+	if (!TelemetryWriter)
+	{
+		return;
+	}
+
+	TelemetryWriter->Flush();
+	delete TelemetryWriter;
+	TelemetryWriter = nullptr;
+}
+
+void UDSDriftComponent::WriteTelemetryLine(const FString& Line)
+{
+	if (!TelemetryWriter)
+	{
+		return;
+	}
+
+	const FTCHARToUTF8 Utf8(*Line);
+	TelemetryWriter->Serialize(const_cast<ANSICHAR*>(Utf8.Get()), Utf8.Length());
 }

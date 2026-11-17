@@ -6,6 +6,8 @@
 #include "Components/ActorComponent.h"
 #include "DSDriftComponent.generated.h"
 
+class FArchive;
+
 class UDSVehicleTuning;
 
 UENUM(BlueprintType)
@@ -33,8 +35,11 @@ class UDSDriftComponent : public UActorComponent
 public:
 
 	UDSDriftComponent();
+	virtual ~UDSDriftComponent() override;
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	/** Signed slip angle, degrees. Zero when horizontal speed is too small to define a direction. */
 	UPROPERTY(BlueprintReadOnly, Category="Drift")
@@ -67,5 +72,26 @@ private:
 
 	void ClearState();
 	EDSDriftBand SelectBand(float AbsoluteAngleDegrees, const UDSVehicleTuning* Tuning) const;
+	void NoteSessionState();
 	void DrawDebug() const;
+	void DrawSessionSummary() const;
+	void UpdateTelemetry(float DeltaTime);
+	void OpenTelemetry();
+	void CloseTelemetry();
+	void WriteTelemetryLine(const FString& Line);
+	const TCHAR* StateLabel() const;
+	const TCHAR* BandLabel(const UDSVehicleTuning* Tuning) const;
+	float LongestDriftSeconds() const;
+
+	float SessionTime = 0.0f;
+	float TelemetryAccumulator = 0.0f;
+	float DriftStartTime = 0.0f;
+	float LongestCompletedDrift = 0.0f;
+	float MaxAbsSlipDegrees = 0.0f;
+	int32 DriftsStarted = 0;
+	int32 DriftsEndedClean = 0;
+	int32 Spins = 0;
+	bool bWasDrifting = false;
+	bool bDriftOpen = false;
+	FArchive* TelemetryWriter = nullptr;
 };

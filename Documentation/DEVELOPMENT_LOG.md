@@ -118,3 +118,64 @@ Owner test: reverse gear and a nose pointing backward of the velocity read about
 The debug band label is OVER when the absolute angle is above `DeepBand.MaxAngleDegrees`. That label does not change `CurrentBand`.
 
 A normal `Build.bat` link failed while the editor had Live Coding active. Re-running with `-LiveCoding` compiled the changed files but did not link the DLL, so the editor kept showing DRIFT in reverse. After the editor was closed, a normal full link succeeded (31 seconds) and linked `UnrealEditor-DriftSignal.dll`. The debug line is tagged `v3`. Owner confirmed that tag is on screen: reverse shows SPIN, and driving straight shows grip.
+
+## 2026-11-17 — Drift assist v1
+
+Keyboard steering is on or off, so the nose often keeps rotating after the slide has started. Assist does not steer for the player and does not push the car into a bigger angle. It only acts when `UDSDriftComponent::bIsDrifting` is true and the car is not spinning.
+
+It ticks in `TG_PrePhysics`, using the drift state from the previous post-physics tick. Yaw rate is the mesh angular velocity (`GetPhysicsAngularVelocityInRadians`) dotted with the actor up vector. `FVehicleState::VehicleWorldAngularVelocity` is the same unit, but `VehicleState` is a protected member of `UChaosVehicleMovementComponent`, so assist does not read it. There is no public in-air query used here. Assist stays off unless the drift component already says the car is drifting, which requires speed and slip on the ground plane.
+
+If absolute slip is above `DriftAssistTargetAngleDegrees`, two terms are added, then clamped:
+
+- Yaw damping opposes the yaw rate. It fades in across `DriftAssistFullEffectDegrees` of extra slip, so the first part of a drift is not braked.
+- Counter-steer acceleration is `sign(slip) * excess degrees * DriftAssistCounterSteer`. Positive slip means velocity is to the right of the nose, and positive yaw acceleration turns the nose right, toward that velocity.
+
+Both terms are multiplied by `DriftAssistStrength`. The torque goes to the skeletal mesh with `AddTorqueInRadians(..., NAME_None, true)`, so the value is an angular acceleration and the chassis mass does not scale it. `UChaosVehicleSimulation::AddTorqueInRadians` is not used: that function is on the simulation object, and `VehicleSimulationPT` is protected.
+
+Tuning knobs on `UDSVehicleTuning`, placeholder defaults:
+
+| Knob | Default | Unit |
+|---|---|---|
+| DriftAssistStrength | 0.35 | 0–1 scale |
+| DriftAssistTargetAngleDegrees | 32 | degrees of absolute slip before assist starts |
+| DriftAssistFullEffectDegrees | 25 | extra degrees until damping is at full scale |
+| DriftAssistYawDamping | 3 | rad/s² per rad/s of yaw, before strength, at full effect |
+| DriftAssistCounterSteer | 0.05 | rad/s² per degree of excess slip, before strength |
+| DriftAssistMaxYawAcceleration | 2.5 | rad/s² cap |
+
+Debug line: `DS assist v1`, console variable `ds.DriftAssistDebug`. The drift readout tag is still `v3` because `UDSDriftComponent` was not changed.
+
+Headers checked in `D:\UE_5.8`:
+
+- `PrimitiveComponent.h` — `AddTorqueInRadians`, `GetPhysicsAngularVelocityInRadians`, `IsSimulatingPhysics`
+- `ChaosVehicleMovementComponent.h` — `AddTorqueInRadians` is on `UChaosVehicleSimulation`; `VehicleState` is protected. Neither is called.
+- `WheeledVehiclePawn.h` — `GetMesh`
+- `Actor.h` — `GetActorUpVector`
+- `EngineBaseTypes.h` — `TG_PrePhysics`
+
+First compile failed because `VehicleState` is protected (`error C2248`). After that read was removed, `Build.bat DriftSignalEditor Win64 Development` linked `UnrealEditor-DriftSignal.dll` and finished `Result: Succeeded` (6 seconds). Not driven. Acceptance is still the keyboard figure-8.
+
+## 2026-11-17 — Drift telemetry
+
+`ds.Telemetry` defaults to 1. While it is on, `UDSDriftComponent` opens `Saved/Telemetry/drift_YYYYMMDD_HHMMSS.csv` through `IFileManager::CreateFileWriter` and writes one row each 1/20 second. `EndPlay` calls `FArchive::Flush` and closes the file. Turning the variable off mid-session does the same flush.
+
+Columns: `time,speed_kmh,slip_deg,state,band,steer_input,throttle_input,handbrake,assist_accel`. State is `grip`, `DRIFT`, or `SPIN`. Band matches the slip line, including `OVER` past the deep-band max. Steering, throttle, and handbrake come from `GetSteeringInput`, `GetThrottleInput`, and `GetHandbrakeInput` on `UChaosVehicleMovementComponent`. `assist_accel` is the yaw acceleration from `UDSDriftAssistComponent`.
+
+The yellow per-frame assist line is removed. The summary line stays up for the whole session: drifts started, drifts that returned to grip, drifts that ended in SPIN, the longest drift in seconds (including the one in progress), and the maximum absolute slip. A reverse that shows SPIN without a drift does not increment the spin count.
+
+Debug tag is `v4` on both the slip line and the summary. `ds.DriftDebug 0` hides only the slip line.
+
+Headers checked for this step: `Misc/Paths.h` `ProjectSavedDir`, `HAL/FileManager.h` `CreateFileWriter` and `MakeDirectory`, `Serialization/Archive.h` `Flush`, `Misc/DateTime.h` `ToString` format `%Y%m%d_%H%M%S`, `ChaosVehicleMovementComponent.h` `GetSteeringInput`, `GetThrottleInput`, `GetHandbrakeInput`, `ActorComponent.h` `EndPlay`.
+
+## 2026-11-17 — Handbrake initiation
+
+Telemetry: at about 100 km/h, full steer plus handbrake kept slip near 3° and slowed the car in a straight line. Throttle plus steer made 13–27° drifts that recovered. Assist never fired because its target was 32°. Near 0 km/h, slip became ±180 and the state was SPIN.
+
+`ChaosWheeledVehicleMovementComponent::SetWheelSlipGraphMultiplier` writes `LateralSlipGraphMultiplier`. In `ChaosVehiclesCore/Private/WheelSystem.cpp`, that multiplier is applied to lateral force only inside the branch where `LateralSlipGraph` is not empty. `UChaosVehicleWheel`'s constructor does not fill that curve, and the sports wheel constructors do not either. `SetWheelFrictionMultiplier` writes `FrictionMultiplier`, which `WheelSystem.cpp` uses as `AvailableGrip = ForceIntoSurface * SurfaceFriction * FrictionMultiplier`. The friction circle then scales both longitudinal and lateral force. That is the call that changes this car.
+
+While `GetHandbrakeInput` is true and speed is above `HandbrakeDriftMinSpeedKmh` (30), each wheel with `EAxleType::Rear` is set to `FrictionForceMultiplier * HandbrakeRearGripMultiplier` (0.2). `SetWheelSlipGraphMultiplier` is passed the same scale so a wheel that does have a curve is reduced too. After release, the scale returns to 1 over `HandbrakeGripRecoverySeconds` (0.35) using `FMath::FInterpConstantTo`. `HandbrakeYawKick` (1.5 rad/s²) times `GetSteeringInput` is added as `AddTorqueInRadians` with `bAccelChange` true. Positive steer yaws right.
+
+`DriftAssistTargetAngleDegrees` default is 18. Below `DriftLowSpeedGripKmh` (5), slip is forced to 0, spin and drift are cleared. Debug tag is `v5`. If `DA_Tuning_Default` still shows 32 for the assist target, that value was saved on the asset and the new C++ default will not replace it; set it to 18.
+
+Normal full link succeeded: `Result: Succeeded`, 66 seconds, `Link [x64] UnrealEditor-DriftSignal.dll`. Not driven.
+
