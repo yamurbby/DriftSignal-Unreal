@@ -32,11 +32,11 @@ Prefix `DS`. Tuning lives in data assets. Per-tick driving logic stays in small 
 
 | Class | Role |
 |---|---|
-| `ADSVehiclePawn` | Subclass of the template wheeled vehicle pawn. Owns components and binds Enhanced Input. |
+| `ADSVehiclePawn` | Subclass of `ADriftSignalSportsCar`. Owns tuning and, later, drift components. |
 | `UDSVehicleTuning` | Data asset: assist strength, steering ramp, handbrake behavior, SHALLOW / MID / DEEP band ranges. |
 | `UDSDriftComponent` | Each tick: slip angle, speed, is-drifting, current band. Broadcasts delegates. |
 | `UDSDriftAssistComponent` | Counter-steer help and yaw damping from the tuning asset. Assist on by default. |
 | `ADSSignalZone` | Volume actor: required band, lock duration, audio. Owns Clarity. |
 | `UDSSignalSubsystem` | World subsystem: locked signals, music layers, "signals found" save. |
 
-`ADSVehiclePawn` should extend `ADriftSignalPawn` (or `ADriftSignalSportsCar` if the sports-car setup is the one we keep) so Chaos movement, cameras, and the template input bindings stay intact. That choice is made in M1, after a driving check in `VehicleBasic`.
+`ADSVehiclePawn` extends `ADriftSignalSportsCar`. `BP_SportsCar_Pawn` already parents that class (asset path `TP_VehicleAdvSportsCar`, redirected in `DefaultEngine.ini`). The sports-car constructor is what fills wheel setups, engine, transmission, steering, and chassis on the Chaos movement component. A parent of only `ADriftSignalPawn` would not run it.

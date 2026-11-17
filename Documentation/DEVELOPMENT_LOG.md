@@ -18,7 +18,70 @@ Vehicle template, module `DriftSignal`. Shared pawn `ADriftSignalPawn : AWheeled
 
 `.gitignore` already excludes `Binaries/`, `Intermediate/`, `Saved/`, `DerivedDataCache/`, `.vs/`, `*.sln`, `*.slnx`, and packaged output. `.gitattributes` sends `uasset`, `umap`, `fbx`, `glb`, `png`, `jpg`, `tga`, `exr`, `wav`, `mp3`, `ogg`, and `blend` through LFS, which is the list in `CLAUDE.md`. Left both files unchanged.
 
+### Owner check (2026-11-17)
+
+Yağmur opened the project in the editor. It compiled with no errors. The template sports car drives in `VehicleBasic`. M0 accepted. That play session was not run from this coding session.
+
 ### Not done
 
-- Project has not been built or played from this session. Compile and "template car drives" are waiting on an editor or command-line build by the owner.
-- No gameplay classes beyond the template. Next milestone is M1 (`ADSVehiclePawn`, `UDSVehicleTuning`), only after the template car is confirmed driving.
+- No drift detection or assist yet.
+
+## 2026-11-17 — M1 vehicle pawn and tuning asset
+
+### Choice
+
+`ADSVehiclePawn` subclasses `ADriftSignalPawn`, not `AWheeledVehiclePawn` and not `ADriftSignalSportsCar`. The template pawn already owns cameras, Enhanced Input, and the Chaos movement component. The sports-car class only adds mesh and wheel defaults that belong on the Blueprint, which is copied from `BP_SportsCar_Pawn`.
+
+### What the code does
+
+`UDSVehicleTuning` is a `UPrimaryDataAsset`. Placeholder defaults:
+
+| Field | Default | Live this step |
+|---|---|---|
+| SteeringRampUpSpeed | 2.0 input units/sec | Yes. Written to `SteeringInputRate.RiseRate` |
+| SteeringRampDownSpeed | 3.5 | Yes. Written to `SteeringInputRate.FallRate` |
+| HandbrakeRampUpSpeed / DownSpeed | 8.0 / 8.0 | Yes, `HandbrakeInputRate` |
+| HandbrakeStrength | 1.0 | Yes. Scales `MaxHandBrakeTorque` on wheels with `bAffectedByHandbrake` |
+| DriftAssistStrength | 0.35 | No. Waiting on the assist component |
+| Shallow / Mid / Deep | 8–22 / 22–40 / 40–65 degrees | No. Waiting on drift detection |
+
+Chaos already ramps steering. Its constructor default rate is 5 (`FVehicleInputRateConfig`). The asset replaces that rate every tick, so there is one ramp, and editing the asset does not need a recompile. An empty Tuning reference leaves the movement component's own rates and logs a warning.
+
+### Engine headers checked (5.8.4 at D:\UE_5.8)
+
+- `Engine/Source/Runtime/Engine/Classes/Engine/DataAsset.h` — `UPrimaryDataAsset`
+- `Engine/Source/Runtime/Engine/Classes/GameFramework/Actor.h` — `BeginPlay`, `Tick(float DeltaSeconds)`
+- `Engine/Plugins/Experimental/ChaosVehiclesPlugin/Source/ChaosVehicles/Public/ChaosVehicleMovementComponent.h` — `SetSteeringInput`, `SetHandbrakeInput`, `FVehicleInputRateConfig::RiseRate` / `FallRate`, `SteeringInputRate`, `HandbrakeInputRate`
+- `Engine/Plugins/Experimental/ChaosVehiclesPlugin/Source/ChaosVehicles/Public/ChaosWheeledVehicleMovementComponent.h` — `Wheels`, `SetWheelHandbrakeTorque`
+- `Engine/Plugins/Experimental/ChaosVehiclesPlugin/Source/ChaosVehicles/Public/ChaosVehicleWheel.h` — `MaxHandBrakeTorque`, `bAffectedByHandbrake` (public after `GENERATED_UCLASS_BODY`)
+- `Engine/Source/Runtime/CoreUObject/Public/UObject/ObjectPtr.h` — `TObjectPtr::Get`
+- `Engine/Source/Runtime/Core/Public/Math/UnrealMathUtility.h` — `FMath::Clamp`, `FMath::IsNearlyEqual`
+
+`CalcHandbrakeInput` is not virtual and returns 0 or 1, so handbrake strength goes through `SetWheelHandbrakeTorque` instead of a float handbrake input.
+
+### Build
+
+`Build.bat DriftSignalEditor Win64 Development` finished with `Result: Succeeded` (66 seconds). UBT warned that MSVC 14.52.37029 is newer than its preferred 14.50.35717 and used the Windows 10.0.26100.0 SDK. Not played.
+
+### Owner check
+
+Yağmur created `BP_DS_SportsCar` (reparented onto `ADSVehiclePawn`), assigned `DA_Tuning_Default`, and set it as the default pawn. The car drives in the editor. Changing Steering Ramp Up Speed on the data asset changes steering without a recompile. That play session was not run from this coding session.
+
+## 2026-11-17 — Parent class check
+
+`BP_SportsCar_Pawn.uasset` stores native parent `/Script/TP_VehicleAdv.TP_VehicleAdvSportsCar`. `Config/DefaultEngine.ini` redirects that to `DriftSignalSportsCar`. Live parent is `ADriftSignalSportsCar`.
+
+`ADriftSignalSportsCar::ADriftSignalSportsCar` writes the Chaos movement component:
+
+- Chassis: `ChassisHeight` 144, `DragCoefficient` 0.31
+- Wheels: `bLegacyWheelFrictionPosition` true, four setups. FL/FR `UDriftSignalSportsWheelFront` on `Phys_Wheel_FL` / `Phys_Wheel_FR`. BL/BR `UDriftSignalSportsWheelRear` on `Phys_Wheel_BL` / `Phys_Wheel_BR`. Offsets zero.
+- Engine: `MaxTorque` 750, `MaxRPM` 7000, `EngineIdleRPM` 900, `EngineBrakeEffect` 0.2, `EngineRevUpMOI` 5, `EngineRevDownRate` 600. Torque curve is not set here (comment points at the Blueprint).
+- Transmission: automatic gears, auto reverse, `FinalRatio` 2.81, change up 6000 / down 2000 RPM, gear change 0.2 s, efficiency 0.9. Forward ratios 4.25, 2.52, 1.66, 1.22, 1.0. Reverse ratio 4.04.
+- Steering: `ESteeringType::Ackermann`, `AngleRatio` 0.7. Steering curve is not set here.
+- Differential is not set in this constructor.
+
+Wheel classes assigned above have their own constructors (`UDriftSignalWheelFront` / `Rear`, then the sports overrides). Those still run as long as the wheel class pointers stay.
+
+Safest small fix: `ADSVehiclePawn` now subclasses `ADriftSignalSportsCar`, so a reparented duplicate still runs this constructor. Moving these numbers into `UDSVehicleTuning` would not bring back the Blueprint torque and steering curves, and it is a larger change than this step needs. The earlier note that said not to subclass the sports car is superseded by this check.
+
+Rebuild of `DriftSignalEditor` Win64 Development after the parent change: `Result: Succeeded` (19 seconds). Driving was confirmed afterward by the owner, recorded above.

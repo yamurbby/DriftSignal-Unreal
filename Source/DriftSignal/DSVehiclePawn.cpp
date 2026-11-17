@@ -1,0 +1,73 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#include "DSVehiclePawn.h"
+#include "DSVehicleTuning.h"
+#include "ChaosWheeledVehicleMovementComponent.h"
+#include "ChaosVehicleWheel.h"
+#include "DriftSignal.h"
+
+ADSVehiclePawn::ADSVehiclePawn()
+{
+}
+
+void ADSVehiclePawn::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (Tuning == nullptr)
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("%s has no UDSVehicleTuning. Steering keeps the Chaos movement component rates."), *GetName());
+	}
+
+	ApplyTuning();
+}
+
+void ADSVehiclePawn::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	ApplyTuning();
+}
+
+void ADSVehiclePawn::ApplyTuning()
+{
+	if (Tuning == nullptr)
+	{
+		return;
+	}
+
+	UChaosWheeledVehicleMovementComponent* Movement = GetChaosVehicleMovement().Get();
+	if (Movement == nullptr)
+	{
+		return;
+	}
+
+	// Chaos already ramps RawSteeringInput in PreTickGT. These rates are that ramp.
+	Movement->SteeringInputRate.RiseRate = Tuning->SteeringRampUpSpeed;
+	Movement->SteeringInputRate.FallRate = Tuning->SteeringRampDownSpeed;
+	Movement->HandbrakeInputRate.RiseRate = Tuning->HandbrakeRampUpSpeed;
+	Movement->HandbrakeInputRate.FallRate = Tuning->HandbrakeRampDownSpeed;
+
+	if (Movement->Wheels.Num() == 0)
+	{
+		return;
+	}
+
+	const float Strength = FMath::Clamp(Tuning->HandbrakeStrength, 0.0f, 1.0f);
+	if (FMath::IsNearlyEqual(AppliedHandbrakeStrength, Strength))
+	{
+		return;
+	}
+
+	for (int32 WheelIndex = 0; WheelIndex < Movement->Wheels.Num(); ++WheelIndex)
+	{
+		const UChaosVehicleWheel* Wheel = Movement->Wheels[WheelIndex];
+		if (Wheel == nullptr || !Wheel->bAffectedByHandbrake)
+		{
+			continue;
+		}
+
+		Movement->SetWheelHandbrakeTorque(WheelIndex, Wheel->MaxHandBrakeTorque * Strength);
+	}
+
+	AppliedHandbrakeStrength = Strength;
+}
