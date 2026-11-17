@@ -1,0 +1,66 @@
+# DRIFT//SIGNAL — Roadmap to Gift Build (deadline 10 Dec 2026)
+
+Decisions (2026-11-17):
+- Core mechanic: **Signal Lock** approved (drift = radio tuner; Clarity replaces points).
+- Deadline: playable gift build by **10 Dec 2026** (~23 days). Internal target: 8 Dec, 2 days buffer.
+- Player input: **keyboard** (no gamepad). Target machine: **Monster Abra A5** (exact version TBD — the A5 line ranges from GTX 1050 to RTX 3060; most recent versions use RTX 3050 4GB). Plan for RTX 3050 4GB laptop GPU until the version is known.
+- Engine: **Unreal Engine 5.8**, project at `D:\DriftSignal` (C++, Vehicle template). Compiler: Visual Studio Community 2026.
+- Car: Vehicle template car for now (a Sketchfab NFS-ripped R34 was rejected for licensing reasons).
+- Tools: Cursor for day 1 (skeleton), Claude Code afterwards.
+
+## Keyboard consequences (design)
+- Keyboard steering/throttle are digital (on/off). Precise continuous drift angle is hard.
+- So Signal Lock uses **3 wide frequency bands** (SHALLOW / MID / DEEP drift angle) instead of a continuous dial. Each signal asks for one band; Clarity = time held inside band without spinning out.
+- Steering input gets smoothing/ramp in Enhanced Input or the assist component; drift assist is stronger by default.
+
+## Performance targets (until hardware confirmed)
+- 1080p, 60 fps target on RTX 3050 4GB laptop; 4 GB VRAM budget is the main limit.
+- Default: no Lumen / no hardware ray tracing; emissive materials + a limited number of dynamic lights + fog for the night look. Re-evaluate after measuring on the real machine.
+- Textures mostly 1K–2K; small map, no World Partition / PCG.
+
+## Milestones
+
+### M0 — Foundation (Nov 17–18, Cursor day)
+- C++ project `DriftSignal` from the Vehicle template (created).
+- Git + Git LFS, proper .gitignore (Binaries, Intermediate, Saved, DerivedDataCache).
+- Enhanced Input keyboard mapping (WASD/arrows, Space = handbrake).
+- CLAUDE.md + this roadmap in repo.
+- **Accept:** template car drives in a test map; project builds from a clean clone.
+
+### M1 — Driving & drift feel (Nov 19–25)
+- Vehicle Data Asset (tuning values), DriftAssist component (C++), follow camera tuned for drifting.
+- Tire smoke + fading skid marks (basic).
+- **Accept:** on keyboard, can start, hold and recover a drift in a figure-8 test area; recovers without spinning in ~4 of 5 attempts.
+
+### M2 — Signal Lock prototype (Nov 26–Dec 1) ← the game's identity
+- One signal zone: static audio near it, target band shown on a waveform HUD.
+- Clarity calculation from drift angle band + duration; crossfade static → clear transmission.
+- On lock: persistent signal trail at that spot + one music stem added.
+- **Accept:** a person who has never seen it locks a signal within 2 minutes with only a one-line hint.
+
+### M3 — World & content (Dec 2–5)
+- Graybox → simple dressed district: port/industrial loop + one hillside road.
+- 4–5 signals, each a voice fragment or music stem; final **LAST TRANSMISSION** = personal birthday message (gift build).
+- Night lighting pass with the color rules (deep purple / electric blue / signal orange as accent only).
+- **Accept:** full playthrough (find all signals → last transmission) in ~15–25 minutes.
+
+### M4 — Look, menu, package (Dec 6–8)
+- Car look — **decision gate on Dec 5:** if M1–M3 are on time, try ONE license-clean car body (Blender cleanup, wheel bones). Otherwise keep template car with custom paint/material.
+- Minimal menu (TUNE IN / FREQUENCIES / quit), basic graphics preset.
+- Package Windows build; test on the Abra A5 (or a similar machine).
+- **Accept:** packaged .exe runs start-to-finish on the target laptop at stable frame rate.
+
+### Buffer (Dec 9–10)
+Bug fixes only. No new features.
+
+## After the gift
+Public build (neutral ending, credits, license-clean assets) on itch.io + GitHub repo + 30–60 s gameplay video for the portfolio.
+
+## Cut for the gift build (possible post-gift / portfolio v2)
+Garage, customization, multiple cars, highway, replay, save system beyond "signals found", points mode, characters/mocap.
+
+## Top risks
+1. Chaos Vehicle drift feel on keyboard takes longer than planned → M1 can borrow 2 days from M3 content.
+2. Exams / school load → keep each work session to one small, buildable feature.
+3. Car mesh → Chaos vehicle setup is a time sink → decision gate, template car fallback.
+4. Audio licensing → only use WeLoveIndies tracks whose license allows it; voice lines can be self-recorded.
