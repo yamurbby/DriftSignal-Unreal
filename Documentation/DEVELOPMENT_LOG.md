@@ -85,3 +85,36 @@ Wheel classes assigned above have their own constructors (`UDriftSignalWheelFron
 Safest small fix: `ADSVehiclePawn` now subclasses `ADriftSignalSportsCar`, so a reparented duplicate still runs this constructor. Moving these numbers into `UDSVehicleTuning` would not bring back the Blueprint torque and steering curves, and it is a larger change than this step needs. The earlier note that said not to subclass the sports car is superseded by this check.
 
 Rebuild of `DriftSignalEditor` Win64 Development after the parent change: `Result: Succeeded` (19 seconds). Driving was confirmed afterward by the owner, recorded above.
+
+## 2026-11-17 — Drift detection
+
+`UDSDriftComponent` ticks in `TG_PostPhysics` on `ADSVehiclePawn`. Slip angle is `acos` of the ground-plane dot product of actor forward and velocity. The sign comes from the Z component of their cross product: positive means velocity is to the right of the nose. Angle is 0 when horizontal velocity is nearly zero.
+
+`bIsDrifting` turns on at `DriftEnterSpeedKmh` (30) and `DriftEnterAngleDegrees` (12), and off below `DriftExitSpeedKmh` (22) or `DriftExitAngleDegrees` (8). While drifting, the band is SHALLOW 8–22, MID 22–40, or DEEP 40–65. A shared edge goes to the deeper band. The current band stays for `DriftBandHysteresisDegrees` (2) past its edge. Outside a band, or when not drifting, the band is None. `OnDriftStarted`, `OnDriftEnded`, and `OnDriftBandChanged` fire only on a change.
+
+The readout uses `UEngine::AddOnScreenDebugMessage`. Console variable `ds.DriftDebug` (`TAutoConsoleVariable<int32>`, default 1).
+
+Headers checked in `D:\UE_5.8`:
+
+- `GameFramework/Actor.h` — `GetVelocity`, `GetActorForwardVector`
+- `Components/ActorComponent.h` — `TickComponent`
+- `Engine/EngineBaseTypes.h` — `TG_PostPhysics`, `FTickFunction::TickGroup`, `ELevelTick`, `FActorComponentTickFunction`
+- `Engine/Engine.h` — `AddOnScreenDebugMessage`, `GEngine`
+- `Delegates/DelegateCombinations.h` — `DECLARE_DYNAMIC_MULTICAST_DELEGATE`, `_OneParam`
+- `HAL/IConsoleManager.h` — `TAutoConsoleVariable` constructor `(Name, Default, Help, Flags)`, `GetValueOnGameThread`, `ECVF_Default`
+- `GenericPlatformMath.h` — `FMath::Acos`, `FMath::Sign`
+- `Math/UnrealMathUtility.h` — `FMath::RadiansToDegrees`, `FMath::Clamp`, `FMath::Abs`
+- `Math/Vector.h` — `IsNearlyZero`, `GetSafeNormal`, `DotProduct`, `CrossProduct`
+- `Math/Color.h` — `FColor::Cyan`
+
+`Build.bat DriftSignalEditor Win64 Development` after this component: `Result: Succeeded` (45 seconds). Not driven yet. Acceptance is a handbrake circle in `VehicleBasic` with angles that match the band on screen.
+
+### Reverse and spin
+
+Owner test: reverse gear and a nose pointing backward of the velocity read about ±180° and showed DRIFT.
+
+`GetCurrentGear` and `GetTargetGear` are on `UChaosVehicleMovementComponent`. `SetTargetGear` in that header says -1 is reverse, 0 is neutral, 1+ is forward. Either gear below 0 blocks a drift. So does a negative ground-plane dot of actor forward and velocity. `DriftSpinAngleDegrees` defaults to 90. Above that, `bIsSpinning` is set, `bIsDrifting` is clear, and `CurrentBand` is None. The debug word is SPIN. A straight reverse is about 180°, so it shows SPIN rather than DRIFT.
+
+The debug band label is OVER when the absolute angle is above `DeepBand.MaxAngleDegrees`. That label does not change `CurrentBand`.
+
+A normal `Build.bat` link failed while the editor had Live Coding active. Re-running with `-LiveCoding` compiled the changed files but did not link the DLL, so the editor kept showing DRIFT in reverse. After the editor was closed, a normal full link succeeded (31 seconds) and linked `UnrealEditor-DriftSignal.dll`. The debug line is tagged `v3`. Owner confirmed that tag is on screen: reverse shows SPIN, and driving straight shows grip.

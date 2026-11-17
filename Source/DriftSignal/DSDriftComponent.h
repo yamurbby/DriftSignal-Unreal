@@ -1,0 +1,71 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "DSDriftComponent.generated.h"
+
+class UDSVehicleTuning;
+
+UENUM(BlueprintType)
+enum class EDSDriftBand : uint8
+{
+	None,
+	Shallow,
+	Mid,
+	Deep
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDSDriftStateSignature);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDSDriftBandSignature, EDSDriftBand, NewBand);
+
+/**
+ * Reads slip angle and speed each tick. No assist and no score.
+ * Slip angle is the angle on the ground plane between the actor forward vector and velocity.
+ * Positive degrees means the velocity points to the right of the nose.
+ */
+UCLASS(ClassGroup=(DriftSignal), meta=(BlueprintSpawnableComponent))
+class UDSDriftComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+
+	UDSDriftComponent();
+
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	/** Signed slip angle, degrees. Zero when horizontal speed is too small to define a direction. */
+	UPROPERTY(BlueprintReadOnly, Category="Drift")
+	float SlipAngleDegrees = 0.0f;
+
+	/** Horizontal speed, kilometres per hour. */
+	UPROPERTY(BlueprintReadOnly, Category="Drift")
+	float SpeedKmh = 0.0f;
+
+	UPROPERTY(BlueprintReadOnly, Category="Drift")
+	bool bIsDrifting = false;
+
+	/** Absolute slip is above the tuning spin angle. Not a drift. */
+	UPROPERTY(BlueprintReadOnly, Category="Drift")
+	bool bIsSpinning = false;
+
+	UPROPERTY(BlueprintReadOnly, Category="Drift")
+	EDSDriftBand CurrentBand = EDSDriftBand::None;
+
+	UPROPERTY(BlueprintAssignable, Category="Drift")
+	FDSDriftStateSignature OnDriftStarted;
+
+	UPROPERTY(BlueprintAssignable, Category="Drift")
+	FDSDriftStateSignature OnDriftEnded;
+
+	UPROPERTY(BlueprintAssignable, Category="Drift")
+	FDSDriftBandSignature OnDriftBandChanged;
+
+private:
+
+	void ClearState();
+	EDSDriftBand SelectBand(float AbsoluteAngleDegrees, const UDSVehicleTuning* Tuning) const;
+	void DrawDebug() const;
+};

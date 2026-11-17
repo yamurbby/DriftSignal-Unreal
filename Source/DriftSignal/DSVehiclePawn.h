@@ -7,6 +7,7 @@
 #include "DSVehiclePawn.generated.h"
 
 class UDSVehicleTuning;
+class UDSDriftComponent;
 class UChaosWheeledVehicleMovementComponent;
 
 /**
@@ -27,9 +28,13 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** Data asset for steering ramp, handbrake, and (later) drift bands. */
+	/** Data asset for steering ramp, handbrake, and drift detection. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="DriftSignal")
 	TObjectPtr<UDSVehicleTuning> Tuning;
+
+	/** Slip angle, drift flag, and band. Created in the constructor. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
+	TObjectPtr<UDSDriftComponent> Drift;
 
 private:
 
