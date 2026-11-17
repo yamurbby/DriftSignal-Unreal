@@ -60,3 +60,8 @@
 - CSV adds `target_deg`. Debug tag is `v7`.
 - Normal full link of `DriftSignalEditor` Win64 Development succeeded (`Result: Succeeded`, 43 seconds) and linked `UnrealEditor-DriftSignal.dll`. Not driven yet.
 - Owner tested `v7`: median drift 2.4 s (was 0.6 s), longest 4.2 s, 10 drifts, 1 spin.
+
+## 2026-11-18 — Telemetry analyzer
+
+- Added `Tools/analyze_telemetry.py` (Python 3, stdlib only). It prints each drift, session totals, and handbrake/throttle habits. `|slip|` below 5 km/h is ignored.
+- Ran it on all six `Saved/Telemetry` CSVs. Exit code 0. No editor build; the script is not part of the Unreal module.

@@ -209,3 +209,26 @@ Headers checked: `ChaosVehicleMovementComponent.h` `SetSteeringInput`, `GetSteer
 
 Normal full link succeeded: `Result: Succeeded`, 43 seconds, `Link [x64] UnrealEditor-DriftSignal.dll`. Not driven.
 
+## 2026-11-18 — Telemetry analyzer
+
+`Tools/analyze_telemetry.py` reads a telemetry CSV with the stdlib `csv` module. Drifts are groups of `drift_id` when that column exists, otherwise contiguous `DRIFT` rows. The end state is the first row after the drift. `|slip|` samples below 5 km/h are skipped. Ran on all six files in `Saved/Telemetry`. Exit code 0.
+
+Latest file, `drift_20261117_234629.csv`:
+
+```
+file: drift_20261117_234629.csv
+rows: 1041
+drifts: 7
+  1  start 8.99s  duration 0.61s  entry 63 km/h  exit 28 km/h  max |slip| 24 deg  bands SHALLOW  end grip
+  2  start 14.75s  duration 0.89s  entry 72 km/h  exit 18 km/h  max |slip| 58 deg  bands SHALLOW,MID,DEEP  end grip
+  3  start 21.66s  duration 0.90s  entry 47 km/h  exit 48 km/h  max |slip| 23 deg  bands SHALLOW  end grip
+  4  start 25.75s  duration 0.80s  entry 65 km/h  exit 23 km/h  max |slip| 40 deg  bands SHALLOW,MID  end grip
+  5  start 30.25s  duration 1.54s  entry 76 km/h  exit 38 km/h  max |slip| 67 deg  bands SHALLOW,MID,DEEP  end SPIN
+  6  start 36.63s  duration 5.45s  entry 82 km/h  exit 83 km/h  max |slip| 66 deg  bands SHALLOW,MID,DEEP  end grip
+  7  start 48.13s  duration 1.21s  entry 71 km/h  exit 10 km/h  max |slip| 64 deg  bands SHALLOW,MID,DEEP  end SPIN
+session: drifts 7  clean 5  spins 2  median 0.90s  max 5.45s
+drift rows: handbrake on 100% of rows, mean throttle 0.87, throttle > 0.5 on 87% of rows
+session rows: handbrake on 62% of rows, mean throttle 0.76, throttle > 0.5 on 76% of rows
+|slip| samples below 5 km/h are ignored
+```
+
