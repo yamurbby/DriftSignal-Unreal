@@ -244,3 +244,28 @@ Headers checked: `DataAsset.h` `UPrimaryDataAsset`; `SaveGame.h` `USaveGame`; `G
 
 Normal full link succeeded: `Result: Succeeded`, 73 seconds, `Link [x64] UnrealEditor-DriftSignal.dll`. Not placed in a map.
 
+## 2026-11-18 — Clarity automation tests
+
+`DSClarityMathTests.cpp` registers four `IMPLEMENT_SIMPLE_AUTOMATION_TEST` cases under `DriftSignal.Clarity`, flags `EditorContext | ProductFilter`.
+
+Headless command:
+
+`UnrealEditor-Cmd.exe DriftSignal.uproject -nullrhi -unattended -nopause -nosplash -ExecCmds="Automation RunTests DriftSignal; Quit"`
+
+Real output:
+
+```
+LogAutomationCommandLine: Display: Found 4 automation tests based on 'DriftSignal'
+	DriftSignal.Clarity.Clamps
+	DriftSignal.Clarity.CorrectBand
+	DriftSignal.Clarity.SpinResets
+	DriftSignal.Clarity.WrongBand
+LogAutomationController: Display: Test Completed. Result={Success} Name={Clamps} Path={DriftSignal.Clarity.Clamps}
+LogAutomationController: Display: Test Completed. Result={Success} Name={CorrectBand} Path={DriftSignal.Clarity.CorrectBand}
+LogAutomationController: Display: Test Completed. Result={Success} Name={SpinResets} Path={DriftSignal.Clarity.SpinResets}
+LogAutomationController: Display: Test Completed. Result={Success} Name={WrongBand} Path={DriftSignal.Clarity.WrongBand}
+LogAutomationCommandLine: Display: **** TEST COMPLETE. EXIT CODE: 0 ****
+```
+
+The process exit code was 0. That run also logged `Failed to read file .../DriftSignalSignals.sav` because `LoadGameFromSlot` was called when the slot did not exist. `DoesSaveGameExist` now guards that load (`GameplayStatics.h`). A later link succeeded (`Result: Succeeded`, 24 seconds, `UnrealEditor-DriftSignal.dll`). The four tests were not re-run after that one-line guard.
+

@@ -74,3 +74,9 @@
 - `UDSSignalSubsystem` registers zones, remembers locked ids, broadcasts when any or all are locked, and saves them with `UDSSignalSaveGame`.
 - Inside a zone the debug line is `DS v8 SIGNAL`. Telemetry gains `signal_id` and `clarity`. Drift tag is `v8`. Assist tuning is unchanged.
 - Normal full link of `DriftSignalEditor` Win64 Development succeeded (`Result: Succeeded`, 73 seconds) and linked `UnrealEditor-DriftSignal.dll`. Not driven in the editor.
+
+## 2026-11-18 — Clarity tests
+
+- Four automation tests in `DriftSignal.Clarity`: correct band reaches 1, wrong band decays, spin resets, values stay in 0..1.
+- Headless `UnrealEditor-Cmd` with `-nullrhi -unattended -ExecCmds="Automation RunTests DriftSignal; Quit"` reported `Result={Success}` for all four and `TEST COMPLETE. EXIT CODE: 0`. Process exit code 0.
+- A missing save slot logged an error on that run. `LoadGameFromSlot` now runs only after `DoesSaveGameExist`. Relink succeeded (`Result: Succeeded`, 24 seconds). Tests were not re-run after that guard.

@@ -68,6 +68,11 @@ void UDSSignalSubsystem::ClearObservedSignal(FName SignalId)
 void UDSSignalSubsystem::LoadLockedIds()
 {
 	LockedIds.Reset();
+	if (!UGameplayStatics::DoesSaveGameExist(DSSignal::SaveSlot, DSSignal::SaveUserIndex))
+	{
+		return;
+	}
+
 	USaveGame* Loaded = UGameplayStatics::LoadGameFromSlot(DSSignal::SaveSlot, DSSignal::SaveUserIndex);
 	const UDSSignalSaveGame* Save = Cast<UDSSignalSaveGame>(Loaded);
 	if (Save == nullptr)
