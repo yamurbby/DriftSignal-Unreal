@@ -70,15 +70,15 @@ public:
 	float HandbrakeStrength = 1.0f;
 
 	/**
-	 * Master scale for drift assist, 0 to 1. 0 leaves the car unassisted.
+	 * Master scale for the drift angle controller, 0 to 1. 0 leaves the car unassisted.
 	 * Placeholder 0.35.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", ClampMax="1.0", UIMin="0.0", UIMax="1.0"))
 	float DriftAssistStrength = 0.35f;
 
 	/**
-	 * Absolute slip the assist tries to hold, degrees. Below this, assist adds nothing.
-	 * Placeholder 18, near the top of the SHALLOW band. The earlier 32 was above the slides this car actually reached.
+	 * Unused by the angle controller. Kept so existing assets still load.
+	 * The controller holds Deep, Mid, or Shallow instead of this single angle.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", ClampMax="180.0", Units="deg"))
 	float DriftAssistTargetAngleDegrees = 18.0f;
@@ -108,6 +108,66 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", UIMin="0.0"))
 	float DriftAssistMaxYawAcceleration = 2.5f;
 
+	/**
+	 * While drifting, fraction of the speed lost since last tick that is pushed back along the velocity.
+	 * Multiplied by throttle and DriftAssistStrength, then clamped to 1 so the car cannot gain speed from it.
+	 * Placeholder 1.5, so a saved assist strength of 0.6 still returns about 90% of the loss at full throttle.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", UIMin="0.0"))
+	float DriftSpeedRetention = 1.5f;
+
+	/** Rear friction scale while a drift is sustained. 1 is the wheel asset's friction. Placeholder 0.6. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", ClampMax="1.0", UIMin="0.0", UIMax="1.0"))
+	float DriftRearGripMultiplier = 0.6f;
+
+	/** Throttle required to sustain a drift. Placeholder 0.5. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", ClampMax="1.0", UIMin="0.0", UIMax="1.0"))
+	float DriftSustainThrottle = 0.5f;
+
+	/** Absolute slip held when steering into the slide. Placeholder 50 degrees. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", ClampMax="180.0", Units="deg"))
+	float DeepTargetDegrees = 50.0f;
+
+	/** Absolute slip held with no steering. Placeholder 30 degrees. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", ClampMax="180.0", Units="deg"))
+	float MidTargetDegrees = 30.0f;
+
+	/** Absolute slip held while counter-steering. Placeholder 15 degrees. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", ClampMax="180.0", Units="deg"))
+	float ShallowTargetDegrees = 15.0f;
+
+	/** How fast the held angle moves between targets, degrees per second. Placeholder 90. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", UIMin="0.0"))
+	float TargetBlendSpeed = 90.0f;
+
+	/** |steering| below this counts as no steer. Placeholder 0.2. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", ClampMax="1.0", UIMin="0.0", UIMax="1.0"))
+	float SteerNeutralThreshold = 0.2f;
+
+	/** Yaw acceleration per degree of slip error, before DriftAssistStrength. Radians per second squared. Placeholder 0.25. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", UIMin="0.0"))
+	float DriftAngleProportional = 0.25f;
+
+	/** Yaw acceleration per degree per second of slip rate, before DriftAssistStrength. Placeholder 0.02. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", UIMin="0.0"))
+	float DriftAngleDerivative = 0.02f;
+
+	/** Throttle below DriftSustainThrottle for this long ends the sustain. Placeholder 0.3 seconds. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", UIMin="0.0"))
+	float ThrottleReleaseExitSeconds = 0.3f;
+
+	/** Counter-steer held this long ends the sustain. Placeholder 0.6 seconds. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", UIMin="0.0"))
+	float CounterSteerExitSeconds = 0.6f;
+
+	/** Seconds to restore rear grip after sustain ends. Placeholder 0.4. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.05", UIMin="0.05"))
+	float ExitRecoverySeconds = 0.4f;
+
+	/** Above this absolute slip, yaw correction uses the full Max Yaw Accel toward center. Placeholder 80 degrees. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", ClampMax="180.0", Units="deg"))
+	float DriftSpinCorrectionDegrees = 80.0f;
+
 	/** Horizontal speed that starts a drift, kilometres per hour. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift", meta=(ClampMin="0.0", UIMin="0.0"))
 	float DriftEnterSpeedKmh = 30.0f;
@@ -133,15 +193,19 @@ public:
 	float DriftLowSpeedGripKmh = 5.0f;
 
 	/**
-	 * While the handbrake is held above HandbrakeDriftMinSpeedKmh, rear-wheel friction is multiplied by this.
-	 * 1 keeps the wheel asset's friction. Placeholder 0.2.
+	 * For HandbrakeDriftWindowSeconds after the handbrake is pressed, above HandbrakeDriftMinSpeedKmh,
+	 * rear-wheel friction is multiplied by this. 1 keeps the wheel asset's friction. Placeholder 0.2.
 	 * Applied with SetWheelFrictionMultiplier. SetWheelSlipGraphMultiplier gets the same scale, but the
 	 * sports wheels have an empty lateral slip graph, so that second call does not change their lateral force.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Handbrake", meta=(ClampMin="0.0", ClampMax="1.0", UIMin="0.0", UIMax="1.0"))
 	float HandbrakeRearGripMultiplier = 0.2f;
 
-	/** Horizontal speed required before the handbrake cuts rear grip and adds the yaw kick. Placeholder 30 km/h. */
+	/** How long after a handbrake press the rear-grip cut and yaw kick stay active, even if the key is held. Placeholder 0.4. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Handbrake", meta=(ClampMin="0.0", UIMin="0.0"))
+	float HandbrakeDriftWindowSeconds = 0.4f;
+
+	/** Horizontal speed required before a handbrake press cuts rear grip and adds the yaw kick. Placeholder 30 km/h. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Handbrake", meta=(ClampMin="0.0", UIMin="0.0"))
 	float HandbrakeDriftMinSpeedKmh = 30.0f;
 

@@ -86,6 +86,8 @@ private:
 	float SessionTime = 0.0f;
 	float TelemetryAccumulator = 0.0f;
 	float DriftStartTime = 0.0f;
+	float DriftEntrySpeedKmh = 0.0f;
+	float DriftMaxAbsSlipDegrees = 0.0f;
 	float LongestCompletedDrift = 0.0f;
 	float MaxAbsSlipDegrees = 0.0f;
 	int32 DriftsStarted = 0;

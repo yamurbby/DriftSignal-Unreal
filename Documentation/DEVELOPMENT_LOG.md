@@ -179,3 +179,33 @@ While `GetHandbrakeInput` is true and speed is above `HandbrakeDriftMinSpeedKmh`
 
 Normal full link succeeded: `Result: Succeeded`, 66 seconds, `Link [x64] UnrealEditor-DriftSignal.dll`. Not driven.
 
+## 2026-11-17 — Drift sustain
+
+Session 3 held the handbrake for the whole slide, and speed fell from about 65 km/h to 24 km/h in a second, so drifts lasted 0.3–1.1 s.
+
+A handbrake press above `HandbrakeDriftMinSpeedKmh` opens `HandbrakeDriftWindowSeconds` (0.4). Rear grip and the yaw kick run only inside that window. `GetHandbrakeInput` is still read from `UChaosVehicleMovementComponent`. After the window, if `bIsDrifting` and the key is still down, each `bAffectedByHandbrake` wheel gets `SetWheelHandbrakeTorque` of 0. `ChaosWheeledVehicleMovementComponent.cpp` applies `HandbrakeInput * PWheel.HandbrakeTorque`, so a zero torque stops the lock without clearing the input. When the drift ends, torque is restored to `MaxHandBrakeTorque * HandbrakeStrength`, which is what still stops the car. The assist tick lists the pawn tick as a prerequisite, so this write happens after `ApplyTuning`.
+
+`DriftSpeedRetention` (1.5) times throttle times `DriftAssistStrength` is clamped to 1. That fraction of the kilometres per hour lost since the retained ceiling is applied with `UPrimitiveComponent::AddForce` along `GetPhysicsLinearVelocity` (horizontal), `bAccelChange` true. The ceiling only moves up when the car is already faster, so the force cannot add speed.
+
+Telemetry header adds `drift_id` (0 outside a drift). On drift end, `LogDriftSignal` prints id, duration, entry speed, exit speed, max slip, and `grip` or `SPIN`. Debug tag is `v6`.
+
+Headers checked: `ChaosVehicleMovementComponent.h` `GetHandbrakeInput`, `GetThrottleInput`, `GetSteeringInput`; `ChaosWheeledVehicleMovementComponent.h` `SetWheelHandbrakeTorque`, `SetWheelFrictionMultiplier`, `SetWheelSlipGraphMultiplier`; `ChaosVehicleWheel.h` `MaxHandBrakeTorque`, `bAffectedByHandbrake`, `EAxleType`; `PrimitiveComponent.h` `AddForce`, `GetPhysicsLinearVelocity`, `AddTorqueInRadians`.
+
+Normal full link succeeded: `Result: Succeeded`, 51 seconds, `Link [x64] UnrealEditor-DriftSignal.dll`. Not driven.
+
+## 2026-11-17 — Drift angle controller
+
+v6 kept speed, but the slide died when the 0.4 s handbrake window ended. Rear grip returned, and the old assist only pushed slip down toward 18°, so a held steer straightened the car in about half a second.
+
+`SetSteeringInput` is documented as −1 to 1. Positive steering still yaws the nose right, and positive slip is still velocity to the right of the nose, which is a left-hand slide. Steering into that slide is the opposite sign (`steer * slip < 0`) and selects `DeepTargetDegrees` (50). The same sign is counter-steer and selects `ShallowTargetDegrees` (15). Below `SteerNeutralThreshold` (0.2) the target is `MidTargetDegrees` (30). `FInterpConstantTo` moves the absolute target at `TargetBlendSpeed` (90 deg/s), then the slide sign is applied.
+
+The yaw command is `(DriftAngleProportional * (slip − target) + DriftAngleDerivative * slipRate) * DriftAssistStrength`, clamped by `DriftAssistMaxYawAcceleration`, and applied with `AddTorqueInRadians` (`bAccelChange` true). While sustaining, the target stays at 15–50, so the torque does not pull toward 0. Above `DriftSpinCorrectionDegrees` (80) the command is the full max yaw acceleration on the sign of the slip.
+
+Rear grip uses `SetWheelFrictionMultiplier` and `SetWheelSlipGraphMultiplier` on `EAxleType::Rear`. The handbrake window still writes `HandbrakeRearGripMultiplier`. After that, a sustained drift writes `DriftRearGripMultiplier` (0.6). Sustain requires throttle above `DriftSustainThrottle` (0.5). It ends after `ThrottleReleaseExitSeconds` (0.3) below that throttle, or `CounterSteerExitSeconds` (0.6) of counter-steer, and grip then returns to 1 over `ExitRecoverySeconds` (0.4). Speed retention is unchanged: `AddForce` along `GetPhysicsLinearVelocity`. Handbrake torque is still zeroed with `SetWheelHandbrakeTorque` after the initiation window while the drift continues.
+
+`DriftAssistTargetAngleDegrees`, the old yaw damping, and the old counter-steer gain are no longer read. CSV column `target_deg` is the signed smoothed target. Debug tag is `v7`.
+
+Headers checked: `ChaosVehicleMovementComponent.h` `SetSteeringInput`, `GetSteeringInput`, `GetThrottleInput`, `GetHandbrakeInput`; `ChaosWheeledVehicleMovementComponent.h` `SetWheelFrictionMultiplier`, `SetWheelSlipGraphMultiplier`, `SetWheelHandbrakeTorque`; `ChaosVehicleWheel.h` `EAxleType`, `FrictionForceMultiplier`, `MaxHandBrakeTorque`, `bAffectedByHandbrake`; `PrimitiveComponent.h` `AddTorqueInRadians`, `AddForce`, `GetPhysicsLinearVelocity`.
+
+Normal full link succeeded: `Result: Succeeded`, 43 seconds, `Link [x64] UnrealEditor-DriftSignal.dll`. Not driven.
+

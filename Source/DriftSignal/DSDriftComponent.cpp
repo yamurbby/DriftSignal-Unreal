@@ -31,7 +31,7 @@ namespace DSDrift
 	constexpr float CmPerSecPerKmh = 100000.0f / 3600.0f;
 
 	/** Bump this whenever UDSDriftComponent behavior changes, so the on-screen line shows which build is running. */
-	const TCHAR* DebugBuildTag = TEXT("v5");
+	const TCHAR* DebugBuildTag = TEXT("v7");
 
 	/** One sample each 1/20 second. */
 	constexpr float TelemetryIntervalSeconds = 1.0f / 20.0f;
@@ -274,12 +274,21 @@ void UDSDriftComponent::NoteSessionState()
 	{
 		++DriftsStarted;
 		DriftStartTime = SessionTime;
+		DriftEntrySpeedKmh = SpeedKmh;
+		DriftMaxAbsSlipDegrees = FMath::Abs(SlipAngleDegrees);
 		bDriftOpen = true;
+	}
+	else if (bDriftOpen && bIsDrifting)
+	{
+		DriftMaxAbsSlipDegrees = FMath::Max(DriftMaxAbsSlipDegrees, FMath::Abs(SlipAngleDegrees));
 	}
 	else if (bWasDrifting && !bIsDrifting)
 	{
-		LongestCompletedDrift = FMath::Max(LongestCompletedDrift, SessionTime - DriftStartTime);
+		const float Duration = SessionTime - DriftStartTime;
+		LongestCompletedDrift = FMath::Max(LongestCompletedDrift, Duration);
+		DriftMaxAbsSlipDegrees = FMath::Max(DriftMaxAbsSlipDegrees, FMath::Abs(SlipAngleDegrees));
 		bDriftOpen = false;
+		const TCHAR* EndState = bIsSpinning ? TEXT("SPIN") : TEXT("grip");
 		if (bIsSpinning)
 		{
 			++Spins;
@@ -288,6 +297,14 @@ void UDSDriftComponent::NoteSessionState()
 		{
 			++DriftsEndedClean;
 		}
+
+		UE_LOG(LogDriftSignal, Log, TEXT("Drift %d  %.2fs  entry %.0f km/h  exit %.0f km/h  max slip %.0f deg  end %s"),
+			DriftsStarted,
+			Duration,
+			DriftEntrySpeedKmh,
+			SpeedKmh,
+			DriftMaxAbsSlipDegrees,
+			EndState);
 	}
 
 	bWasDrifting = bIsDrifting;
@@ -380,9 +397,10 @@ void UDSDriftComponent::UpdateTelemetry(float DeltaTime)
 	const float Throttle = Movement != nullptr ? Movement->GetThrottleInput() : 0.0f;
 	const int32 Handbrake = (Movement != nullptr && Movement->GetHandbrakeInput()) ? 1 : 0;
 	const float AssistAccel = Assist != nullptr ? Assist->GetLastYawAcceleration() : 0.0f;
+	const float TargetDegrees = Assist != nullptr ? Assist->GetTargetAngleDegrees() : 0.0f;
 
 	WriteTelemetryLine(FString::Printf(
-		TEXT("%.3f,%.2f,%.2f,%s,%s,%.3f,%.3f,%d,%.3f\n"),
+		TEXT("%.3f,%.2f,%.2f,%s,%s,%.3f,%.3f,%d,%.3f,%d,%.2f\n"),
 		SessionTime,
 		SpeedKmh,
 		SlipAngleDegrees,
@@ -391,7 +409,9 @@ void UDSDriftComponent::UpdateTelemetry(float DeltaTime)
 		Steer,
 		Throttle,
 		Handbrake,
-		AssistAccel));
+		AssistAccel,
+		bDriftOpen ? DriftsStarted : 0,
+		TargetDegrees));
 }
 
 void UDSDriftComponent::OpenTelemetry()
@@ -409,7 +429,7 @@ void UDSDriftComponent::OpenTelemetry()
 		return;
 	}
 
-	WriteTelemetryLine(TEXT("time,speed_kmh,slip_deg,state,band,steer_input,throttle_input,handbrake,assist_accel\n"));
+	WriteTelemetryLine(TEXT("time,speed_kmh,slip_deg,state,band,steer_input,throttle_input,handbrake,assist_accel,drift_id,target_deg\n"));
 	UE_LOG(LogDriftSignal, Log, TEXT("Drift telemetry: %s"), *Path);
 }
 

@@ -25,3 +25,12 @@ Changes: Handbrake Strength 1 → 0.3, Assist Strength 0.35 → 0.6, Max Yaw Acc
 1. Handbrake should be a *trigger*, not a sustained state: limit rear-grip reduction to a short window (e.g. 0.3–0.5 s) even if held, then let throttle sustain the slide.
 2. Preserve momentum while drifting: reduce drag/brake effect during DRIFT (e.g. small forward assist force or lower rear lateral friction loss), target: a 60 km/h entry holds a 25–45° drift for 3+ s with full throttle.
 3. Re-test with telemetry; success = median drift duration ≥ 2.5 s, ≥ 80% clean exits.
+
+## Session 4 — 23:32 (v6)
+- Speed retention works: 117 → 113 km/h.
+- Drifts still last about 0.6 s. Slip peaks at 35–40° during the 0.4 s handbrake window, then rear grip returns and the assist pulls slip down toward the target, so the car straightens while steer stays held.
+
+## Session 5 — 23:44 (v7)
+- Median drift 2.4 s (was 0.6 s). Longest 4.2 s.
+- 10 drifts, 1 spin.
+- Angle hold and sustained rear grip keep a keyboard slide up. Median is just under the 2.5 s target.

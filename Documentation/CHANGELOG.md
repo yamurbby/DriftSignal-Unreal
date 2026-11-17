@@ -44,3 +44,19 @@
 - `SetWheelSlipGraphMultiplier` is called with the same scale. `WheelSystem.cpp` multiplies lateral force by `LateralSlipGraphMultiplier` only when the slip graph is not empty. These sports wheels leave `LateralSlipGraph` empty, so the call that changes their lateral limit is `SetWheelFrictionMultiplier` (`FrictionMultiplier` on the grip circle).
 - Assist target default is 18°. Below `DriftLowSpeedGripKmh` (5) slip is 0 and the state is grip. Debug tag is `v5`.
 - Normal full link of `DriftSignalEditor` Win64 Development succeeded (`Result: Succeeded`, 66 seconds) and linked `UnrealEditor-DriftSignal.dll`. Not driven yet.
+
+## 2026-11-17 — Drift sustain (v6)
+
+- Handbrake grip cut and yaw kick last `HandbrakeDriftWindowSeconds` (0.4) after the press. After that window, while the car is still drifting, `SetWheelHandbrakeTorque` is 0 so a held key does not keep locking the rear wheels. Releasing the drift, or leaving the drift, restores `MaxHandBrakeTorque * HandbrakeStrength`.
+- While drifting, speed lost since the retained ceiling is pushed back along the horizontal velocity with `AddForce` (`bAccelChange` true). The fraction is throttle × `DriftAssistStrength` × `DriftSpeedRetention` (1.5), clamped to 1.
+- CSV gains `drift_id`. Each drift writes one `LogDriftSignal` line: duration, entry speed, exit speed, max slip, end state. Debug tag is `v6`.
+- Normal full link of `DriftSignalEditor` Win64 Development succeeded (`Result: Succeeded`, 51 seconds) and linked `UnrealEditor-DriftSignal.dll`. Not driven yet.
+
+## 2026-11-17 — Drift angle controller (v7)
+
+- While drifting with throttle above 0.5, rear grip stays at `DriftRearGripMultiplier` (0.6). The handbrake window still cuts it further for 0.4 s to start the slide. Speed retention is unchanged.
+- Steering into the slide targets 50°, no steer targets 30°, counter-steer targets 15°. The target blends at `TargetBlendSpeed`. A PD yaw torque drives slip toward that signed target through `AddTorqueInRadians` and does not aim at 0 while sustaining.
+- Throttle below 0.5 for 0.3 s, or counter-steer for 0.6 s, ramps rear grip back over 0.4 s and blends the target to 0. Absolute slip above 80° applies the full max yaw acceleration toward center.
+- CSV adds `target_deg`. Debug tag is `v7`.
+- Normal full link of `DriftSignalEditor` Win64 Development succeeded (`Result: Succeeded`, 43 seconds) and linked `UnrealEditor-DriftSignal.dll`. Not driven yet.
+- Owner tested `v7`: median drift 2.4 s (was 0.6 s), longest 4.2 s, 10 drifts, 1 spin.
