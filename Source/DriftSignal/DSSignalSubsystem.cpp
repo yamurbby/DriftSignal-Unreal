@@ -1,0 +1,121 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#include "DSSignalSubsystem.h"
+#include "DSSignalSaveGame.h"
+#include "DSSignalZone.h"
+#include "DSSignalData.h"
+#include "DriftSignal.h"
+#include "Kismet/GameplayStatics.h"
+
+namespace DSSignal
+{
+	const FString SaveSlot = TEXT("DriftSignalSignals");
+	constexpr int32 SaveUserIndex = 0;
+}
+
+void UDSSignalSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	LoadLockedIds();
+}
+
+void UDSSignalSubsystem::RegisterZone(ADSSignalZone* Zone)
+{
+	if (Zone != nullptr)
+	{
+		Zones.AddUnique(Zone);
+	}
+}
+
+void UDSSignalSubsystem::UnregisterZone(ADSSignalZone* Zone)
+{
+	Zones.Remove(Zone);
+}
+
+void UDSSignalSubsystem::NotifyLocked(FName SignalId)
+{
+	if (SignalId.IsNone() || LockedIds.Contains(SignalId))
+	{
+		return;
+	}
+
+	LockedIds.Add(SignalId);
+	SaveLockedIds();
+	OnAnySignalLocked.Broadcast(SignalId);
+	BroadcastIfAllLocked();
+}
+
+bool UDSSignalSubsystem::IsLocked(FName SignalId) const
+{
+	return !SignalId.IsNone() && LockedIds.Contains(SignalId);
+}
+
+void UDSSignalSubsystem::SetObservedSignal(FName SignalId, float Clarity)
+{
+	ObservedSignalId = SignalId;
+	ObservedClarity = Clarity;
+}
+
+void UDSSignalSubsystem::ClearObservedSignal(FName SignalId)
+{
+	if (ObservedSignalId == SignalId)
+	{
+		ObservedSignalId = NAME_None;
+		ObservedClarity = 0.0f;
+	}
+}
+
+void UDSSignalSubsystem::LoadLockedIds()
+{
+	LockedIds.Reset();
+	USaveGame* Loaded = UGameplayStatics::LoadGameFromSlot(DSSignal::SaveSlot, DSSignal::SaveUserIndex);
+	const UDSSignalSaveGame* Save = Cast<UDSSignalSaveGame>(Loaded);
+	if (Save == nullptr)
+	{
+		return;
+	}
+
+	for (const FName& SignalId : Save->LockedSignalIds)
+	{
+		LockedIds.AddUnique(SignalId);
+	}
+}
+
+void UDSSignalSubsystem::SaveLockedIds() const
+{
+	USaveGame* Created = UGameplayStatics::CreateSaveGameObject(UDSSignalSaveGame::StaticClass());
+	UDSSignalSaveGame* Save = Cast<UDSSignalSaveGame>(Created);
+	if (Save == nullptr)
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("Could not create the signal save game."));
+		return;
+	}
+
+	Save->LockedSignalIds = LockedIds;
+	if (!UGameplayStatics::SaveGameToSlot(Save, DSSignal::SaveSlot, DSSignal::SaveUserIndex))
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("Could not save locked signals to slot %s."), *DSSignal::SaveSlot);
+	}
+}
+
+void UDSSignalSubsystem::BroadcastIfAllLocked()
+{
+	int32 Count = 0;
+	for (const ADSSignalZone* Zone : Zones)
+	{
+		if (Zone == nullptr || Zone->GetSignalId().IsNone())
+		{
+			continue;
+		}
+		++Count;
+		if (!LockedIds.Contains(Zone->GetSignalId()))
+		{
+			return;
+		}
+	}
+
+	if (Count > 0)
+	{
+		OnAllSignalsLocked.Broadcast();
+	}
+}

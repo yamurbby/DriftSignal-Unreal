@@ -1,0 +1,67 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "DSSignalZone.generated.h"
+
+class USphereComponent;
+class UAudioComponent;
+class UDSSignalData;
+class UDSDriftComponent;
+class ADSVehiclePawn;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDSSignalLockedSignature, FName, SignalId);
+
+/**
+ * A radio sitting in the world. While the player's car is inside the sphere, clarity follows the drift.
+ * At full clarity the signal stays locked, the static stops, and the clear transmission plays.
+ */
+UCLASS()
+class ADSSignalZone : public AActor
+{
+	GENERATED_BODY()
+
+public:
+
+	ADSSignalZone();
+
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	FName GetSignalId() const;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
+	TObjectPtr<UDSSignalData> SignalData;
+
+	/** Trigger radius, centimetres. Placeholder 20 m. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal", meta=(ClampMin="100.0"))
+	float Radius = 2000.0f;
+
+	UPROPERTY(BlueprintAssignable, Category="Signal")
+	FDSSignalLockedSignature OnSignalLocked;
+
+	float GetClarity() const { return Clarity; }
+	bool IsLocked() const { return bLocked; }
+
+private:
+
+	UPROPERTY(VisibleAnywhere, Category="Signal")
+	TObjectPtr<USphereComponent> Trigger;
+
+	UPROPERTY(VisibleAnywhere, Category="Signal")
+	TObjectPtr<UAudioComponent> StaticAudio;
+
+	UPROPERTY(VisibleAnywhere, Category="Signal")
+	TObjectPtr<UAudioComponent> ClearAudio;
+
+	float Clarity = 0.0f;
+	bool bLocked = false;
+
+	ADSVehiclePawn* FindPlayerInside() const;
+	void ApplyAudio();
+	void DrawSignalDebug() const;
+	void Lock();
+};

@@ -232,3 +232,15 @@ session rows: handbrake on 62% of rows, mean throttle 0.76, throttle > 0.5 on 76
 |slip| samples below 5 km/h are ignored
 ```
 
+## 2026-11-18 — Signal Lock core
+
+Clarity is `FDSClarityMath::Step`. A spin with `bResetOnSpin` returns 0. A drift whose band matches the required band adds `DeltaTime / LockSeconds` (or jumps to 1 if lock time is 0). Any other drift subtracts `DecayPerSecond * 0.5 * DeltaTime`. Otherwise clarity subtracts `DecayPerSecond * DeltaTime`. The result is clamped to 0..1.
+
+`ADSSignalZone` ticks in `TG_PostUpdateWork`, after the drift component. The sphere is query-only and overlaps Pawn, Vehicle, and PhysicsBody (`USphereComponent::SetCollisionResponseToChannel`, `SetGenerateOverlapEvents`). The player is the first overlapping `ADSVehiclePawn` from `GetOverlappingActors`. Two `UAudioComponent`s crossfade with `SetVolumeMultiplier`: static is `1 - clarity`, clear is `clarity`. At 1, `Stop` on the static and `Play` on the clear. `OnSignalLocked` is a BlueprintAssignable dynamic delegate.
+
+`UDSSignalSubsystem::Initialize` loads slot `DriftSignalSignals` through `UGameplayStatics::LoadGameFromSlot`. A new lock uses `CreateSaveGameObject` and `SaveGameToSlot`. `OnAnySignalLocked` fires once per id. `OnAllSignalsLocked` fires when every registered zone that has an id is in that set.
+
+Headers checked: `DataAsset.h` `UPrimaryDataAsset`; `SaveGame.h` `USaveGame`; `GameplayStatics.h` `CreateSaveGameObject`, `SaveGameToSlot`, `LoadGameFromSlot`; `WorldSubsystem.h` `Initialize`; `World.h` `GetSubsystem`; `SphereComponent.h` `SetSphereRadius`; `PrimitiveComponent.h` `GetOverlappingActors`, `SetGenerateOverlapEvents`; `AudioComponent.h` `SetSound`, `Play`, `Stop`, `IsPlaying`, `SetVolumeMultiplier`; `Engine.h` `AddOnScreenDebugMessage`; `EngineTypes.h` `ECC_Pawn`, `ECC_Vehicle`, `ECC_PhysicsBody`.
+
+Normal full link succeeded: `Result: Succeeded`, 73 seconds, `Link [x64] UnrealEditor-DriftSignal.dll`. Not placed in a map.
+

@@ -65,3 +65,12 @@
 
 - Added `Tools/analyze_telemetry.py` (Python 3, stdlib only). It prints each drift, session totals, and handbrake/throttle habits. `|slip|` below 5 km/h is ignored.
 - Ran it on all six `Saved/Telemetry` CSVs. Exit code 0. No editor build; the script is not part of the Unreal module.
+
+## 2026-11-18 — Signal Lock core
+
+- `UDSSignalData` holds the signal id, required band, lock time, decay, spin reset, and the two sounds.
+- `FDSClarityMath::Step` is a pure function: correct band adds `dt/LockSeconds`, a wrong-band drift decays at half rate, otherwise clarity decays, and a spin resets to 0 when asked. Result stays in 0..1.
+- `ADSSignalZone` is a sphere trigger. While `ADSVehiclePawn` overlaps it, clarity steps from that pawn's drift component. At 1 it stays locked, stops the static, plays the clear sound, and broadcasts `OnSignalLocked`.
+- `UDSSignalSubsystem` registers zones, remembers locked ids, broadcasts when any or all are locked, and saves them with `UDSSignalSaveGame`.
+- Inside a zone the debug line is `DS v8 SIGNAL`. Telemetry gains `signal_id` and `clarity`. Drift tag is `v8`. Assist tuning is unchanged.
+- Normal full link of `DriftSignalEditor` Win64 Development succeeded (`Result: Succeeded`, 73 seconds) and linked `UnrealEditor-DriftSignal.dll`. Not driven in the editor.

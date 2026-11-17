@@ -1,0 +1,61 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "DSSignalSubsystem.generated.h"
+
+class ADSSignalZone;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDSAnySignalLockedSignature, FName, SignalId);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDSAllSignalsLockedSignature);
+
+/**
+ * Tracks which signals are locked for this world and writes that set to a save slot.
+ * Zones register themselves. The drift telemetry reads the signal the player is inside.
+ */
+UCLASS()
+class UDSSignalSubsystem : public UWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+
+	void RegisterZone(ADSSignalZone* Zone);
+	void UnregisterZone(ADSSignalZone* Zone);
+
+	/** Records a new lock, saves, and broadcasts. A repeat id does not broadcast again. */
+	void NotifyLocked(FName SignalId);
+
+	bool IsLocked(FName SignalId) const;
+
+	void SetObservedSignal(FName SignalId, float Clarity);
+	void ClearObservedSignal(FName SignalId);
+
+	FName GetObservedSignalId() const { return ObservedSignalId; }
+	float GetObservedClarity() const { return ObservedClarity; }
+
+	UPROPERTY(BlueprintAssignable, Category="Signal")
+	FDSAnySignalLockedSignature OnAnySignalLocked;
+
+	UPROPERTY(BlueprintAssignable, Category="Signal")
+	FDSAllSignalsLockedSignature OnAllSignalsLocked;
+
+private:
+
+	void LoadLockedIds();
+	void SaveLockedIds() const;
+	void BroadcastIfAllLocked();
+
+	UPROPERTY()
+	TArray<TObjectPtr<ADSSignalZone>> Zones;
+
+	UPROPERTY()
+	TArray<FName> LockedIds;
+
+	FName ObservedSignalId = NAME_None;
+	float ObservedClarity = 0.0f;
+};
