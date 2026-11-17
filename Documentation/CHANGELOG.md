@@ -80,3 +80,7 @@
 - Four automation tests in `DriftSignal.Clarity`: correct band reaches 1, wrong band decays, spin resets, values stay in 0..1.
 - Headless `UnrealEditor-Cmd` with `-nullrhi -unattended -ExecCmds="Automation RunTests DriftSignal; Quit"` reported `Result={Success}` for all four and `TEST COMPLETE. EXIT CODE: 0`. Process exit code 0.
 - A missing save slot logged an error on that run. `LoadGameFromSlot` now runs only after `DoesSaveGameExist`. Relink succeeded (`Result: Succeeded`, 24 seconds). Tests were not re-run after that guard.
+
+## 2026-11-18 — Signal Lock editor steps
+
+- `Documentation/EDITOR_STEPS_M2.md` is the click-path for `DA_Signal_Test`, an `ADSSignalZone` in `VehicleBasic`, and the two engine editor sounds. No assets were created from here.
