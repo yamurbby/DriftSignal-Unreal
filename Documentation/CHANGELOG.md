@@ -155,3 +155,9 @@
 - Escape pauses with `SetPause`. The pause list is `RESUME`, `GRAPHICS`, `RESET SIGNALS`, `QUIT TO TITLE`, and `QUIT`. Graphics is Low / Medium / High through `UGameUserSettings::SetOverallScalabilityLevel` (0 / 1 / 2), applied and saved. The first run with no `bGraphicsChosen` flag forces Low.
 - Reset asks YES / NO (NO is selected first) and then calls `ResetAllSignals`, which deletes the save slot and turns beacons orange. No widget assets.
 - First link: `Result: Succeeded`, 106.39 seconds, `[6/8] Link [x64] UnrealEditor-DriftSignal.dll`. A follow-up so a cleared ending can play again: `Result: Succeeded`, 10.04 seconds, `[2/4] Link [x64] UnrealEditor-DriftSignal.dll`. Not played.
+
+## 2026-11-18 — Dev console commands
+
+- Editor and development builds register `ds.Goto`, `ds.ResetSignals`, `ds.UnlockAll`, and `ds.Respawn`. Shipping does not. UHT rejects `UFUNCTION(Exec)` inside `#if`, so the names are `FAutoConsoleCommandWithWorldAndArgs` entries.
+- `ds.Goto N` teleports the possessed car to registered signal N (1-based) and zeroes linear and angular velocity. `ds.ResetSignals` clears the save and turns beacons orange. `ds.UnlockAll` locks every signal except a last transmission and does not start the ending. `ds.Respawn` stands the car on the nearest graybox road, or at the first player start.
+- UHT failed once because those functions sat inside `#if !UE_BUILD_SHIPPING` (`UFUNCTION must not be inside preprocessor blocks`). After moving them out, `Build.bat -NoHotReloadFromIDE` reported `Result: Succeeded`, 30.13 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. Not run in a play session.

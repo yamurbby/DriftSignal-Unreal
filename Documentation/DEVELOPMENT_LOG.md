@@ -401,3 +401,15 @@ The menu is canvas text on `ADSHUD`, using the same font and the radio colors (p
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 106.39 seconds, `[6/8] Link [x64] UnrealEditor-DriftSignal.dll`. The ending-clock follow-up: `Result: Succeeded`, 10.04 seconds, `[2/4] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched.
 
+## 2026-11-18 — Dev console commands
+
+`FAutoConsoleCommandWithWorldAndArgs` takes a name, help text, and `FConsoleCommandWithWorldAndArgsDelegate` (`const TArray<FString>&`, `UWorld*`). The four commands are registered only when `UE_BUILD_SHIPPING` is off. A C++ function cannot be named `ds.Goto`, and UHT refuses `UFUNCTION` inside a preprocessor block, so there is no `Exec` function. The console names are the auto commands.
+
+`ds.Goto` is 1-based over `UDSSignalSubsystem` registration order, which is graybox spawn order. `SetActorLocationAndRotation` uses `ETeleportType::TeleportPhysics`. The root primitive then gets `SetPhysicsLinearVelocity` and `SetPhysicsAngularVelocityInRadians` of zero, and the Chaos movement inputs are cleared.
+
+`ds.Respawn` walks every `ADSGrayboxBuilder` road. World points are `GetActorTransform().TransformPosition(PointMeters * 100)`. `FMath::ClosestPointOnSegment` picks the nearest point. The car is placed 120 cm above that point, yaw along the segment, pitch and roll zero. With no road, it uses the first `APlayerStart`.
+
+`UnlockAllExceptLast` calls `SetLockedState(true)` and `SaveLockedIds`. It skips `bIsLastTransmission` and does not call `NotifyLocked`, so the ending stays off.
+
+The first compile of this step failed in UHT (`DriftSignalPlayerController.h` lines 124–133). The retry linked: `Result: Succeeded`, 30.13 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. The commands were not typed in a session.
+

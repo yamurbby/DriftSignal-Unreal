@@ -164,6 +164,29 @@ void UDSSignalSubsystem::ResetAllSignals()
 	}
 }
 
+ADSSignalZone* UDSSignalSubsystem::GetRegisteredZone(int32 Index) const
+{
+	return Zones.IsValidIndex(Index) ? Zones[Index].Get() : nullptr;
+}
+
+void UDSSignalSubsystem::UnlockAllExceptLast()
+{
+	for (ADSSignalZone* Zone : Zones)
+	{
+		if (Zone == nullptr || Zone->SignalData == nullptr || Zone->SignalData->bIsLastTransmission)
+		{
+			continue;
+		}
+		const FName Id = Zone->GetSignalId();
+		if (!LockedIds.Contains(Id))
+		{
+			LockedIds.Add(Id);
+		}
+		Zone->SetLockedState(true);
+	}
+	SaveLockedIds();
+}
+
 void UDSSignalSubsystem::GetLockedDisplayNames(TArray<FString>& OutNames) const
 {
 	OutNames.Reset();

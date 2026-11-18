@@ -11,6 +11,9 @@
 #include "InputMappingContext.h"
 #include "InputCoreTypes.h"
 #include "DSSignalSubsystem.h"
+#include "DSSignalZone.h"
+#include "DSGrayboxBuilder.h"
+#include "HAL/IConsoleManager.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "Blueprint/UserWidget.h"
 #include "DriftSignal.h"
@@ -434,3 +437,171 @@ void ADriftSignalPlayerController::EnsureLowGraphicsOnFirstRun()
 		ApplyGraphicsLevel(0);
 	}
 }
+
+void ADriftSignalPlayerController::PlaceCar(const FVector& Location, const FRotator& Rotation)
+{
+	if (VehiclePawn == nullptr)
+	{
+		return;
+	}
+	VehiclePawn->SetActorLocationAndRotation(Location, FRotator(0.0f, Rotation.Yaw, 0.0f), false, nullptr, ETeleportType::TeleportPhysics);
+	if (UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(VehiclePawn->GetRootComponent()))
+	{
+		Body->SetPhysicsLinearVelocity(FVector::ZeroVector);
+		Body->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+	}
+	if (UChaosWheeledVehicleMovementComponent* Movement = VehiclePawn->GetChaosVehicleMovement())
+	{
+		Movement->SetThrottleInput(0.0f);
+		Movement->SetBrakeInput(0.0f);
+		Movement->SetSteeringInput(0.0f);
+		Movement->SetHandbrakeInput(false);
+	}
+}
+
+void ADriftSignalPlayerController::DS_Goto(int32 SignalNumber)
+{
+	UWorld* World = GetWorld();
+	UDSSignalSubsystem* Signals = World != nullptr ? World->GetSubsystem<UDSSignalSubsystem>() : nullptr;
+	ADSSignalZone* Zone = Signals != nullptr ? Signals->GetRegisteredZone(SignalNumber - 1) : nullptr;
+	if (Zone == nullptr)
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("ds.Goto %d: no signal. Registered count is %d."), SignalNumber, Signals != nullptr ? Signals->GetRegisteredZoneCount() : 0);
+		return;
+	}
+	PlaceCar(Zone->GetActorLocation(), Zone->GetActorRotation());
+	UE_LOG(LogDriftSignal, Log, TEXT("ds.Goto %d -> %s"), SignalNumber, *Zone->GetSignalId().ToString());
+}
+
+void ADriftSignalPlayerController::DS_ResetSignals()
+{
+	if (UWorld* World = GetWorld())
+	{
+		if (UDSSignalSubsystem* Signals = World->GetSubsystem<UDSSignalSubsystem>())
+		{
+			Signals->ResetAllSignals();
+			UE_LOG(LogDriftSignal, Log, TEXT("ds.ResetSignals cleared the save and unlocked beacons."));
+		}
+	}
+}
+
+void ADriftSignalPlayerController::DS_UnlockAll()
+{
+	if (UWorld* World = GetWorld())
+	{
+		if (UDSSignalSubsystem* Signals = World->GetSubsystem<UDSSignalSubsystem>())
+		{
+			Signals->UnlockAllExceptLast();
+			UE_LOG(LogDriftSignal, Log, TEXT("ds.UnlockAll locked every signal except the last transmission."));
+		}
+	}
+}
+
+void ADriftSignalPlayerController::DS_Respawn()
+{
+	if (VehiclePawn == nullptr || GetWorld() == nullptr)
+	{
+		return;
+	}
+
+	const FVector From = VehiclePawn->GetActorLocation();
+	float BestDistSq = TNumericLimits<float>::Max();
+	FVector BestPoint = From;
+	FVector BestDir = VehiclePawn->GetActorForwardVector();
+	bool bFoundRoad = false;
+
+	TArray<AActor*> Builders;
+	UGameplayStatics::GetAllActorsOfClass(GetWorld(), ADSGrayboxBuilder::StaticClass(), Builders);
+	for (AActor* Actor : Builders)
+	{
+		const ADSGrayboxBuilder* Builder = Cast<ADSGrayboxBuilder>(Actor);
+		if (Builder == nullptr)
+		{
+			continue;
+		}
+		const FTransform ToWorld = Builder->GetActorTransform();
+		for (const FDSGrayboxRoad& Road : Builder->Roads)
+		{
+			const FVector Start = ToWorld.TransformPosition(Road.StartMeters * 100.0f);
+			const FVector End = ToWorld.TransformPosition(Road.EndMeters * 100.0f);
+			if (Start.Equals(End, 1.0f))
+			{
+				continue;
+			}
+			const FVector Point = FMath::ClosestPointOnSegment(From, Start, End);
+			const float DistSq = FVector::DistSquared(From, Point);
+			if (DistSq < BestDistSq)
+			{
+				BestDistSq = DistSq;
+				BestPoint = Point;
+				BestDir = End - Start;
+				bFoundRoad = true;
+			}
+		}
+	}
+
+	if (bFoundRoad)
+	{
+		PlaceCar(BestPoint + FVector(0.0f, 0.0f, 120.0f), BestDir.Rotation());
+		UE_LOG(LogDriftSignal, Log, TEXT("ds.Respawn placed the car on the nearest road."));
+		return;
+	}
+
+	TArray<AActor*> Starts;
+	UGameplayStatics::GetAllActorsOfClass(GetWorld(), APlayerStart::StaticClass(), Starts);
+	if (Starts.Num() > 0 && Starts[0] != nullptr)
+	{
+		PlaceCar(Starts[0]->GetActorLocation(), Starts[0]->GetActorRotation());
+		UE_LOG(LogDriftSignal, Log, TEXT("ds.Respawn placed the car at the player start."));
+		return;
+	}
+
+	UE_LOG(LogDriftSignal, Warning, TEXT("ds.Respawn found no road and no player start."));
+}
+
+#if !UE_BUILD_SHIPPING
+
+static void DSConsoleGoto(const TArray<FString>& Args, UWorld* World)
+{
+	ADriftSignalPlayerController* Controller = World != nullptr ? Cast<ADriftSignalPlayerController>(World->GetFirstPlayerController()) : nullptr;
+	if (Controller == nullptr || Args.Num() < 1)
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("ds.Goto N   N is the signal number, starting at 1."));
+		return;
+	}
+	Controller->DS_Goto(FCString::Atoi(*Args[0]));
+}
+
+static void DSConsoleReset(const TArray<FString>& Args, UWorld* World)
+{
+	(void)Args;
+	if (ADriftSignalPlayerController* Controller = World != nullptr ? Cast<ADriftSignalPlayerController>(World->GetFirstPlayerController()) : nullptr)
+	{
+		Controller->DS_ResetSignals();
+	}
+}
+
+static void DSConsoleUnlock(const TArray<FString>& Args, UWorld* World)
+{
+	(void)Args;
+	if (ADriftSignalPlayerController* Controller = World != nullptr ? Cast<ADriftSignalPlayerController>(World->GetFirstPlayerController()) : nullptr)
+	{
+		Controller->DS_UnlockAll();
+	}
+}
+
+static void DSConsoleRespawn(const TArray<FString>& Args, UWorld* World)
+{
+	(void)Args;
+	if (ADriftSignalPlayerController* Controller = World != nullptr ? Cast<ADriftSignalPlayerController>(World->GetFirstPlayerController()) : nullptr)
+	{
+		Controller->DS_Respawn();
+	}
+}
+
+static FAutoConsoleCommandWithWorldAndArgs GDSGoto(TEXT("ds.Goto"), TEXT("Teleport the car to signal N (1-based) and zero its velocity."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleGoto));
+static FAutoConsoleCommandWithWorldAndArgs GDSReset(TEXT("ds.ResetSignals"), TEXT("Clear the signal save and turn beacons orange."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleReset));
+static FAutoConsoleCommandWithWorldAndArgs GDSUnlock(TEXT("ds.UnlockAll"), TEXT("Lock every signal except the last transmission."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleUnlock));
+static FAutoConsoleCommandWithWorldAndArgs GDSRespawn(TEXT("ds.Respawn"), TEXT("Put the car upright on the nearest road, or at the player start."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleRespawn));
+
+#endif

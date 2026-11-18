@@ -96,6 +96,11 @@ public:
 	int32 GetMenuSelection() const { return MenuSelection; }
 	int32 GetMenuOptionCount() const;
 
+	void DS_Goto(int32 SignalNumber);
+	void DS_ResetSignals();
+	void DS_UnlockAll();
+	void DS_Respawn();
+
 protected:
 
 	/** Pawn setup */
@@ -119,6 +124,7 @@ protected:
 	void MenuBack();
 	void ApplyGraphicsLevel(int32 Level);
 	void EnsureLowGraphicsOnFirstRun();
+	void PlaceCar(const FVector& Location, const FRotator& Rotation);
 
 	EDSMenuMode MenuMode = EDSMenuMode::Title;
 	int32 MenuSelection = 0;

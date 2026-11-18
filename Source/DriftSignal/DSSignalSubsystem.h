@@ -57,6 +57,13 @@ public:
 
 	void GetLockedDisplayNames(TArray<FString>& OutNames) const;
 
+	/** Zones in registration order. Index is 0-based. */
+	ADSSignalZone* GetRegisteredZone(int32 Index) const;
+	int32 GetRegisteredZoneCount() const { return Zones.Num(); }
+
+	/** Locks every registered signal except a last transmission. Does not start the ending. */
+	void UnlockAllExceptLast();
+
 	UPROPERTY(BlueprintAssignable, Category="Signal")
 	FDSAnySignalLockedSignature OnAnySignalLocked;
 
