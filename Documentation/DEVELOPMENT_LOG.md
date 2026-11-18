@@ -269,3 +269,28 @@ LogAutomationCommandLine: Display: **** TEST COMPLETE. EXIT CODE: 0 ****
 
 The process exit code was 0. That run also logged `Failed to read file .../DriftSignalSignals.sav` because `LoadGameFromSlot` was called when the slot did not exist. `DoesSaveGameExist` now guards that load (`GameplayStatics.h`). A later link succeeded (`Result: Succeeded`, 24 seconds, `UnrealEditor-DriftSignal.dll`). The four tests were not re-run after that one-line guard.
 
+## 2026-11-18 — Radio HUD
+
+`BP_VehicleAdvGameMode.uasset` names its parent `/Script/DriftSignal.DriftSignalGameMode`. It serializes `PlayerControllerClass` and does not serialize `HUDClass`. `AGameModeBase`'s constructor sets `HUDClass` to `AHUD`, then `ADriftSignalGameMode` sets it to `ADSHUD`. `ADriftSignalPlayerController::BeginPlay` also calls `ClientSetHUD` (`PlayerController.h`, reliable client). No map or Blueprint edit.
+
+The panel uses `AHUD::DrawRect`, `DrawLine`, `DrawText`, and `GetTextSize`. The font is `UEngine::GetSmallFont` (`Engine.h`). Canvas size comes from `UCanvas::SizeX` and `SizeY` (`Canvas.h`). Colors are a translucent night purple, electric blue for the lit band and the waveform, and orange for the required-band outline and `SIGNAL LOCKED`. That message lasts 2 seconds after the zone reports locked.
+
+The current band is `UDSDriftComponent::CurrentBand`. Inside a zone, `UDSSignalSubsystem::GetObservedZone` returns the `ADSSignalZone`, and the HUD reads `GetClarity`, `IsLocked`, and `SignalData`. The waveform mixes `FMath::FRandRange` with `FMath::Sin`; clarity 0 is noise and clarity 1 is the sine.
+
+`ds.HUD` defaults to 1. `ds.DriftDebug` now defaults to 0. While the HUD is on, the cyan line and the session summary draw only when `ds.DriftDebug` is 1. With the HUD off, those lines come back. Debug tag is `v9`.
+
+The first link failed (`error C2027` undefined `UCanvas`). Including `Engine/Canvas.h` fixed it. Second link: `Result: Succeeded`, 6 seconds, `Link [x64] UnrealEditor-DriftSignal.dll`.
+
+Headless rerun, process exit code 0:
+
+```
+LogAutomationCommandLine: Display: Found 4 automation tests based on 'DriftSignal.Clarity'
+LogAutomationController: Display: Test Completed. Result={Success} Name={Clamps} Path={DriftSignal.Clarity.Clamps}
+LogAutomationController: Display: Test Completed. Result={Success} Name={CorrectBand} Path={DriftSignal.Clarity.CorrectBand}
+LogAutomationController: Display: Test Completed. Result={Success} Name={SpinResets} Path={DriftSignal.Clarity.SpinResets}
+LogAutomationController: Display: Test Completed. Result={Success} Name={WrongBand} Path={DriftSignal.Clarity.WrongBand}
+LogAutomationCommandLine: Display: **** TEST COMPLETE. EXIT CODE: 0 ****
+```
+
+The panel itself was not seen in the editor.
+

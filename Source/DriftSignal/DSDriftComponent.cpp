@@ -17,8 +17,8 @@
 
 static TAutoConsoleVariable<int32> CVarDSDriftDebug(
 	TEXT("ds.DriftDebug"),
-	1,
-	TEXT("Temporary drift readout. 0 hides it, 1 shows slip angle, speed, drifting, and band."),
+	0,
+	TEXT("Temporary drift readout. 0 hides it. With ds.HUD 1 it stays hidden unless this is 1."),
 	ECVF_Default);
 
 static TAutoConsoleVariable<int32> CVarDSTelemetry(
@@ -33,7 +33,7 @@ namespace DSDrift
 	constexpr float CmPerSecPerKmh = 100000.0f / 3600.0f;
 
 	/** Bump this whenever UDSDriftComponent behavior changes, so the on-screen line shows which build is running. */
-	const TCHAR* DebugBuildTag = TEXT("v8");
+	const TCHAR* DebugBuildTag = TEXT("v9");
 
 	/** One sample each 1/20 second. */
 	constexpr float TelemetryIntervalSeconds = 1.0f / 20.0f;
@@ -228,9 +228,23 @@ EDSDriftBand UDSDriftComponent::SelectBand(float AbsoluteAngleDegrees, const UDS
 	return EDSDriftBand::None;
 }
 
+bool DSShouldShowLegacyDebug()
+{
+	int32 HUD = 1;
+	if (IConsoleVariable* HUDVar = IConsoleManager::Get().FindConsoleVariable(TEXT("ds.HUD")))
+	{
+		HUD = HUDVar->GetInt();
+	}
+	if (HUD != 0)
+	{
+		return CVarDSDriftDebug.GetValueOnGameThread() != 0;
+	}
+	return true;
+}
+
 void UDSDriftComponent::DrawDebug() const
 {
-	if (GEngine == nullptr || CVarDSDriftDebug.GetValueOnGameThread() == 0)
+	if (GEngine == nullptr || !DSShouldShowLegacyDebug())
 	{
 		return;
 	}
@@ -346,7 +360,7 @@ const TCHAR* UDSDriftComponent::BandLabel(const UDSVehicleTuning* Tuning) const
 
 void UDSDriftComponent::DrawSessionSummary() const
 {
-	if (GEngine == nullptr)
+	if (GEngine == nullptr || !DSShouldShowLegacyDebug())
 	{
 		return;
 	}

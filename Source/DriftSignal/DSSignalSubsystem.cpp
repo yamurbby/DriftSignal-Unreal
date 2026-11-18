@@ -65,6 +65,23 @@ void UDSSignalSubsystem::ClearObservedSignal(FName SignalId)
 	}
 }
 
+ADSSignalZone* UDSSignalSubsystem::GetObservedZone() const
+{
+	if (ObservedSignalId.IsNone())
+	{
+		return nullptr;
+	}
+
+	for (ADSSignalZone* Zone : Zones)
+	{
+		if (Zone != nullptr && Zone->GetSignalId() == ObservedSignalId)
+		{
+			return Zone;
+		}
+	}
+	return nullptr;
+}
+
 void UDSSignalSubsystem::LoadLockedIds()
 {
 	LockedIds.Reset();

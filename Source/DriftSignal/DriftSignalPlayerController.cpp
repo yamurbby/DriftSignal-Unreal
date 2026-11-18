@@ -2,6 +2,7 @@
 
 
 #include "DriftSignalPlayerController.h"
+#include "DSHUD.h"
 #include "DriftSignalPawn.h"
 #include "DriftSignalUI.h"
 #include "EnhancedInputSubsystems.h"
@@ -15,6 +16,13 @@
 void ADriftSignalPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// BP_VehicleAdvGameMode does not serialize a HUD class, so the game mode default is enough.
+	// This still replaces a HUD if a Blueprint player controller calls the parent BeginPlay.
+	if (IsLocalController())
+	{
+		ClientSetHUD(ADSHUD::StaticClass());
+	}
 	
 	// ensure we're attached to the vehicle pawn so that World Partition streaming works correctly
 	bAttachToPawn = true;

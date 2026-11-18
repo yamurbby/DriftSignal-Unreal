@@ -84,3 +84,11 @@
 ## 2026-11-18 — Signal Lock editor steps
 
 - `Documentation/EDITOR_STEPS_M2.md` is the click-path for `DA_Signal_Test`, an `ADSSignalZone` in `VehicleBasic`, and the two engine editor sounds. No assets were created from here.
+
+## 2026-11-18 — Radio HUD
+
+- `ADSHUD` draws the radio panel in `DrawHUD` with `UEngine::GetSmallFont`. No widget asset.
+- `BP_VehicleAdvGameMode` parents `ADriftSignalGameMode` and does not serialize a HUD class, so `HUDClass = ADSHUD` in that constructor is enough. The player controller also calls `ClientSetHUD`. No editor step.
+- `ds.HUD` defaults to 1. While it is 1, the cyan line and the session summary stay hidden unless `ds.DriftDebug` is 1. Debug tag is `v9`.
+- First link failed: `UCanvas` was incomplete in `DSHUD.cpp`. After including `Engine/Canvas.h`, the link succeeded (`Result: Succeeded`, 6 seconds) and linked `UnrealEditor-DriftSignal.dll`.
+- Headless `Automation RunTests DriftSignal.Clarity` reported `Result={Success}` for all four tests and `TEST COMPLETE. EXIT CODE: 0`. The panel was not looked at in the editor.

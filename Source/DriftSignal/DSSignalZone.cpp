@@ -180,7 +180,7 @@ void ADSSignalZone::DrawSignalDebug() const
 	}
 
 	const FString Message = FString::Printf(
-		TEXT("DS v8 SIGNAL %s need %s clarity %d%%"),
+		TEXT("DS v9 SIGNAL %s need %s clarity %d%%"),
 		*SignalData->DisplayName.ToString(),
 		BandName,
 		FMath::RoundToInt(Clarity * 100.0f));

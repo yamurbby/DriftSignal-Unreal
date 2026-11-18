@@ -35,6 +35,9 @@ public:
 	void SetObservedSignal(FName SignalId, float Clarity);
 	void ClearObservedSignal(FName SignalId);
 
+	/** Zone the player is inside, or null. The HUD reads clarity and the required band from it. */
+	ADSSignalZone* GetObservedZone() const;
+
 	FName GetObservedSignalId() const { return ObservedSignalId; }
 	float GetObservedClarity() const { return ObservedClarity; }
 
