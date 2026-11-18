@@ -56,7 +56,7 @@ public:
 
 	bool IsEndingReady() const { return bEndingReady && !bEndingDismissed; }
 	FText GetEndingText() const { return EndingText; }
-	void DismissEnding() { bEndingDismissed = true; }
+	void DismissEnding();
 
 	/** Empties the save and turns every beacon back to orange. */
 	void ResetAllSignals();

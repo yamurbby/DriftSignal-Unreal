@@ -437,3 +437,11 @@ Checked and left as they are: the dev commands store no `UWorld` (the console pa
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 78.23 seconds, `[7/9] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched.
 
+## 2026-11-18 — Signal gating tests
+
+`FDSSignalRules` is a plain struct. `CanLockLastTransmission` is true when the locked-other count is at least the other-signal count. `Count` ignores `NAME_None` and ignores a locked id that is not registered. `NoteNewLock` moves Idle to Showing only for a last transmission. Showing and Dismissed do not replay. `Dismiss` closes Showing. `Reset` returns Idle.
+
+`UDSSignalSubsystem::CanLockZone`, `GetSignalCount`, `GetLockedCount`, `NotifyLocked`, `DismissEnding`, and `ResetAllSignals` call those functions. The automation names are `DriftSignal.Signals.LastTransmissionOpen`, `DriftSignal.Signals.Count`, and `DriftSignal.Signals.Ending`, next to the existing `DriftSignal.Clarity.*` tests.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 36.02 seconds, `[5/7] Link [x64] UnrealEditor-DriftSignal.dll`, including `DSSignalRulesTests.cpp`. `UnrealEditor-Cmd` was not launched, so the tests were not executed.
+

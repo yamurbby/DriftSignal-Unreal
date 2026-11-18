@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DSSignalSubsystem.h"
+#include "DSSignalRules.h"
 #include "DSSignalSaveGame.h"
 #include "DSSignalZone.h"
 #include "DSSignalData.h"
@@ -11,6 +12,21 @@ namespace DSSignal
 {
 	const FString SaveSlot = TEXT("DriftSignalSignals");
 	constexpr int32 SaveUserIndex = 0;
+
+	EDSEndingState ToEnding(bool bReady, bool bDismissed)
+	{
+		if (!bReady)
+		{
+			return EDSEndingState::Idle;
+		}
+		return bDismissed ? EDSEndingState::Dismissed : EDSEndingState::Showing;
+	}
+
+	void ApplyEnding(EDSEndingState State, bool& bReady, bool& bDismissed)
+	{
+		bReady = State != EDSEndingState::Idle;
+		bDismissed = State == EDSEndingState::Dismissed;
+	}
 }
 
 void UDSSignalSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -47,10 +63,10 @@ void UDSSignalSubsystem::NotifyLocked(FName SignalId)
 		{
 			continue;
 		}
-		if (Zone->SignalData->bIsLastTransmission && !bEndingReady)
+		if (Zone->SignalData->bIsLastTransmission)
 		{
-			bEndingDismissed = false;
-			bEndingReady = true;
+			const EDSEndingState Next = FDSSignalRules::NoteNewLock(DSSignal::ToEnding(bEndingReady, bEndingDismissed), true);
+			DSSignal::ApplyEnding(Next, bEndingReady, bEndingDismissed);
 			EndingText = Zone->SignalData->TransmissionText;
 			if (EndingText.IsEmpty())
 			{
@@ -64,28 +80,30 @@ void UDSSignalSubsystem::NotifyLocked(FName SignalId)
 
 int32 UDSSignalSubsystem::GetSignalCount() const
 {
-	int32 Count = 0;
+	TArray<FName> Ids;
+	Ids.Reserve(Zones.Num());
 	for (const ADSSignalZone* Zone : Zones)
 	{
-		if (Zone != nullptr && !Zone->GetSignalId().IsNone())
+		if (Zone != nullptr)
 		{
-			++Count;
+			Ids.Add(Zone->GetSignalId());
 		}
 	}
-	return Count;
+	return FDSSignalRules::Count(Ids, LockedIds).Registered;
 }
 
 int32 UDSSignalSubsystem::GetLockedCount() const
 {
-	int32 Count = 0;
+	TArray<FName> Ids;
+	Ids.Reserve(Zones.Num());
 	for (const ADSSignalZone* Zone : Zones)
 	{
-		if (Zone != nullptr && IsLocked(Zone->GetSignalId()))
+		if (Zone != nullptr)
 		{
-			++Count;
+			Ids.Add(Zone->GetSignalId());
 		}
 	}
-	return Count;
+	return FDSSignalRules::Count(Ids, LockedIds).Locked;
 }
 
 bool UDSSignalSubsystem::CanLockZone(const ADSSignalZone* Zone) const
@@ -95,18 +113,21 @@ bool UDSSignalSubsystem::CanLockZone(const ADSSignalZone* Zone) const
 		return true;
 	}
 
+	int32 Others = 0;
+	int32 OthersLocked = 0;
 	for (const ADSSignalZone* Other : Zones)
 	{
 		if (Other == nullptr || Other == Zone || Other->GetSignalId().IsNone())
 		{
 			continue;
 		}
-		if (!IsLocked(Other->GetSignalId()))
+		++Others;
+		if (IsLocked(Other->GetSignalId()))
 		{
-			return false;
+			++OthersLocked;
 		}
 	}
-	return true;
+	return FDSSignalRules::CanLockLastTransmission(Others, OthersLocked);
 }
 
 bool UDSSignalSubsystem::IsLocked(FName SignalId) const
@@ -192,11 +213,16 @@ ADSSignalZone* UDSSignalSubsystem::GetObservedZone() const
 	return nullptr;
 }
 
+void UDSSignalSubsystem::DismissEnding()
+{
+	const EDSEndingState Next = FDSSignalRules::Dismiss(DSSignal::ToEnding(bEndingReady, bEndingDismissed));
+	DSSignal::ApplyEnding(Next, bEndingReady, bEndingDismissed);
+}
+
 void UDSSignalSubsystem::ResetAllSignals()
 {
 	LockedIds.Reset();
-	bEndingReady = false;
-	bEndingDismissed = false;
+	DSSignal::ApplyEnding(FDSSignalRules::Reset(), bEndingReady, bEndingDismissed);
 	EndingText = FText::GetEmpty();
 	ObservedSignalId = NAME_None;
 	ObservedClarity = 0.0f;

@@ -171,3 +171,8 @@
 
 - Title and pause stop zone audio immediately, and a zone tick will not restart it or raise clarity until the car is driving. Overlapping zones report only the nearest one. Graybox signals spawn in the builder's space, and a second play destroys the previous set.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 78.23 seconds, `[7/9] Link [x64] UnrealEditor-DriftSignal.dll`. Not played.
+
+## 2026-11-18 — Signal gating tests
+
+- `FDSSignalRules` holds last-transmission gating, registered/locked counts, and the ending states Idle / Showing / Dismissed. The subsystem calls it. Automation tests are `DriftSignal.Signals.LastTransmissionOpen`, `DriftSignal.Signals.Count`, and `DriftSignal.Signals.Ending`.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 36.02 seconds, `[5/7] Link [x64] UnrealEditor-DriftSignal.dll`. The tests were compiled and not run.
