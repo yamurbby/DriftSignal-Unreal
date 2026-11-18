@@ -1,0 +1,196 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "DSGrayboxBuilder.generated.h"
+
+class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UStaticMesh;
+
+/** Which instanced mesh a box uses. Water has no collision. Everything else blocks. */
+UENUM(BlueprintType)
+enum class EDSGrayboxPart : uint8
+{
+	Ground,
+	Water,
+	Road,
+	Curb,
+	Building,
+	Container,
+	Rail,
+	Marker,
+	Summit
+};
+
+/** One box. Center is the middle of the cube. Sizes are full extents, in meters. */
+USTRUCT(BlueprintType)
+struct FDSGrayboxBox
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FString Label;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FVector CenterMeters = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FVector SizeMeters = FVector(1.0f, 1.0f, 1.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FRotator Rotation = FRotator::ZeroRotator;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	EDSGrayboxPart Part = EDSGrayboxPart::Building;
+};
+
+/**
+ * A road or slope from Start to End. Z is the driving surface, in meters.
+ * The mesh is a rotated cube of Width and Thickness. Guard rails sit on both edges when enabled.
+ */
+USTRUCT(BlueprintType)
+struct FDSGrayboxRoad
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FString Label;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FVector StartMeters = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FVector EndMeters = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout", meta=(ClampMin="1.0"))
+	float WidthMeters = 12.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout", meta=(ClampMin="0.05"))
+	float ThicknessMeters = 0.3f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	bool bGuardRails = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout", meta=(ClampMin="0.0"))
+	float RailHeightMeters = 0.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout", meta=(ClampMin="0.05"))
+	float RailThicknessMeters = 0.3f;
+};
+
+/** Fills an area with container stacks. Boxes are instanced; this is the row recipe, not one entry per box. */
+USTRUCT(BlueprintType)
+struct FDSGrayboxYard
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FString Label;
+
+	/** Center of the yard on the ground, meters. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FVector OriginMeters = FVector::ZeroVector;
+
+	/** Usable yard size. X is the long side of each container. Z is unused. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FVector SizeMeters = FVector(100.0f, 60.0f, 0.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FVector BoxMeters = FVector(12.0f, 2.5f, 2.6f);
+
+	/** Clear gap between rows, meters. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout", meta=(ClampMin="0.0"))
+	float AlleyMeters = 6.0f;
+
+	/** Clear gap between containers in a row, meters. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout", meta=(ClampMin="0.0"))
+	float GapAlongRowMeters = 2.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout", meta=(ClampMin="1"))
+	int32 MinStack = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout", meta=(ClampMin="1"))
+	int32 MaxStack = 3;
+
+	/** Bottom of the first container, meters. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	float BottomZMeters = 0.0f;
+};
+
+/**
+ * Builds the M3 district from boxes and roads. OnConstruction fills the editor view.
+ * BeginPlay fills it again so a cooked or freshly loaded level matches the arrays.
+ */
+UCLASS()
+class ADSGrayboxBuilder : public AActor
+{
+	GENERATED_BODY()
+
+public:
+
+	ADSGrayboxBuilder();
+
+	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void BeginPlay() override;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Layout")
+	TArray<FDSGrayboxBox> Boxes;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Layout")
+	TArray<FDSGrayboxRoad> Roads;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Layout")
+	TArray<FDSGrayboxYard> Yards;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor GroundColor = FLinearColor(0.08f, 0.08f, 0.09f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor WaterColor = FLinearColor(0.04f, 0.16f, 0.32f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor RoadColor = FLinearColor(0.14f, 0.14f, 0.15f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor CurbColor = FLinearColor(0.45f, 0.44f, 0.40f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor BuildingColor = FLinearColor(0.20f, 0.22f, 0.26f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor ContainerColor = FLinearColor(0.10f, 0.28f, 0.30f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor RailColor = FLinearColor(0.40f, 0.24f, 0.08f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor MarkerColor = FLinearColor(0.85f, 0.42f, 0.08f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor SummitColor = FLinearColor(0.28f, 0.24f, 0.20f);
+
+protected:
+
+	static constexpr int32 PartCount = 9;
+
+	UPROPERTY(VisibleAnywhere, Category="Layout")
+	TObjectPtr<USceneComponent> Root;
+
+	UPROPERTY(VisibleAnywhere, Category="Layout")
+	TArray<TObjectPtr<UInstancedStaticMeshComponent>> PartMeshes;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> PartMaterials;
+
+	void ApplyDefaultLayout();
+	void RebuildGeometry();
+	bool EnsureMeshAndMaterials();
+	void AddPart(EDSGrayboxPart Part, const FVector& CenterMeters, const FVector& SizeMeters, const FRotator& Rotation);
+	void AddRoad(const FDSGrayboxRoad& Road);
+	void AddYard(const FDSGrayboxYard& Yard);
+	FLinearColor ColorFor(EDSGrayboxPart Part) const;
+	static int32 PartIndex(EDSGrayboxPart Part);
+};

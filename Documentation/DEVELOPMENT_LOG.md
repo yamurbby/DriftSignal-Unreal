@@ -337,3 +337,11 @@ LogAutomationCommandLine: Display: **** TEST COMPLETE. EXIT CODE: 0 ****
 
 `DA_Signal_Test.uasset` was created in the editor and left untracked, along with a new external actor under `Content/__ExternalActors__/VehicleTemplate/Maps/VehicleBasic/A/H7/` and a change to `D/ON/30UZRS345MWZ1YXXD70PUR.uasset`. Those are the M2 test signal and the zone placed in `VehicleBasic`. They are committed as LFS assets. No code, and the editor was not opened from here.
 
+## 2026-11-18 — M3 graybox geometry
+
+`ADSGrayboxBuilder` is one actor. `OnConstruction` and `BeginPlay` both call `RebuildGeometry`, which clears nine `UInstancedStaticMeshComponent`s and adds instances. The cube is `LoadObject` of `/Engine/BasicShapes/Cube.Cube` (that asset is in the 5.8 content tree). The material is `/Engine/BasicShapes/BasicShapeMaterial`, tinted with `UMaterialInstanceDynamic::SetVectorParameterValue` on `BaseColor`. That name is a vector parameter in the 5.8 asset. `AddInstance` is `UInstancedStaticMeshComponent::AddInstance(FTransform, bool bWorldSpace)`.
+
+Layout numbers live on `Boxes`, `Roads`, and `Yards`, filled once in the constructor. Units in the arrays are meters. The actor origin is the parking center. Ground is 700 x 500. Water is a 700 x 40 strip centered at y = -230 with `ECollisionEnabled::NoCollision`. Parking is a 100 x 100 pad with curbs on the west, north, and south, and gaps for the hill and the pier. The port loop is centered at (220, 40), outer 200 x 140, road 20 m. Warehouse street is 16 m from the parking east edge through two corners to (200, -100). The pier is 14 m along y = -200 from x = -250 to 250, with a barrier on the water side. The hill is four railed slopes from (-60, 60) to the summit slab at (-260, 180, 30). Connectors join parking, the warehouse street, the port, the pier, and the hill.
+
+A plain `Build.bat` failed in 17.57 seconds: `Unable to build while Live Coding is active`. `UnrealEditor` and `LiveCodingConsole` were open for the other project, and the mutex is named from `UnrealEditor.exe`, so it blocks every project on this engine. UHT had already succeeded. Retry with `-NoHotReloadFromIDE` (this skips the mutex; it is not `-LiveCoding`): `Result: Succeeded`, 53.20 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched. The district was not viewed.
+

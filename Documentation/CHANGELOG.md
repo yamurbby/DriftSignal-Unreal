@@ -112,3 +112,9 @@
 ## 2026-11-18 — Test signal asset
 
 - `Content/DriftSignal/DA_Signal_Test.uasset` and the `ADSSignalZone` placed in `VehicleBasic` (external actor) are now in the repo. No code change.
+
+## 2026-11-18 — M3 graybox geometry
+
+- `ADSGrayboxBuilder` builds the district in `OnConstruction` and again in `BeginPlay` from editable box, road, and yard arrays. Meshes are instances of `/Engine/BasicShapes/Cube`. Water has no collision. Other parts block.
+- Roads are rotated cubes. The hill uses four slopes with 0.8 m rails. Container rows come from one yard recipe (12 x 2.5 x 2.6 m, alleys 6 m, stacks 1–3).
+- A plain `Build.bat` stopped because the other open editor holds the Live Coding mutex on `UnrealEditor.exe`. The same target with `-NoHotReloadFromIDE` (not `-LiveCoding`) linked: `Result: Succeeded`, 53.20 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. Not opened in the editor.
