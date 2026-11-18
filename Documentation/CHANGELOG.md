@@ -161,3 +161,8 @@
 - Editor and development builds register `ds.Goto`, `ds.ResetSignals`, `ds.UnlockAll`, and `ds.Respawn`. Shipping does not. UHT rejects `UFUNCTION(Exec)` inside `#if`, so the names are `FAutoConsoleCommandWithWorldAndArgs` entries.
 - `ds.Goto N` teleports the possessed car to registered signal N (1-based) and zeroes linear and angular velocity. `ds.ResetSignals` clears the save and turns beacons orange. `ds.UnlockAll` locks every signal except a last transmission and does not start the ending. `ds.Respawn` stands the car on the nearest graybox road, or at the first player start.
 - UHT failed once because those functions sat inside `#if !UE_BUILD_SHIPPING` (`UFUNCTION must not be inside preprocessor blocks`). After moving them out, `Build.bat -NoHotReloadFromIDE` reported `Result: Succeeded`, 30.13 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. Not run in a play session.
+
+## 2026-11-18 — Windows packaging script
+
+- `Tools/package_win64.bat` calls `RunUAT.bat BuildCookRun` for Win64 Shipping, cooks `/Game/DriftSignal/Maps/Graybox` only, and archives to `D:\DriftSignal_Build`. It was not run.
+- `Documentation/PACKAGING.md` covers the Graybox-must-exist requirement, a planning guess for time and size, and how to hand the Windows folder to someone.

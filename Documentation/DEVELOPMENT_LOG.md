@@ -413,3 +413,11 @@ The menu is canvas text on `ADSHUD`, using the same font and the radio colors (p
 
 The first compile of this step failed in UHT (`DriftSignalPlayerController.h` lines 124–133). The retry linked: `Result: Succeeded`, 30.13 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. The commands were not typed in a session.
 
+## 2026-11-18 — Windows packaging script
+
+`RunUAT.bat` in this 5.8 install accepts `BuildCookRun` with `-clientconfig`, `-archivedirectory`, `-map`, and `-prereqs` (`ProjectParams.cs`). `-map` is added to `MapsToCook`, so passing only `/Game/DriftSignal/Maps/Graybox` keeps VehicleBasic, the offroad map, and the time-trial map out of the cook. Dependencies of Graybox still cook.
+
+`Content/DriftSignal/Maps/Graybox.umap` is not in the repo yet. The script will fail until that level is saved. `DefaultEngine.ini` still starts the editor on VehicleBasic. The bat passes `-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:GameDefaultMap=...` so the packaged startup map is the district without editing that ini.
+
+No C++ changed, so this step was not compiled. The bat was not executed, so there is no archive size and no elapsed time. `Documentation/PACKAGING.md` says so.
+
