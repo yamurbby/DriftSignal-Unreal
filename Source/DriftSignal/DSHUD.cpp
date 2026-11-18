@@ -25,6 +25,7 @@ namespace DSHUDColors
 	const FLinearColor Orange(1.0f, 0.42f, 0.08f, 1.0f);
 	const FLinearColor Text(0.86f, 0.88f, 0.95f, 1.0f);
 	constexpr float LockMessageSeconds = 2.0f;
+	constexpr float DriftFlashSeconds = 0.35f;
 }
 
 namespace DSHUDDraw
@@ -150,6 +151,32 @@ void ADSHUD::DrawHUD()
 	}
 
 	const float Now = World != nullptr ? World->GetTimeSeconds() : 0.0f;
+	const bool bDriftingNow = Drift != nullptr && Drift->bIsDrifting && !Drift->bIsSpinning;
+	const bool bSpinningNow = Drift != nullptr && Drift->bIsSpinning;
+	if (bDriftingNow && !bSawDrifting)
+	{
+		DriftFlashEndsAt = Now + DSHUDColors::DriftFlashSeconds;
+	}
+	bSawDrifting = bDriftingNow;
+
+	if (bDriftingNow || bSpinningNow)
+	{
+		const FString StateText = bSpinningNow
+			? TEXT("SPIN")
+			: FString::Printf(TEXT("DRIFT  %.0f"), FMath::Abs(Drift->SlipAngleDegrees));
+		const FLinearColor StateColor = bSpinningNow ? DSHUDColors::Orange : DSHUDColors::Blue;
+		const float StateScale = Now < DriftFlashEndsAt ? 2.4f : 1.8f;
+		float StateW = 0.0f;
+		float StateH = 0.0f;
+		GetTextSize(StateText, StateW, StateH, Font, StateScale);
+		const float StateY = PanelY - StateH - (Now < LockMessageEndsAt ? 48.0f : 16.0f);
+		if (Now < DriftFlashEndsAt)
+		{
+			DrawRect(DSHUDColors::BlueDim, (Canvas->SizeX - StateW) * 0.5f - 12.0f, StateY - 4.0f, StateW + 24.0f, StateH + 8.0f);
+		}
+		DrawText(StateText, StateColor, (Canvas->SizeX - StateW) * 0.5f, StateY, Font, StateScale, false);
+	}
+
 	if (Now < LockMessageEndsAt)
 	{
 		const FString LockedText = TEXT("SIGNAL LOCKED");

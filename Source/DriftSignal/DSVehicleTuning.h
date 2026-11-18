@@ -152,7 +152,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", UIMin="0.0"))
 	float DriftAngleDerivative = 0.02f;
 
-	/** Throttle below DriftSustainThrottle for this long ends the sustain. Placeholder 0.3 seconds. */
+	/** Seconds both throttle and handbrake must stay released before sustain ends. Placeholder 0.4. A saved value on Throttle Release Exit Seconds is not used. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", UIMin="0.0"))
+	float InputReleaseExitSeconds = 0.4f;
+
+	/** Unused by the sustain exit. Kept so a saved asset still loads. The exit timer is InputReleaseExitSeconds. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift Assist", meta=(ClampMin="0.0", UIMin="0.0"))
 	float ThrottleReleaseExitSeconds = 0.3f;
 
@@ -192,6 +196,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift", meta=(ClampMin="0.0", UIMin="0.0"))
 	float DriftLowSpeedGripKmh = 5.0f;
 
+	/** Below this horizontal speed the state is grip. A crawl never reports SPIN. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift", meta=(ClampMin="0.0", UIMin="0.0"))
+	float SpinReportMinSpeedKmh = 10.0f;
+
 	/**
 	 * For HandbrakeDriftWindowSeconds after the handbrake is pressed, above HandbrakeDriftMinSpeedKmh,
 	 * rear-wheel friction is multiplied by this. 1 keeps the wheel asset's friction. Placeholder 0.2.
@@ -205,9 +213,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Handbrake", meta=(ClampMin="0.0", UIMin="0.0"))
 	float HandbrakeDriftWindowSeconds = 0.4f;
 
-	/** Horizontal speed required before a handbrake press cuts rear grip and adds the yaw kick. Placeholder 30 km/h. */
+	/** Horizontal speed required before a held handbrake cuts rear grip and adds the yaw kick. Placeholder 25 km/h. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Handbrake", meta=(ClampMin="0.0", UIMin="0.0"))
-	float HandbrakeDriftMinSpeedKmh = 30.0f;
+	float HandbrakeDriftMinSpeedKmh = 25.0f;
+
+	/**
+	 * Below this absolute yaw rate, radians per second, a handbrake press with no steer does not kick.
+	 * Placeholder 0.2.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Handbrake", meta=(ClampMin="0.0", UIMin="0.0"))
+	float HandbrakeYawKickDeadzone = 0.2f;
 
 	/**
 	 * Yaw acceleration at full steer while the handbrake initiation is active, radians per second squared.

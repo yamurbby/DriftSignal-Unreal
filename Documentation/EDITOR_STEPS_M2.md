@@ -4,7 +4,7 @@ The C++ is already compiled. Do not reimport or edit the existing car, tuning as
 
 ## 1. Open the project
 
-Open `DriftSignal.uproject`. The drift line should start with **DS v8**. That is the build that includes Signal Lock.
+Open `DriftSignal.uproject`. The drift line should start with **DS v11**. That is the build that includes Signal Lock.
 
 ## 2. Create the signal data asset
 
@@ -15,9 +15,11 @@ Open `DriftSignal.uproject`. The drift line should start with **DS v8**. That is
    - Signal Id: `Test01`
    - Display Name: `Test Signal`
    - Required Band: `Mid`
-   - Lock Seconds: `3`
-   - Clarity Decay Per Second: `0.5`
-   - Reset On Spin: checked
+   - Lock Seconds: `2`
+   - Wrong Band Rate: `0.4`
+   - Clarity Decay Per Second: `0.1`
+   - Spin Penalty: `0.25`
+   - Reset On Spin: leave it. The running code ignores it and subtracts Spin Penalty once instead.
    - Is Last Transmission: unchecked
 5. Sounds, for this test only (short editor beeps, not a radio loop):
    - Static Sound: `/Engine/EditorSounds/Notifications/CompileFailed_Cue`
@@ -37,11 +39,11 @@ Open `DriftSignal.uproject`. The drift line should start with **DS v8**. That is
 ## 4. Play
 
 1. Play in the editor with the keyboard car.
-2. Drive into the sphere. A green line should read `DS v8 SIGNAL Test Signal need MID clarity 0%`.
-3. Hold a drift in the MID band (about 22–40°) with throttle down. Clarity should climb and hit 100% in about 3 seconds of correct-band drift.
+2. Drive into the sphere. A green line should read `DS v11 SIGNAL Test Signal need MID clarity 0%`.
+3. Hold any drift. The required MID band fills clarity in about 2 seconds. Another band fills at 40 percent of that pace. Letting the drift go should drop clarity slowly, about 10 percent per second. A spin should take off about 25 percent once, not clear the bar.
 4. At 100% the line stays at 100%, `OnSignalLocked` fires, and the clear beep plays. Leaving and re-entering should still say 100%. The lock is also written to `Saved/SaveGames/DriftSignalSignals.sav`.
 5. To try the lock again, stop play, delete that `.sav`, and play once more.
 
-Wrong band, or no drift, should lower clarity. A spin should drop it to 0.
+If `DA_Signal_Test` was saved earlier, open it and set Lock Seconds to `2` and Clarity Decay Per Second to `0.1`, then save. Those two fields keep the old saved numbers until you do. Wrong Band Rate and Spin Penalty already apply at `0.4` and `0.25`.
 
 The CSV from that session (`Saved/Telemetry/drift_<timestamp>.csv`) should gain `signal_id` and `clarity` columns. Inside the zone, `signal_id` is `Test01`.

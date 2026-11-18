@@ -92,3 +92,19 @@
 - `ds.HUD` defaults to 1. While it is 1, the cyan line and the session summary stay hidden unless `ds.DriftDebug` is 1. Debug tag is `v9`.
 - First link failed: `UCanvas` was incomplete in `DSHUD.cpp`. After including `Engine/Canvas.h`, the link succeeded (`Result: Succeeded`, 6 seconds) and linked `UnrealEditor-DriftSignal.dll`.
 - Headless `Automation RunTests DriftSignal.Clarity` reported `Result={Success}` for all four tests and `TEST COMPLETE. EXIT CODE: 0`. The panel was not looked at in the editor.
+
+## 2026-11-18 — Keyboard drift sustain (v10)
+
+- A held handbrake stays armed until speed reaches `HandbrakeDriftMinSpeedKmh` (C++ default 25). Any steer starts the kick that way. With steer at 0, the kick uses the yaw rate when it is at least `HandbrakeYawKickDeadzone` (0.2 rad/s).
+- Sustain holds while throttle is above `DriftSustainThrottle` or the handbrake is down. A held handbrake writes zero handbrake torque for the whole drift. Exit waits until both inputs are released for `InputReleaseExitSeconds` (0.4 s), counter-steer is held for 0.6 s, or speed drops under the exit speed.
+- The HUD draws `DRIFT` plus the angle in blue, `SPIN` in orange, and nothing in grip, with a short flash when a drift starts.
+- Telemetry adds `pos_x` and `pos_y` in meters. Debug tag is `v10`.
+- Normal full link succeeded (`Result: Succeeded`, 56.63 seconds) and linked `UnrealEditor-DriftSignal.dll` at 1:10 PM. Not playtested in that session.
+
+## 2026-11-18 — Forgiving signal lock (v11)
+
+- While a drift is active, speed retention uses `max(throttle, handbrake)` so a held handbrake keeps the car from falling out of the drift when the throttle is up.
+- Any drift adds clarity. The required band adds at `dt/LockSeconds`. Any other band adds that rate times `WrongBandRate` (default 0.4). A drift does not decay. Out of a drift, clarity falls at `ClarityDecayPerSecond` (default 0.1/s). A new spin subtracts `SpinPenalty` (default 0.25) once. `LockSeconds` default is 2.0. `bResetOnSpin` is unused so a saved asset still loads.
+- Below `SpinReportMinSpeedKmh` (default 10) the state is grip, never SPIN. Debug tag is `v11`.
+- Normal full link succeeded (`Result: Succeeded`, 51.70 seconds) and linked `UnrealEditor-DriftSignal.dll`.
+- Headless `Automation RunTests DriftSignal.Clarity` found 4 tests. `Result={Success}` for Clamps, CorrectBand, SpinPenalty, and WrongBand. `TEST COMPLETE. EXIT CODE: 0`. Process exit code 0.

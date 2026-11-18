@@ -294,3 +294,42 @@ LogAutomationCommandLine: Display: **** TEST COMPLETE. EXIT CODE: 0 ****
 
 The panel itself was not seen in the editor.
 
+## 2026-11-18 — Keyboard drift sustain (v10)
+
+Playtest `drift_20261118_124715.csv`: drifts died in about a second because throttle 0 ended sustain even with the handbrake held, a handbrake with steer 0 did not kick, and a handbrake pressed before the speed gate never opened. The HUD also hid the drift word.
+
+`UpdateHandbrakeWindow` keeps the start pending for the whole handbrake hold. It opens once speed is at least `HandbrakeDriftMinSpeedKmh`. Non-zero steer sets the kick sign. Steer 0 samples `GetPhysicsAngularVelocityInRadians` dotted with the actor up vector once, and kicks when that yaw rate reaches `HandbrakeYawKickDeadzone`. `SetWheelHandbrakeTorque` stays 0 whenever the handbrake is held during a drift, including the initiation window. `PrimitiveComponent.h` in 5.8 declares `GetPhysicsAngularVelocityInRadians`.
+
+Sustain stays while throttle is above `DriftSustainThrottle` or `GetHandbrakeInput()` is true. The release timer is the new `InputReleaseExitSeconds` (0.4). `ThrottleReleaseExitSeconds` remains on the asset and is not read. Over-rotation no longer latches the exit.
+
+`ADSHUD` draws `DRIFT` plus the absolute slip, or `SPIN`, above the radio panel. A drift start fills a rect for `DriftFlashSeconds` (0.35). Telemetry rows append `GetActorLocation()` in meters as `pos_x,pos_y`. Tag is `v10`.
+
+The first link attempt failed because the editor was open (`Unable to build while Live Coding is active`). After the editor was closed, the normal link succeeded: `Result: Succeeded`, 56.63 seconds, `[8/9] Link [x64] UnrealEditor-DriftSignal.dll`. The DLL timestamp was 11/18/2026 1:10:11 PM. Not driven after that link.
+
+`DA_Tuning_Default` was not edited. A saved Handbrake Drift Min Speed of 30 still overrides the new C++ default of 25. `InputReleaseExitSeconds` and `HandbrakeYawKickDeadzone` are new, so they apply at 0.4 and 0.2 without a resave.
+
+## 2026-11-18 — Forgiving signal lock (v11)
+
+Playtest: drifts in the zone lasted 1–2 seconds, and with the handbrake held and the throttle released speed fell from 74 to 28 km/h in 1.8 seconds. Clarity never passed 34% because it decayed between drifts and needed 3 seconds of the required band.
+
+`ApplySpeedRetention` now scales with `max(throttle, handbrake)` and still runs only while `bIsDrifting` is set and the car is not spinning. Handbrake is 1 when `GetHandbrakeInput()` is true.
+
+`FDSClarityMath::Step` adds clarity for every drift. The required band uses `DeltaTime / LockSeconds`. Any other band multiplies that by `WrongBandRate`. There is no decay on a drifting step. Otherwise clarity subtracts `DecayPerSecond * DeltaTime`, except the step where `bSpinStarted` is set, which subtracts `SpinPenalty` once. `ADSSignalZone` sets that flag on the rising edge of `bIsSpinning`. Defaults on `UDSSignalData`: `LockSeconds` 2.0, `WrongBandRate` 0.4, `ClarityDecayPerSecond` 0.1, `SpinPenalty` 0.25. `bResetOnSpin` is still serialized and is not read.
+
+Below `SpinReportMinSpeedKmh` (10) the drift component forces grip: `bIsSpinning` stays false and a drift cannot start or continue. That property is new, so a saved tuning asset picks up 10 without a resave. Tag is `v11`.
+
+`DA_Signal_Test.uasset` was not edited. If its details panel still shows Lock Seconds 3 and Clarity Decay Per Second 0.5, those saved numbers still win. Wrong Band Rate and Spin Penalty are new and apply at 0.4 and 0.25 without a resave. Reset On Spin no longer zeros clarity.
+
+Normal full link, editor closed, no `-LiveCoding`: `Result: Succeeded`, 51.70 seconds, `[11/12] Link [x64] UnrealEditor-DriftSignal.dll`.
+
+Headless rerun, process exit code 0:
+
+```
+LogAutomationCommandLine: Display: Found 4 automation tests based on 'DriftSignal.Clarity'
+LogAutomationController: Display: Test Completed. Result={Success} Name={Clamps} Path={DriftSignal.Clarity.Clamps}
+LogAutomationController: Display: Test Completed. Result={Success} Name={CorrectBand} Path={DriftSignal.Clarity.CorrectBand}
+LogAutomationController: Display: Test Completed. Result={Success} Name={SpinPenalty} Path={DriftSignal.Clarity.SpinPenalty}
+LogAutomationController: Display: Test Completed. Result={Success} Name={WrongBand} Path={DriftSignal.Clarity.WrongBand}
+LogAutomationCommandLine: Display: **** TEST COMPLETE. EXIT CODE: 0 ****
+```
+

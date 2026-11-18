@@ -50,14 +50,16 @@ private:
 	float ThrottleReleaseTime = 0.0f;
 	float CounterSteerTime = 0.0f;
 
-	bool bHandbrakeWasDown = false;
+	bool bHandbrakeStartPending = true;
+	bool bYawKickSampled = false;
+	float HandbrakeKickSign = 0.0f;
 	bool bHandbrakeGripOverridden = false;
 	bool bHandbrakeTorqueSuppressed = false;
 	bool bExitLatched = false;
 	bool bSustainHeld = false;
 	bool bInitiationWindow = false;
 
-	void UpdateHandbrakeWindow(UChaosWheeledVehicleMovementComponent* Movement, const UDSDriftComponent* Drift, const UDSVehicleTuning* Tuning, float SpeedKmh, float DeltaTime);
+	void UpdateHandbrakeWindow(UChaosWheeledVehicleMovementComponent* Movement, const UDSDriftComponent* Drift, const UDSVehicleTuning* Tuning, float SpeedKmh, float Steering, float YawRate, float DeltaTime);
 	void UpdateRearGrip(UChaosWheeledVehicleMovementComponent* Movement, const UDSDriftComponent* Drift, const UDSVehicleTuning* Tuning, bool bHandbrakeWindow, float DeltaTime);
 	float UpdateAngleController(const UDSDriftComponent* Drift, const UDSVehicleTuning* Tuning, float Steering, bool bSustaining, float DeltaTime);
 	void ApplySpeedRetention(ADSVehiclePawn* Vehicle, const UDSDriftComponent* Drift, const UDSVehicleTuning* Tuning, USkeletalMeshComponent* Mesh, float DeltaTime);

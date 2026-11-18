@@ -45,14 +45,15 @@ void UDSDriftAssistComponent::TickComponent(float DeltaTime, ELevelTick TickType
 	}
 
 	const float Steering = Movement->GetSteeringInput();
-	UpdateHandbrakeWindow(Movement, Drift, Tuning, Drift->SpeedKmh, DeltaTime);
+	const float YawRate = FVector::DotProduct(Mesh->GetPhysicsAngularVelocityInRadians(), Vehicle->GetActorUpVector());
+	UpdateHandbrakeWindow(Movement, Drift, Tuning, Drift->SpeedKmh, Steering, YawRate, DeltaTime);
 	UpdateRearGrip(Movement, Drift, Tuning, bInitiationWindow, DeltaTime);
 
 	const bool bSustaining = Drift->bIsDrifting && !Drift->bIsSpinning && !bExitLatched && bSustainHeld;
 	float YawAcceleration = UpdateAngleController(Drift, Tuning, Steering, bSustaining, DeltaTime);
-	if (bInitiationWindow && !FMath::IsNearlyZero(Tuning->HandbrakeYawKick))
+	if (bInitiationWindow && !FMath::IsNearlyZero(Tuning->HandbrakeYawKick) && !FMath::IsNearlyZero(HandbrakeKickSign))
 	{
-		YawAcceleration += Steering * Tuning->HandbrakeYawKick;
+		YawAcceleration += HandbrakeKickSign * Tuning->HandbrakeYawKick;
 	}
 
 	ApplySpeedRetention(Vehicle, Drift, Tuning, Mesh, DeltaTime);
@@ -68,19 +69,36 @@ void UDSDriftAssistComponent::TickComponent(float DeltaTime, ELevelTick TickType
 	}
 }
 
-void UDSDriftAssistComponent::UpdateHandbrakeWindow(UChaosWheeledVehicleMovementComponent* Movement, const UDSDriftComponent* Drift, const UDSVehicleTuning* Tuning, float SpeedKmh, float DeltaTime)
+void UDSDriftAssistComponent::UpdateHandbrakeWindow(UChaosWheeledVehicleMovementComponent* Movement, const UDSDriftComponent* Drift, const UDSVehicleTuning* Tuning, float SpeedKmh, float Steering, float YawRate, float DeltaTime)
 {
 	const bool bPressed = Movement->GetHandbrakeInput();
-	const bool bRising = bPressed && !bHandbrakeWasDown;
-	bHandbrakeWasDown = bPressed;
 
 	if (!bPressed)
 	{
 		HandbrakeWindowRemaining = 0.0f;
+		bHandbrakeStartPending = true;
+		bYawKickSampled = false;
+		HandbrakeKickSign = 0.0f;
 	}
-	else if (bRising && SpeedKmh > Tuning->HandbrakeDriftMinSpeedKmh)
+	else if (bHandbrakeStartPending && SpeedKmh >= Tuning->HandbrakeDriftMinSpeedKmh)
 	{
-		HandbrakeWindowRemaining = Tuning->HandbrakeDriftWindowSeconds;
+		const bool bSteer = !FMath::IsNearlyZero(Steering);
+		if (bSteer)
+		{
+			HandbrakeKickSign = FMath::Sign(Steering);
+			HandbrakeWindowRemaining = Tuning->HandbrakeDriftWindowSeconds;
+			bHandbrakeStartPending = false;
+		}
+		else if (!bYawKickSampled)
+		{
+			bYawKickSampled = true;
+			if (FMath::Abs(YawRate) >= Tuning->HandbrakeYawKickDeadzone)
+			{
+				HandbrakeKickSign = FMath::Sign(YawRate);
+				HandbrakeWindowRemaining = Tuning->HandbrakeDriftWindowSeconds;
+				bHandbrakeStartPending = false;
+			}
+		}
 	}
 
 	bInitiationWindow = HandbrakeWindowRemaining > 0.0f;
@@ -90,7 +108,7 @@ void UDSDriftAssistComponent::UpdateHandbrakeWindow(UChaosWheeledVehicleMovement
 	}
 
 	const bool bDrifting = Drift->bIsDrifting && !Drift->bIsSpinning;
-	const bool bSuppressTorque = bPressed && bDrifting && !bInitiationWindow;
+	const bool bSuppressTorque = bPressed && bDrifting;
 	if (bSuppressTorque || bHandbrakeTorqueSuppressed)
 	{
 		const float Strength = bSuppressTorque ? 0.0f : FMath::Clamp(Tuning->HandbrakeStrength, 0.0f, 1.0f);
@@ -112,9 +130,11 @@ void UDSDriftAssistComponent::UpdateRearGrip(UChaosWheeledVehicleMovementCompone
 {
 	const float Throttle = FMath::Clamp(Movement->GetThrottleInput(), 0.0f, 1.0f);
 	const float Steering = Movement->GetSteeringInput();
+	const bool bHandbrake = Movement->GetHandbrakeInput();
 	const bool bDrifting = Drift->bIsDrifting && !Drift->bIsSpinning;
 	const bool bCounter = IsCounterSteer(Steering, Drift->SlipAngleDegrees, Tuning->SteerNeutralThreshold);
-	const bool bOverRotated = FMath::Abs(Drift->SlipAngleDegrees) > Tuning->DriftSpinCorrectionDegrees;
+	const bool bBelowExitSpeed = Drift->SpeedKmh < Tuning->DriftExitSpeedKmh;
+	const bool bHolding = Throttle > Tuning->DriftSustainThrottle || bHandbrake;
 
 	if (!bDrifting)
 	{
@@ -125,7 +145,7 @@ void UDSDriftAssistComponent::UpdateRearGrip(UChaosWheeledVehicleMovementCompone
 	}
 	else if (!bExitLatched)
 	{
-		if (Throttle > Tuning->DriftSustainThrottle)
+		if (bHolding)
 		{
 			bSustainHeld = true;
 			ThrottleReleaseTime = 0.0f;
@@ -144,8 +164,8 @@ void UDSDriftAssistComponent::UpdateRearGrip(UChaosWheeledVehicleMovementCompone
 			CounterSteerTime = 0.0f;
 		}
 
-		if (bOverRotated
-			|| (bSustainHeld && ThrottleReleaseTime >= Tuning->ThrottleReleaseExitSeconds)
+		if (bBelowExitSpeed
+			|| (bSustainHeld && ThrottleReleaseTime >= Tuning->InputReleaseExitSeconds)
 			|| CounterSteerTime >= Tuning->CounterSteerExitSeconds)
 		{
 			bExitLatched = true;
@@ -253,8 +273,9 @@ void UDSDriftAssistComponent::ApplySpeedRetention(ADSVehiclePawn* Vehicle, const
 
 	UChaosWheeledVehicleMovementComponent* Movement = Vehicle->GetChaosVehicleMovement().Get();
 	const float Throttle = Movement != nullptr ? FMath::Clamp(Movement->GetThrottleInput(), 0.0f, 1.0f) : 0.0f;
+	const float Handbrake = (Movement != nullptr && Movement->GetHandbrakeInput()) ? 1.0f : 0.0f;
 	const float Strength = FMath::Clamp(Tuning->DriftAssistStrength, 0.0f, 1.0f);
-	const float Scale = FMath::Min(Throttle * Strength * FMath::Max(Tuning->DriftSpeedRetention, 0.0f), 1.0f);
+	const float Scale = FMath::Min(FMath::Max(Throttle, Handbrake) * Strength * FMath::Max(Tuning->DriftSpeedRetention, 0.0f), 1.0f);
 	const float LostKmh = RetentionSpeedKmh - SpeedKmh;
 	if (Scale <= 0.0f || LostKmh <= 0.0f)
 	{

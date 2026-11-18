@@ -77,6 +77,7 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 	UDSSignalSubsystem* Signals = GetWorld()->GetSubsystem<UDSSignalSubsystem>();
 	if (Player == nullptr || SignalData == nullptr)
 	{
+		bWasSpinning = false;
 		if (Signals != nullptr)
 		{
 			Signals->ClearObservedSignal(GetSignalId());
@@ -103,7 +104,10 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 		Input.RequiredBand = SignalData->RequiredBand;
 		Input.LockSeconds = SignalData->LockSeconds;
 		Input.DecayPerSecond = SignalData->ClarityDecayPerSecond;
-		Input.bResetOnSpin = SignalData->bResetOnSpin;
+		Input.WrongBandRate = SignalData->WrongBandRate;
+		Input.SpinPenalty = SignalData->SpinPenalty;
+		Input.bSpinStarted = Drift->bIsSpinning && !bWasSpinning;
+		bWasSpinning = Drift->bIsSpinning;
 		Clarity = FDSClarityMath::Step(Clarity, Input);
 		if (Clarity >= 1.0f)
 		{
@@ -180,7 +184,7 @@ void ADSSignalZone::DrawSignalDebug() const
 	}
 
 	const FString Message = FString::Printf(
-		TEXT("DS v9 SIGNAL %s need %s clarity %d%%"),
+		TEXT("DS v11 SIGNAL %s need %s clarity %d%%"),
 		*SignalData->DisplayName.ToString(),
 		BandName,
 		FMath::RoundToInt(Clarity * 100.0f));

@@ -33,7 +33,7 @@ namespace DSDrift
 	constexpr float CmPerSecPerKmh = 100000.0f / 3600.0f;
 
 	/** Bump this whenever UDSDriftComponent behavior changes, so the on-screen line shows which build is running. */
-	const TCHAR* DebugBuildTag = TEXT("v9");
+	const TCHAR* DebugBuildTag = TEXT("v11");
 
 	/** One sample each 1/20 second. */
 	constexpr float TelemetryIntervalSeconds = 1.0f / 20.0f;
@@ -95,6 +95,7 @@ void UDSDriftComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	SpeedKmh = HorizontalVelocity.Size() / DSDrift::CmPerSecPerKmh;
 
 	const bool bTooSlowForSlip = SpeedKmh < Tuning->DriftLowSpeedGripKmh;
+	const bool bTooSlowToSpin = SpeedKmh < Tuning->SpinReportMinSpeedKmh;
 	SlipAngleDegrees = 0.0f;
 	if (!bTooSlowForSlip && !HorizontalVelocity.IsNearlyZero())
 	{
@@ -132,8 +133,8 @@ void UDSDriftComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	}
 
 	const float AbsoluteAngle = FMath::Abs(SlipAngleDegrees);
-	bIsSpinning = !bTooSlowForSlip && AbsoluteAngle > Tuning->DriftSpinAngleDegrees;
-	const bool bCanDrift = !bTooSlowForSlip && !bMovingBackward && !bReverseGear && !bIsSpinning;
+	bIsSpinning = !bTooSlowForSlip && !bTooSlowToSpin && AbsoluteAngle > Tuning->DriftSpinAngleDegrees;
+	const bool bCanDrift = !bTooSlowForSlip && !bTooSlowToSpin && !bMovingBackward && !bReverseGear && !bIsSpinning;
 
 	const bool bDriftingBefore = bIsDrifting;
 	if (!bCanDrift)
@@ -425,8 +426,11 @@ void UDSDriftComponent::UpdateTelemetry(float DeltaTime)
 		}
 	}
 
+	const FVector Location = GetOwner() != nullptr ? GetOwner()->GetActorLocation() : FVector::ZeroVector;
+	constexpr float MetersPerCentimetre = 0.01f;
+
 	WriteTelemetryLine(FString::Printf(
-		TEXT("%.3f,%.2f,%.2f,%s,%s,%.3f,%.3f,%d,%.3f,%d,%.2f,%s,%.3f\n"),
+		TEXT("%.3f,%.2f,%.2f,%s,%s,%.3f,%.3f,%d,%.3f,%d,%.2f,%s,%.3f,%.2f,%.2f\n"),
 		SessionTime,
 		SpeedKmh,
 		SlipAngleDegrees,
@@ -439,7 +443,9 @@ void UDSDriftComponent::UpdateTelemetry(float DeltaTime)
 		bDriftOpen ? DriftsStarted : 0,
 		TargetDegrees,
 		*SignalId.ToString(),
-		SignalClarity));
+		SignalClarity,
+		Location.X * MetersPerCentimetre,
+		Location.Y * MetersPerCentimetre));
 }
 
 void UDSDriftComponent::OpenTelemetry()
@@ -457,7 +463,7 @@ void UDSDriftComponent::OpenTelemetry()
 		return;
 	}
 
-	WriteTelemetryLine(TEXT("time,speed_kmh,slip_deg,state,band,steer_input,throttle_input,handbrake,assist_accel,drift_id,target_deg,signal_id,clarity\n"));
+	WriteTelemetryLine(TEXT("time,speed_kmh,slip_deg,state,band,steer_input,throttle_input,handbrake,assist_accel,drift_id,target_deg,signal_id,clarity,pos_x,pos_y\n"));
 	UE_LOG(LogDriftSignal, Log, TEXT("Drift telemetry: %s"), *Path);
 }
 

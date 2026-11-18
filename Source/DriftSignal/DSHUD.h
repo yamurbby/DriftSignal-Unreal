@@ -22,5 +22,7 @@ public:
 private:
 
 	float LockMessageEndsAt = -1.0f;
+	float DriftFlashEndsAt = -1.0f;
 	bool bSawLocked = false;
+	bool bSawDrifting = false;
 };

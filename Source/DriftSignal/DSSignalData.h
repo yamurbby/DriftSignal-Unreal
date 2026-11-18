@@ -29,15 +29,23 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
 	EDSDriftBand RequiredBand = EDSDriftBand::Mid;
 
-	/** Seconds of a correct-band drift that take clarity from 0 to 1. */
+	/** Seconds of a required-band drift that take clarity from 0 to 1. Other bands use WrongBandRate of this pace. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal", meta=(ClampMin="0.0", UIMin="0.0"))
-	float LockSeconds = 3.0f;
+	float LockSeconds = 2.0f;
 
-	/** Clarity lost per second while not drifting. Wrong-band drifts use half of this. */
+	/** Share of the required-band rate earned while drifting in any other band. 0.4 means 40 percent. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal", meta=(ClampMin="0.0", UIMin="0.0"))
-	float ClarityDecayPerSecond = 0.5f;
+	float WrongBandRate = 0.4f;
 
-	/** A spin sets clarity back to 0. */
+	/** Clarity lost per second while not drifting. A drift does not decay. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal", meta=(ClampMin="0.0", UIMin="0.0"))
+	float ClarityDecayPerSecond = 0.1f;
+
+	/** Clarity removed once when a spin starts. Later frames of the same spin do not pay it again. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal", meta=(ClampMin="0.0", ClampMax="1.0", UIMin="0.0", UIMax="1.0"))
+	float SpinPenalty = 0.25f;
+
+	/** Unused. A spin now subtracts SpinPenalty. Kept so a saved asset still loads. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
 	bool bResetOnSpin = true;
 

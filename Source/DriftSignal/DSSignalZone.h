@@ -59,6 +59,7 @@ private:
 
 	float Clarity = 0.0f;
 	bool bLocked = false;
+	bool bWasSpinning = false;
 
 	ADSVehiclePawn* FindPlayerInside() const;
 	void ApplyAudio();
