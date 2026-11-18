@@ -498,3 +498,21 @@ Layout numbers are in `M3_GRAYBOX.md`, and the sketch there is generated from th
 None of the new radii is 25, 30, 35, or 40 m, so `ExpandSavedSignalDefaults` leaves them alone.
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 35.65 seconds, `[4/5] Link [x64] UnrealEditor-DriftSignal.dll`. No editor was running. The layout was not opened in the editor and not driven.
+
+## 2026-11-18 — Night look
+
+Owner request: night port city, dark purple ground and sky, electric blue lights, orange only for signals, wet asphalt, light fog, no Lumen or ray tracing by default, few dynamic lights, scaled by Low / Medium / High.
+
+New classes: `ADSNightLook`, `UDSNightLookSettings`, `UDSLampLightPool`, plus the `DSLook` material loader namespace. Engine APIs used were checked in the 5.8.4 headers: `UDirectionalLightComponent::SetDynamicShadowDistanceMovableLight`, `SetDynamicShadowCascades`, `SetAtmosphereSunLight`; `USkyLightComponent::SetCubemap`, `SetLowerHemisphereColor`, `SetRealTimeCapture`, `SourceType` `SLS_SpecifiedCubemap`, `bLowerHemisphereIsBlack`; `UExponentialHeightFogComponent::SetFogInscatteringColor`, `SetSecondFogData` with `FExponentialHeightFogData` (`Rendering/ExponentialHeightFogData.h`), `SetVolumetricFog`; `FPostProcessSettings` override flags for exposure, bloom, tint, saturation, contrast, vignette, `DynamicGlobalIlluminationMethod`, `ReflectionMethod`, and SSR intensity and quality; `ULocalLightComponent::SetIntensityUnits` with `ELightUnits::Candelas`; `USpotLightComponent` cone setters; `UGameUserSettings::GetOverallScalabilityLevel`; `FPackageName::DoesPackageExist`.
+
+Manual exposure: `CalculateManualAutoExposure` in `PostProcessEyeAdaptation.cpp` uses EV100 0 when `AutoExposureApplyPhysicalCameraExposure` is off, then the exposure compensation bias. The default bias is +3. Moon 1.5 lux, lamps 220 cd at 7.5 m, neon emissive 0.6. These are first guesses from that math, not values seen on screen.
+
+The sky has no `USkyAtmosphereComponent`. Height fog is drawn on sky pixels, so the horizon takes the fog color and the zenith gets the thin second layer. Sky atmosphere `CreateRenderState` and the fog and sky light paths check `GetVisibleFlag`, so the other-sky turn-off uses `SetVisibility(false)`.
+
+Material creation needs the editor (shader compile), so the code loads `/Game/DriftSignal/Materials/M_DS_*` only if the package exists. The project has Substrate on; the steps name `Substrate Unlit BSDF` and `Substrate Slab` (display names from `MaterialExpressionSubstrate.h`) and the legacy pins as a fallback.
+
+Lamp placement in a stdlib Python copy of the rules gives 73 lamps on the default layout, 4 skipped on pads and 4 on other roads. The C++ count was not seen.
+
+`DefaultEngine.ini` renderer changes need an editor restart and a shader recompile. `GrayTextureCube` is loaded through `ConstructorHelpers` in the night look constructor; it is engine content, and whether a Shipping cook includes it has not been checked.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, first build 43.70 seconds, `[9/10] Link [x64] UnrealEditor-DriftSignal.dll`, no compiler warnings in the filtered output. No editor was running. Nothing here was opened in the editor or played.

@@ -13,7 +13,7 @@ class UMaterialInstanceDynamic;
 class UStaticMesh;
 class UTextRenderComponent;
 
-/** Which instanced mesh a box uses. Water has no collision. Everything else blocks. */
+/** Which instanced mesh a box uses. Water, Neon, and LampHead have no collision. Everything else blocks. */
 UENUM(BlueprintType)
 enum class EDSGrayboxPart : uint8
 {
@@ -25,7 +25,10 @@ enum class EDSGrayboxPart : uint8
 	Container,
 	Rail,
 	Marker,
-	Summit
+	Summit,
+	Neon,
+	LampPole,
+	LampHead
 };
 
 /** One box. Center is the middle of the cube. Sizes are full extents, in meters. */
@@ -228,36 +231,98 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal", meta=(ClampMin="0.0"))
 	float SignalPadMarginMeters = 10.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
-	FLinearColor GroundColor = FLinearColor(0.08f, 0.08f, 0.09f);
+	// Night palette: dark purple ground, cool gray concrete, electric blue light. Orange is for signals only.
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
-	FLinearColor WaterColor = FLinearColor(0.04f, 0.16f, 0.32f);
+	FLinearColor GroundColor = FLinearColor(0.030f, 0.022f, 0.045f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
-	FLinearColor RoadColor = FLinearColor(0.14f, 0.14f, 0.15f);
+	FLinearColor WaterColor = FLinearColor(0.010f, 0.012f, 0.035f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
-	FLinearColor CurbColor = FLinearColor(0.45f, 0.44f, 0.40f);
+	FLinearColor RoadColor = FLinearColor(0.045f, 0.040f, 0.060f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
-	FLinearColor BuildingColor = FLinearColor(0.20f, 0.22f, 0.26f);
+	FLinearColor CurbColor = FLinearColor(0.12f, 0.11f, 0.14f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
-	FLinearColor ContainerColor = FLinearColor(0.10f, 0.28f, 0.30f);
+	FLinearColor BuildingColor = FLinearColor(0.075f, 0.068f, 0.100f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
-	FLinearColor RailColor = FLinearColor(0.40f, 0.24f, 0.08f);
+	FLinearColor ContainerColor = FLinearColor(0.055f, 0.075f, 0.120f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
-	FLinearColor MarkerColor = FLinearColor(0.85f, 0.42f, 0.08f);
+	FLinearColor RailColor = FLinearColor(0.14f, 0.14f, 0.17f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
-	FLinearColor SummitColor = FLinearColor(0.28f, 0.24f, 0.20f);
+	FLinearColor MarkerColor = FLinearColor(0.10f, 0.35f, 1.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor SummitColor = FLinearColor(0.085f, 0.070f, 0.100f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor LampPoleColor = FLinearColor(0.09f, 0.09f, 0.11f);
+
+	/** Electric blue. Multiplied by NeonBrightness when M_DS_Neon exists (emissive). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor NeonColor = FLinearColor(0.05f, 0.38f, 1.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look", meta=(ClampMin="0.0"))
+	float NeonBrightness = 0.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
+	FLinearColor LampHeadColor = FLinearColor(0.62f, 0.80f, 1.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look", meta=(ClampMin="0.0"))
+	float LampHeadBrightness = 1.5f;
+
+	/** Street lamps along every road, alternating sides. Lamps that would land on a pad, a road, a building, or a yard are skipped. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Lamps")
+	bool bStreetLamps = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Lamps", meta=(ClampMin="5.0"))
+	float LampSpacingMeters = 34.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Lamps", meta=(ClampMin="2.0"))
+	float LampHeightMeters = 7.5f;
+
+	/** Gap between the road edge and the pole on roads without rails. Railed roads put the pole on the rail. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Lamps", meta=(ClampMin="0.0"))
+	float LampClearanceMeters = 1.2f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Lamps", meta=(ClampMin="0.0"))
+	float LampReachMeters = 1.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Lamps", meta=(ClampMin="0.05"))
+	float LampPoleWidthMeters = 0.25f;
+
+	/** Thin blue strips just under each warehouse roof. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Neon")
+	bool bBuildingNeon = true;
+
+	/** A blue strip on the ground around each container yard. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Neon")
+	bool bYardNeon = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Neon", meta=(ClampMin="0.0"))
+	float NeonBelowRoofMeters = 0.7f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Neon", meta=(ClampMin="0.02"))
+	float NeonThicknessMeters = 0.18f;
+
+	/** World positions just under each lamp head, for ADSNightLook's light pool. Computed from the arrays, so it works before BeginPlay. */
+	void AppendLampLightWorldPoints(TArray<FVector>& OutWorldPoints) const;
 
 protected:
 
-	static constexpr int32 PartCount = 9;
+	static constexpr int32 PartCount = 12;
+
+	struct FLampPlacement
+	{
+		FVector BaseMeters;
+		FVector HeadMeters;
+		float Yaw = 0.0f;
+	};
 
 	UPROPERTY(VisibleAnywhere, Category="Layout")
 	TObjectPtr<USceneComponent> Root;
@@ -287,6 +352,11 @@ protected:
 	void AddYard(const FDSGrayboxYard& Yard);
 	void AddPad(const FDSGrayboxPad& Pad);
 	void WarnSignalsOffPads() const;
+	void ComputeLamps(TArray<FLampPlacement>& OutLamps) const;
+	bool IsLampBlocked(const FVector& PointMeters, int32 OwnRoadIndex) const;
+	void AddLamps();
+	void AddNeon();
+	static bool IsEmissivePart(EDSGrayboxPart Part);
 	FLinearColor ColorFor(EDSGrayboxPart Part) const;
 	static int32 PartIndex(EDSGrayboxPart Part);
 };

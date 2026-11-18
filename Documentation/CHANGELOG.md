@@ -207,3 +207,13 @@
 - Radii: First Contact 38, Harbor Static 32, Concrete Echo 34, Switchback 34, LAST TRANSMISSION 29 m. Each ring has 10–17 m to every pad edge. BeginPlay logs a warning for any signal that does not fit a pad with `SignalPadMarginMeters` (10).
 - Port loop, pier, water, and the summit location are unchanged. The container yard shrank to the east half of the loop. Parking curbs are removed.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 35.65 seconds. Not opened in the editor and not played.
+
+## 2026-11-18 — Night look
+
+- New `ADSNightLook`: moon, purple-tinted sky light, height fog that also paints the sky, and an unbound post process with fixed exposure, bloom, tint, and vignette. Values live in `UDSNightLookSettings` (optional data asset).
+- Low / Medium / High from the in-game graphics menu: 4 / 8 / 12 street lamp lights, moon shadows off / 50 m / 90 m, SSR off / on / on, volumetric fog High only. Applies within half a second, also from the pause menu.
+- `ADSGrayboxBuilder` places 73 street lamps (pole + glowing head) and blue neon strips under warehouse roofs and around the container yard. `UDSLampLightPool` moves a few shadowless spot lights to the lamps nearest the camera and fades them before a hand-over.
+- Night palette for the graybox parts. Rails and the start marker are no longer orange.
+- Signal rings and beacons load `M_DS_Neon` when it exists, which removes the `EmissiveMeshMaterial` instanced-mesh warning. Material steps (Turkish): `Documentation/EDITOR_STEPS_NIGHT.md`.
+- `DefaultEngine.ini`: Lumen GI and reflections off (SSR instead), ray tracing off, virtual shadow maps off, mesh distance fields off. `DefaultGame.ini` always cooks `/Game/DriftSignal/Materials`.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`. Not opened in the editor and not played.

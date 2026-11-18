@@ -15,7 +15,7 @@ Core mechanic — **Signal Lock**: hidden radio transmissions sit around the cit
 - Engine: **Unreal Engine 5.8** (Epic Launcher build). Compiler: Visual Studio 2026 or 2022 (17.14+) with the "Game development with C++" workload. Cursor/VS Code is the editor, MSVC does the building.
 - Vehicle mesh for now: the Vehicle template's car. No ripped game models (e.g. NFS assets) — public build must be license-clean.
 
-Design docs: `Documentation/` (CONCEPT_REVIEW.md, ROADMAP.md, TECHNICAL_ARCHITECTURE.md, M3_GRAYBOX.md, PACKAGING.md, TEST_PLAN_M3.md, ASSET_REGISTRY.md, CHANGELOG.md, DEVELOPMENT_LOG.md).
+Design docs: `Documentation/` (CONCEPT_REVIEW.md, ROADMAP.md, TECHNICAL_ARCHITECTURE.md, M3_GRAYBOX.md, EDITOR_STEPS_NIGHT.md, PACKAGING.md, TEST_PLAN_M3.md, ASSET_REGISTRY.md, CHANGELOG.md, DEVELOPMENT_LOG.md).
 
 ## Scope rules (do not expand without the owner's OK)
 In: one RWD car, one compact district (port/industrial loop + hillside road), drift assist, Signal Lock, 4–5 signals, adaptive music stems, waveform HUD, minimal menu, Windows packaging.
@@ -39,7 +39,9 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
   - `ADSSignalZone` — sphere, clarity, procedural or asset radio, emissive beacon.
   - `UDSSignalSubsystem` — world subsystem. Save slot `DriftSignalSignals`. One load per world.
   - `UDSProceduralRadio` — game-thread PCM into `USoundWaveProcedural`.
-  - `ADSGrayboxBuilder` — district meshes plus five runtime signals. Place it at the origin.
+  - `ADSGrayboxBuilder` — district meshes, pads, street lamp meshes, blue neon strips, plus five runtime signals. Place it at the origin.
+  - `ADSNightLook` — moon, sky light, height fog (also the sky), unbound post process with fixed exposure. Reads `UDSNightLookSettings` (data asset, optional) and the menu graphics level. Owns `UDSLampLightPool` (nearest-lamp spot lights). Place it at the origin.
+  - `DSLook` (`DSLookMaterials.h`) — loads the editor-made `M_DS_Neon`, `M_DS_WetAsphalt`, `M_DS_Concrete` from `/Game/DriftSignal/Materials`, with engine fallbacks.
   - `ADSHUD` — canvas radio, frequencies, ending, title, and pause. No widget assets for those screens.
   - `ADriftSignalPlayerController` — vehicle input plus runtime menu actions. Title does not pause. Pause calls `SetPause`.
 
@@ -57,7 +59,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
 ## Tested vs not tested
 - Compiled and previously run, before the graybox: `DriftSignal.Clarity.Clamps`, `CorrectBand`, `SpinPenalty`, `WrongBand`. Do not launch `UnrealEditor-Cmd` to rerun them unless asked.
 - Compiled on 2026-11-18 and not run: `DriftSignal.Signals.LastTransmissionOpen`, `DriftSignal.Signals.Count`, `DriftSignal.Signals.Ending`.
-- Not seen in the editor from the coding sessions: graybox district, procedural radio, beacons, frequency counter, ending, title, pause, graphics, and the dev commands. The owner checklist is `Documentation/TEST_PLAN_M3.md`.
+- Not seen in the editor from the coding sessions: night look, street lamps, neon, the three project materials (owner steps in `Documentation/EDITOR_STEPS_NIGHT.md`), graybox district, procedural radio, beacons, frequency counter, ending, title, pause, graphics, and the dev commands. The owner checklist is `Documentation/TEST_PLAN_M3.md`.
 - `DA_Tuning_Default` may still store Handbrake Drift Min Speed 30 (C++ default 25). `DA_Signal_Test` may still store Lock Seconds 3 and decay 0.5. The graybox signals are transient data, not that asset.
 
 ## Unreal API honesty

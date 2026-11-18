@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DSGrayboxBuilder.h"
+#include "DSLookMaterials.h"
 #include "DSSignalData.h"
 #include "DSSignalZone.h"
 #include "DriftSignal.h"
@@ -16,8 +17,6 @@ namespace DSGraybox
 {
 	constexpr float CentimetersPerMeter = 100.0f;
 	const TCHAR* CubePath = TEXT("/Engine/BasicShapes/Cube.Cube");
-	const TCHAR* MaterialPath = TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial");
-	const TCHAR* BaseColorName = TEXT("BaseColor");
 
 	const TCHAR* PartName(EDSGrayboxPart Part)
 	{
@@ -32,6 +31,9 @@ namespace DSGraybox
 		case EDSGrayboxPart::Rail: return TEXT("Rail");
 		case EDSGrayboxPart::Marker: return TEXT("Marker");
 		case EDSGrayboxPart::Summit: return TEXT("Summit");
+		case EDSGrayboxPart::Neon: return TEXT("Neon");
+		case EDSGrayboxPart::LampPole: return TEXT("LampPole");
+		case EDSGrayboxPart::LampHead: return TEXT("LampHead");
 		default: return TEXT("Part");
 		}
 	}
@@ -52,9 +54,11 @@ ADSGrayboxBuilder::ADSGrayboxBuilder()
 		UInstancedStaticMeshComponent* Mesh = CreateDefaultSubobject<UInstancedStaticMeshComponent>(DSGraybox::PartName(Part));
 		Mesh->SetMobility(EComponentMobility::Static);
 		Mesh->SetupAttachment(Root);
-		if (Part == EDSGrayboxPart::Water)
+		const bool bNoCollision = Part == EDSGrayboxPart::Water || IsEmissivePart(Part);
+		if (bNoCollision)
 		{
 			Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Mesh->SetCastShadow(false);
 		}
 		else
 		{
@@ -264,6 +268,8 @@ void ADSGrayboxBuilder::RebuildGeometry()
 	{
 		AddPad(Pad);
 	}
+	AddLamps();
+	AddNeon();
 
 	RefreshLabels();
 }
@@ -343,10 +349,22 @@ void ADSGrayboxBuilder::SpawnSignals()
 bool ADSGrayboxBuilder::EnsureMeshAndMaterials()
 {
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, DSGraybox::CubePath);
-	UMaterialInterface* BaseMaterial = LoadObject<UMaterialInterface>(nullptr, DSGraybox::MaterialPath);
-	if (Cube == nullptr || BaseMaterial == nullptr)
+	if (Cube == nullptr)
 	{
-		UE_LOG(LogDriftSignal, Warning, TEXT("Graybox builder could not load %s or %s"), DSGraybox::CubePath, DSGraybox::MaterialPath);
+		UE_LOG(LogDriftSignal, Warning, TEXT("Graybox builder could not load %s"), DSGraybox::CubePath);
+		return false;
+	}
+
+	// Project materials from EDITOR_STEPS_NIGHT.md when they exist, engine BasicShapeMaterial otherwise.
+	// Neon without M_DS_Neon falls back to a flat blue BasicShapeMaterial, not EmissiveMeshMaterial,
+	// so the builder never adds an instanced-mesh usage warning.
+	UMaterialInterface* Neon = DSLook::LoadOptionalMaterial(DSLook::NeonPath);
+	UMaterialInterface* Asphalt = DSLook::LoadLitMaterial(DSLook::WetAsphaltPath);
+	UMaterialInterface* Concrete = DSLook::LoadLitMaterial(DSLook::ConcretePath);
+	UMaterialInterface* Basic = DSLook::LoadBasicMaterial();
+	if (Basic == nullptr)
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("Graybox builder could not load BasicShapeMaterial"));
 		return false;
 	}
 
@@ -369,14 +387,47 @@ bool ADSGrayboxBuilder::EnsureMeshAndMaterials()
 		}
 
 		const EDSGrayboxPart Part = static_cast<EDSGrayboxPart>(Index);
-		if (PartMaterials[Index] == nullptr)
+		UMaterialInterface* Base = Basic;
+		switch (Part)
 		{
-			PartMaterials[Index] = UMaterialInstanceDynamic::Create(BaseMaterial, this);
-			Mesh->SetMaterial(0, PartMaterials[Index]);
+		case EDSGrayboxPart::Ground:
+		case EDSGrayboxPart::Road:
+			Base = Asphalt != nullptr ? Asphalt : Basic;
+			break;
+		case EDSGrayboxPart::Curb:
+		case EDSGrayboxPart::Building:
+		case EDSGrayboxPart::Rail:
+		case EDSGrayboxPart::Summit:
+		case EDSGrayboxPart::LampPole:
+			Base = Concrete != nullptr ? Concrete : Basic;
+			break;
+		case EDSGrayboxPart::Neon:
+		case EDSGrayboxPart::LampHead:
+			Base = Neon != nullptr ? Neon : Basic;
+			break;
+		default:
+			break;
 		}
-		if (PartMaterials[Index] != nullptr)
+
+		TObjectPtr<UMaterialInstanceDynamic>& Material = PartMaterials[Index];
+		if (Material == nullptr || Material->Parent != Base)
 		{
-			PartMaterials[Index]->SetVectorParameterValue(DSGraybox::BaseColorName, ColorFor(Part));
+			Material = UMaterialInstanceDynamic::Create(Base, this);
+			Mesh->SetMaterial(0, Material);
+		}
+		if (Material != nullptr)
+		{
+			const bool bGlow = Neon != nullptr && Base == Neon;
+			const FLinearColor Color = ColorFor(Part);
+			if (bGlow)
+			{
+				const float Brightness = Part == EDSGrayboxPart::LampHead ? LampHeadBrightness : NeonBrightness;
+				Material->SetVectorParameterValue(DSLook::EmissiveColorParam, Color * Brightness);
+			}
+			else
+			{
+				Material->SetVectorParameterValue(DSLook::BaseColorParam, Color);
+			}
 		}
 	}
 
@@ -569,6 +620,210 @@ void ADSGrayboxBuilder::WarnSignalsOffPads() const
 	}
 }
 
+bool ADSGrayboxBuilder::IsEmissivePart(EDSGrayboxPart Part)
+{
+	return Part == EDSGrayboxPart::Neon || Part == EDSGrayboxPart::LampHead;
+}
+
+bool ADSGrayboxBuilder::IsLampBlocked(const FVector& PointMeters, int32 OwnRoadIndex) const
+{
+	constexpr float Slack = 0.5f;
+	constexpr float SameLevelMeters = 3.0f;
+
+	// Pads stay open for drifting.
+	for (const FDSGrayboxPad& Pad : Pads)
+	{
+		if (FMath::Abs(PointMeters.X - Pad.CenterMeters.X) <= Pad.SizeMeters.X * 0.5f + Slack
+			&& FMath::Abs(PointMeters.Y - Pad.CenterMeters.Y) <= Pad.SizeMeters.Y * 0.5f + Slack
+			&& FMath::Abs(PointMeters.Z - Pad.CenterMeters.Z) <= SameLevelMeters)
+		{
+			return true;
+		}
+	}
+
+	for (const FDSGrayboxBox& Box : Boxes)
+	{
+		const bool bSolid = Box.Part == EDSGrayboxPart::Building || Box.Part == EDSGrayboxPart::Container || Box.Part == EDSGrayboxPart::Curb;
+		if (!bSolid)
+		{
+			continue;
+		}
+		const FVector Local = Box.Rotation.UnrotateVector(PointMeters - Box.CenterMeters);
+		if (FMath::Abs(Local.X) <= Box.SizeMeters.X * 0.5f + Slack && FMath::Abs(Local.Y) <= Box.SizeMeters.Y * 0.5f + Slack)
+		{
+			return true;
+		}
+	}
+
+	for (const FDSGrayboxYard& Yard : Yards)
+	{
+		if (FMath::Abs(PointMeters.X - Yard.OriginMeters.X) <= Yard.SizeMeters.X * 0.5f + Slack
+			&& FMath::Abs(PointMeters.Y - Yard.OriginMeters.Y) <= Yard.SizeMeters.Y * 0.5f + Slack)
+		{
+			return true;
+		}
+	}
+
+	// Another road surface at the same height, such as a junction.
+	for (int32 Index = 0; Index < Roads.Num(); ++Index)
+	{
+		if (Index == OwnRoadIndex)
+		{
+			continue;
+		}
+		const FDSGrayboxRoad& Road = Roads[Index];
+		const FVector2D Start(Road.StartMeters.X, Road.StartMeters.Y);
+		const FVector2D Span = FVector2D(Road.EndMeters.X, Road.EndMeters.Y) - Start;
+		const float Length = Span.Size();
+		if (Length < KINDA_SMALL_NUMBER)
+		{
+			continue;
+		}
+		const FVector2D Dir = Span / Length;
+		const FVector2D Offset = FVector2D(PointMeters.X, PointMeters.Y) - Start;
+		const float Along = FVector2D::DotProduct(Offset, Dir);
+		const float Across = FMath::Abs(Offset.X * Dir.Y - Offset.Y * Dir.X);
+		if (Along < -Slack || Along > Length + Slack || Across > Road.WidthMeters * 0.5f + Slack)
+		{
+			continue;
+		}
+		const float Alpha = FMath::Clamp(Along / Length, 0.0f, 1.0f);
+		const float SurfaceZ = FMath::Lerp(Road.StartMeters.Z, Road.EndMeters.Z, Alpha);
+		if (FMath::Abs(PointMeters.Z - SurfaceZ) <= SameLevelMeters)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void ADSGrayboxBuilder::ComputeLamps(TArray<FLampPlacement>& OutLamps) const
+{
+	OutLamps.Reset();
+	if (!bStreetLamps || LampSpacingMeters <= 0.0f)
+	{
+		return;
+	}
+
+	for (int32 RoadIndex = 0; RoadIndex < Roads.Num(); ++RoadIndex)
+	{
+		const FDSGrayboxRoad& Road = Roads[RoadIndex];
+		const FVector Delta = Road.EndMeters - Road.StartMeters;
+		const float Length2D = FVector2D(Delta.X, Delta.Y).Size();
+		if (Length2D < LampSpacingMeters * 0.5f)
+		{
+			continue;
+		}
+
+		const FVector Dir = FVector(Delta.X, Delta.Y, 0.0f) / Length2D;
+		const FVector Right(-Dir.Y, Dir.X, 0.0f);
+		const float Lateral = Road.WidthMeters * 0.5f
+			+ (Road.bGuardRails ? Road.RailThicknessMeters * 0.5f : LampClearanceMeters + LampPoleWidthMeters * 0.5f);
+
+		int32 Step = 0;
+		for (float Distance = LampSpacingMeters * 0.5f; Distance < Length2D; Distance += LampSpacingMeters, ++Step)
+		{
+			const float Side = (Step % 2 == 0) ? 1.0f : -1.0f;
+			const FVector OnRoad = Road.StartMeters + Delta * (Distance / Length2D);
+			const FVector Base = OnRoad + Right * (Side * Lateral);
+			if (IsLampBlocked(Base, RoadIndex))
+			{
+				continue;
+			}
+
+			FLampPlacement Lamp;
+			Lamp.BaseMeters = Base;
+			Lamp.HeadMeters = Base + FVector(0.0f, 0.0f, LampHeightMeters) - Right * (Side * LampReachMeters);
+			Lamp.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Right.Y, Right.X));
+			OutLamps.Add(Lamp);
+		}
+	}
+}
+
+void ADSGrayboxBuilder::AddLamps()
+{
+	TArray<FLampPlacement> Lamps;
+	ComputeLamps(Lamps);
+
+	constexpr float HeadThickness = 0.18f;
+	constexpr float HeadWidth = 0.5f;
+	for (const FLampPlacement& Lamp : Lamps)
+	{
+		const FVector PoleCenter = Lamp.BaseMeters + FVector(0.0f, 0.0f, LampHeightMeters * 0.5f);
+		AddPart(EDSGrayboxPart::LampPole, PoleCenter, FVector(LampPoleWidthMeters, LampPoleWidthMeters, LampHeightMeters), FRotator::ZeroRotator);
+
+		// The head runs from the pole top out over the road. Yaw lines its X up with the road normal.
+		const FVector PoleTop = Lamp.BaseMeters + FVector(0.0f, 0.0f, LampHeightMeters);
+		const FVector HeadCenter = (Lamp.HeadMeters + PoleTop) * 0.5f;
+		const float HeadLength = LampReachMeters + LampPoleWidthMeters;
+		AddPart(EDSGrayboxPart::LampHead, HeadCenter, FVector(HeadLength, HeadWidth, HeadThickness), FRotator(0.0f, Lamp.Yaw, 0.0f));
+	}
+}
+
+void ADSGrayboxBuilder::AppendLampLightWorldPoints(TArray<FVector>& OutWorldPoints) const
+{
+	TArray<FLampPlacement> Lamps;
+	ComputeLamps(Lamps);
+
+	const FTransform& ToWorld = GetActorTransform();
+	for (const FLampPlacement& Lamp : Lamps)
+	{
+		// Just under the head, so the spot light is not inside the mesh.
+		const FVector LocalMeters = Lamp.HeadMeters - FVector(0.0f, 0.0f, 0.3f);
+		OutWorldPoints.Add(ToWorld.TransformPosition(LocalMeters * DSGraybox::CentimetersPerMeter));
+	}
+}
+
+void ADSGrayboxBuilder::AddNeon()
+{
+	const float T = NeonThicknessMeters;
+	if (T <= 0.0f)
+	{
+		return;
+	}
+
+	if (bBuildingNeon)
+	{
+		for (const FDSGrayboxBox& Box : Boxes)
+		{
+			if (Box.Part != EDSGrayboxPart::Building)
+			{
+				continue;
+			}
+			const FVector Half = Box.SizeMeters * 0.5f;
+			const float Z = Half.Z - FMath::Min(NeonBelowRoofMeters, Half.Z);
+			const float OutX = Half.X + T * 0.5f;
+			const float OutY = Half.Y + T * 0.5f;
+			// Offsets in the box frame, then rotated with the box.
+			const FVector Offsets[4] = { FVector(0.0f, OutY, Z), FVector(0.0f, -OutY, Z), FVector(OutX, 0.0f, Z), FVector(-OutX, 0.0f, Z) };
+			const FVector Sizes[4] = {
+				FVector(Box.SizeMeters.X + T * 2.0f, T, T), FVector(Box.SizeMeters.X + T * 2.0f, T, T),
+				FVector(T, Box.SizeMeters.Y, T), FVector(T, Box.SizeMeters.Y, T) };
+			for (int32 Side = 0; Side < 4; ++Side)
+			{
+				AddPart(EDSGrayboxPart::Neon, Box.CenterMeters + Box.Rotation.RotateVector(Offsets[Side]), Sizes[Side], Box.Rotation);
+			}
+		}
+	}
+
+	if (bYardNeon)
+	{
+		constexpr float GroundGapMeters = 0.6f;
+		for (const FDSGrayboxYard& Yard : Yards)
+		{
+			const float Z = Yard.BottomZMeters + T * 0.5f + 0.02f;
+			const float OutX = Yard.SizeMeters.X * 0.5f + GroundGapMeters + T * 0.5f;
+			const float OutY = Yard.SizeMeters.Y * 0.5f + GroundGapMeters + T * 0.5f;
+			const FVector Center(Yard.OriginMeters.X, Yard.OriginMeters.Y, Z);
+			AddPart(EDSGrayboxPart::Neon, Center + FVector(0.0f, OutY, 0.0f), FVector(OutX * 2.0f + T, T, T), FRotator::ZeroRotator);
+			AddPart(EDSGrayboxPart::Neon, Center - FVector(0.0f, OutY, 0.0f), FVector(OutX * 2.0f + T, T, T), FRotator::ZeroRotator);
+			AddPart(EDSGrayboxPart::Neon, Center + FVector(OutX, 0.0f, 0.0f), FVector(T, OutY * 2.0f, T), FRotator::ZeroRotator);
+			AddPart(EDSGrayboxPart::Neon, Center - FVector(OutX, 0.0f, 0.0f), FVector(T, OutY * 2.0f, T), FRotator::ZeroRotator);
+		}
+	}
+}
+
 FLinearColor ADSGrayboxBuilder::ColorFor(EDSGrayboxPart Part) const
 {
 	switch (Part)
@@ -582,6 +837,9 @@ FLinearColor ADSGrayboxBuilder::ColorFor(EDSGrayboxPart Part) const
 	case EDSGrayboxPart::Rail: return RailColor;
 	case EDSGrayboxPart::Marker: return MarkerColor;
 	case EDSGrayboxPart::Summit: return SummitColor;
+	case EDSGrayboxPart::Neon: return NeonColor;
+	case EDSGrayboxPart::LampPole: return LampPoleColor;
+	case EDSGrayboxPart::LampHead: return LampHeadColor;
 	default: return RoadColor;
 	}
 }

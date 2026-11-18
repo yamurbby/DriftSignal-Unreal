@@ -41,6 +41,20 @@ The drivable Blueprint is the sports-car pawn wired to `DA_Tuning_Default`.
 
 `ADSGrayboxBuilder` builds the district from meter arrays (Unreal centimetres are ×100) and, at `BeginPlay`, spawns five transient zones in the builder's transform. `EndPlay` destroys them. Layout and the empty-level click path are in `M3_GRAYBOX.md`.
 
+## Night look
+
+`ADSNightLook` (one per level, at the origin) owns a movable moon (`UDirectionalLightComponent`), a sky light on the engine `GrayTextureCube` tinted purple, an `UExponentialHeightFogComponent` with a second thin high layer, an unbound `UPostProcessComponent`, and `UDSLampLightPool`. There is no sky atmosphere; the height fog paints the sky. Post process: manual exposure with the physical camera off (EV100 0 plus `ExposureCompensation`), bloom, tint, saturation, contrast, vignette, dynamic GI None, reflections Screen Space or None.
+
+Values come from `UDSNightLookSettings` (a `UPrimaryDataAsset`; with none assigned, its class defaults). `FDSNightQuality` Low / Medium / High sets lamp light count (4 / 8 / 12), moon shadows and distance, cascades, SSR, and volumetric fog (High only). The actor polls `UGameUserSettings::GetOverallScalabilityLevel` every 0.5 s, also while paused, and reapplies on a change. At BeginPlay it hides every other directional light, sky light, height fog, and sky atmosphere component in the level.
+
+`UDSLampLightPool` keeps that many shadowless spot lights and every 0.1 s moves them to the lamps nearest the player camera. A light fades to zero over `LampFadeMeters` before the first lamp left out, so a hand-over is not a pop. Lamp positions come from `ADSGrayboxBuilder::AppendLampLightWorldPoints`, computed from the layout arrays rather than cached, so builder BeginPlay order does not matter.
+
+`ADSGrayboxBuilder` places lamp poles and heads along every road every `LampSpacingMeters`, alternating sides, and skips a lamp that would land on a pad, another road at the same height, a building, curb, or yard. Railed roads put the pole on the rail. Building boxes get four roofline neon strips; yards get a ground neon outline. Neon and lamp heads have no collision and cast no shadow.
+
+`DSLook` loads `/Game/DriftSignal/Materials/M_DS_Neon` (emissive, `Color`), `M_DS_WetAsphalt` and `M_DS_Concrete` (`BaseColor`) only when the package exists. Missing assets fall back to engine materials. The zone rings and beacon use `M_DS_Neon`, which carries the instanced-static-mesh usage flag; without it they keep `EmissiveMeshMaterial` and its usage warning. Builder neon without `M_DS_Neon` uses flat `BasicShapeMaterial` so it adds no warning. `DefaultGame.ini` always cooks `/Game/DriftSignal/Materials`.
+
+`DefaultEngine.ini`: `r.DynamicGlobalIlluminationMethod=0`, `r.ReflectionMethod=2`, `r.RayTracing=False`, `r.Shadow.Virtual.Enable=0`, `r.GenerateMeshDistanceFields=False`.
+
 ## HUD and menus
 
 `ADSHUD` draws the radio panel, `FREQUENCIES n/n`, `SIGNAL TOO WEAK`, and the last-transmission fade. While `ADriftSignalPlayerController` is not in `EDSMenuMode::Playing`, the HUD draws the title or pause instead and returns.

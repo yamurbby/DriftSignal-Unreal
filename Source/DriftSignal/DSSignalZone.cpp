@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DSSignalZone.h"
+#include "DSLookMaterials.h"
 #include "DSClarityMath.h"
 #include "DSDriftComponent.h"
 #include "DSProceduralRadio.h"
@@ -308,14 +309,14 @@ void ADSSignalZone::RefreshBeacon()
 
 	if (BeaconMaterial == nullptr && BeaconMesh != nullptr)
 	{
-		if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial")))
+		if (UMaterialInterface* Base = DSLook::LoadEmissiveMaterial())
 		{
 			BeaconMaterial = UMaterialInstanceDynamic::Create(Base, this);
 			BeaconMesh->SetMaterial(0, BeaconMaterial);
 		}
 		else
 		{
-			UE_LOG(LogDriftSignal, Warning, TEXT("Beacon could not load EmissiveMeshMaterial. The point light still changes color."));
+			UE_LOG(LogDriftSignal, Warning, TEXT("Beacon could not load M_DS_Neon or EmissiveMeshMaterial. The point light still changes color."));
 		}
 	}
 
@@ -381,7 +382,8 @@ void ADSSignalZone::BuildBoundaryRings()
 	}
 
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial"));
+	// M_DS_Neon carries the instanced-static-mesh usage flag. The engine fallback does not and warns once.
+	UMaterialInterface* Base = DSLook::LoadEmissiveMaterial();
 	if (Cube == nullptr)
 	{
 		return;
