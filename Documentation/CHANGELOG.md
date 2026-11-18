@@ -198,3 +198,12 @@
 - Editor and Development sessions append the session summary to `Documentation/PLAYTEST_LOG.md`, headed with the date, `v11`, and the git short hash. Shipping does not.
 - `DriftSignal.Build.cs` defines `DS_GIT_HASH` from `git rev-parse --short=7 HEAD`, or `unknown` if git fails. The title and pause screens draw `v11 · hash` at the bottom left.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 94.29 seconds, `[5/7] Link [x64] UnrealEditor-DriftSignal.dll`. Not played.
+
+## 2026-11-18 — Graybox drift pads
+
+- Every graybox signal now sits on a flat, open pad, and roads only connect pads. New `FDSGrayboxPad` array on `ADSGrayboxBuilder`: center (surface Z), X/Y size, thickness, part color, and optional edge rails that open wherever a road starts or ends on that edge.
+- Pads: First Contact 130 x 110, Harbor (inside the port loop) 84 x 100, Concrete Echo (end of the warehouse street) 90 x 100, hill base, Hairpin 1 50 x 80, Switchback landing 90 x 90, Summit 80 x 80.
+- Warehouse street 16 → 30 m. Hill road 12 → 20 m in three legs at 6.0%; each leg ends on a flat pad, and those pads are the hairpins. Old Hill 4 (9.8%) is gone.
+- Radii: First Contact 38, Harbor Static 32, Concrete Echo 34, Switchback 34, LAST TRANSMISSION 29 m. Each ring has 10–17 m to every pad edge. BeginPlay logs a warning for any signal that does not fit a pad with `SignalPadMarginMeters` (10).
+- Port loop, pier, water, and the summit location are unchanged. The container yard shrank to the east half of the loop. Parking curbs are removed.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 35.65 seconds. Not opened in the editor and not played.

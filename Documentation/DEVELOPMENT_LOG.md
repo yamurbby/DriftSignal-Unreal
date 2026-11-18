@@ -483,3 +483,18 @@ The attach warning was a static instanced mesh attached to a movable root, then 
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 94.29 seconds, `[5/7] Link [x64] UnrealEditor-DriftSignal.dll`. The other editor was left running. This session was not played, so `PLAYTEST_LOG.md` has only its header.
 
+## 2026-11-18 — Graybox drift pads
+
+Playtest `summary_20261118_181117.txt`: First Contact locked from a 7.35 s drift on the open slab. Concrete Echo had 30.7 s inside, 1.3 s drifting, 95% wrong band; the car was on a 16 m street between 12 m walls. Switchback had 13.1 s inside and no drift on a 12 m sloped road.
+
+`FDSGrayboxPad` is a flat slab whose `CenterMeters.Z` is the driving surface. `AddPad` adds one instance of the pad's part, then, when `bEdgeRails` is on, walks the four edges. For each edge it collects every road start or end within `PadEdgeToleranceMeters` (0.5) of that edge line and of the pad height, cuts a gap of that road's width, and adds rail spans for what is left. Rails sit on the slab, not past the edge. Corners overlap by one rail thickness.
+
+`WarnSignalsOffPads` runs at BeginPlay after `ExpandSavedSignalDefaults`. A signal fits when one pad holds its ring with `SignalPadMarginMeters` (10) to each edge and the signal is 0–3 m above that pad's surface. Otherwise it logs a `LogDriftSignal` warning. It does not move anything.
+
+Layout numbers are in `M3_GRAYBOX.md`, and the sketch there is generated from the same rectangles. Margins (x / y): First Contact 14 / 17, Harbor Static 10 / 18, Concrete Echo 11 / 16, Switchback 11 / 11, LAST TRANSMISSION 11 / 11. Grades: 12 / 200, 7.2 / 120, 10.8 / 180, all 6.0%. The Player Start at the origin is 10 m west of the First Contact ring.
+
+`Content/DriftSignal/Graybox.umap` has no builder labels in it (searched for road and signal names), so the placed builder is not storing its own arrays. The new class defaults should load into that map without editing it. If the builder in the map was edited by hand after that commit, those edited rows win.
+
+None of the new radii is 25, 30, 35, or 40 m, so `ExpandSavedSignalDefaults` leaves them alone.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 35.65 seconds, `[4/5] Link [x64] UnrealEditor-DriftSignal.dll`. No editor was running. The layout was not opened in the editor and not driven.

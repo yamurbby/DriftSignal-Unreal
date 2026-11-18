@@ -10,7 +10,7 @@ Clarity tests (`DriftSignal.Clarity.*`) were run earlier and are not part of thi
    Expected: the level opens and saves. World Partition is off.
 
 2. Add a Directional Light, Sky Atmosphere, Sky Light, and Exponential Height Fog. Place `ADSGrayboxBuilder` at `(0, 0, 0)`. Place a Player Start at `(0, 0, 100)` cm. Set the World Settings game mode override to `BP_VehicleAdvGameMode`.
-   Expected: the parking pad, port loop, warehouse street, pier, and hill appear. Five text labels sit on the signals: First Contact, Harbor Static, Concrete Echo, Switchback, LAST TRANSMISSION. Moving the builder moves the roads and, on the next play, the radios.
+   Expected: the First Contact pad, port loop with the Harbor pad, warehouse street ending in the Concrete Echo pad, pier, and hill with its hairpin pads appear. Five text labels sit on the signals: First Contact, Harbor Static, Concrete Echo, Switchback, LAST TRANSMISSION. Moving the builder moves the roads and, on the next play, the radios.
 
 3. Play.
    Expected: the title is over a live world. The car does not steer. You do not hear the radio yet.
@@ -23,7 +23,7 @@ Clarity tests (`DriftSignal.Clarity.*`) were run earlier and are not part of thi
 5. Hold a drift inside First Contact until clarity reaches 100%.
    Expected: a short rising chirp, the beacon turns blue and stays blue, and the HUD says SIGNAL LOCKED. `FREQUENCIES` becomes `1/5`.
 
-6. Drive to Harbor Static `(140, -20)` m, band MID, then Concrete Echo `(90, -100)` m, band SHALLOW, then Switchback `(-40, 100)` m at 12 m height, band DEEP. Lock each one.
+6. Drive to Harbor Static on the pad inside the port loop `(182, 40)` m, band MID, then Concrete Echo on the pad at the end of the warehouse street `(195, -110)` m, band SHALLOW, then Switchback on the flat landing `(5, 150)` m at 19.2 m height, band DEEP. Lock each one.
    Expected: each unlocked beacon is orange and hisses when you are near. A wrong band still raises clarity, slower than the asked band. Letting go of the drift drops clarity slowly instead of wiping it. After each lock the counter climbs. Beacons you already locked stay blue.
 
 7. Drive to LAST TRANSMISSION on the summit `(-260, 180)` m, about 31 m up, before the other four are locked.

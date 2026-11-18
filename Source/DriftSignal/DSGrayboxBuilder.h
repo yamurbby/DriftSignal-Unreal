@@ -84,6 +84,42 @@ struct FDSGrayboxRoad
 	float RailThicknessMeters = 0.3f;
 };
 
+/**
+ * A flat rectangle to drift on. CenterMeters.Z is the driving surface.
+ * With edge rails on, every edge gets a rail except where a road's start or end sits on that edge
+ * at the pad height. The gap there is that road's width.
+ */
+USTRUCT(BlueprintType)
+struct FDSGrayboxPad
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FString Label;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FVector CenterMeters = FVector::ZeroVector;
+
+	/** Full X and Y size, meters. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	FVector2D SizeMeters = FVector2D(80.0f, 80.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout", meta=(ClampMin="0.01"))
+	float ThicknessMeters = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	EDSGrayboxPart Part = EDSGrayboxPart::Road;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout")
+	bool bEdgeRails = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout", meta=(ClampMin="0.0"))
+	float RailHeightMeters = 0.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Layout", meta=(ClampMin="0.05"))
+	float RailThicknessMeters = 0.3f;
+};
+
 /** Fills an area with container stacks. Boxes are instanced; this is the row recipe, not one entry per box. */
 USTRUCT(BlueprintType)
 struct FDSGrayboxYard
@@ -178,8 +214,19 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Layout")
 	TArray<FDSGrayboxYard> Yards;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Layout")
+	TArray<FDSGrayboxPad> Pads;
+
+	/** How far a road end may sit from a pad edge or height and still cut a gap in its rail. Meters. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Layout", meta=(ClampMin="0.0"))
+	float PadEdgeToleranceMeters = 0.5f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
 	TArray<FDSGrayboxSignal> Signals;
+
+	/** BeginPlay warns for any signal whose ring is not inside one pad with this much room to each edge. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal", meta=(ClampMin="0.0"))
+	float SignalPadMarginMeters = 10.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
 	FLinearColor GroundColor = FLinearColor(0.08f, 0.08f, 0.09f);
@@ -238,6 +285,8 @@ protected:
 	void AddPart(EDSGrayboxPart Part, const FVector& CenterMeters, const FVector& SizeMeters, const FRotator& Rotation);
 	void AddRoad(const FDSGrayboxRoad& Road);
 	void AddYard(const FDSGrayboxYard& Yard);
+	void AddPad(const FDSGrayboxPad& Pad);
+	void WarnSignalsOffPads() const;
 	FLinearColor ColorFor(EDSGrayboxPart Part) const;
 	static int32 PartIndex(EDSGrayboxPart Part);
 };
