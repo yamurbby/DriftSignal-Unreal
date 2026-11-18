@@ -359,3 +359,13 @@ Link: `Result: Succeeded`, 25.34 seconds, `[3/5] Link [x64] UnrealEditor-DriftSi
 
 `Documentation/M3_GRAYBOX.md` records the layout, the hill grades, the five signal coordinates, and the click path: Empty Level (not Empty Open World), save `Content/DriftSignal/Maps/Graybox`, add Directional Light, Sky Atmosphere, Sky Light, and Exponential Height Fog, place `ADSGrayboxBuilder` at `(0, 0, 0)`, place Player Start at `(0, 0, 100)` cm, and set the GameMode override to `BP_VehicleAdvGameMode`. No code changed, so this step was not compiled. The map was not created from here.
 
+## 2026-11-18 — Procedural radio
+
+`USoundWaveProcedural` in 5.8 exposes `QueueAudio(const uint8*, int32)`, `GetAvailableAudioByteCount`, and `ResetAudio`. The constructor sets `SampleByteSize` to 2. `USoundWave::GetGeneratedPCMDataFormat` returns `Int16`, and `SetSampleRate(uint32)` is on `USoundWave`. `bLooping` makes `GetDuration` report a looping sound.
+
+`UDSProceduralRadio` is a `UObject` owned by the zone. It builds one looping mono wave at 22050 Hz and queues at most 80 ms. White noise runs through a one-pole lowpass. The carrier is `440 + (hash % 221)` Hz with an 8 Hz wobble. Clarity 0 is static, clarity 1 is the tone. `BeginChirp` sweeps 320–980 Hz for 0.4 s when the zone locks. Distance uses the pawn location against `Radius * 1.25`, and that gain is `UAudioComponent::SetVolumeMultiplier`. The component is not spatialized, so the falloff is not applied twice.
+
+If `StaticSound` or `ClearSound` is set, `UsesAssetAudio` stays on the existing `ApplyAudio` path and the procedural object is not created.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 58.38 seconds, `[4/6] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched, so the tone was not heard.
+

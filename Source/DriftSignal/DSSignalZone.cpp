@@ -3,12 +3,15 @@
 #include "DSSignalZone.h"
 #include "DSClarityMath.h"
 #include "DSDriftComponent.h"
+#include "DSProceduralRadio.h"
 #include "DSSignalData.h"
 #include "DSSignalSubsystem.h"
 #include "DSVehiclePawn.h"
 #include "Components/AudioComponent.h"
 #include "Components/SphereComponent.h"
 #include "Engine/Engine.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 
 ADSSignalZone::ADSSignalZone()
 {
@@ -35,6 +38,11 @@ ADSSignalZone::ADSSignalZone()
 	ClearAudio->SetupAttachment(Trigger);
 	ClearAudio->bAutoActivate = false;
 	ClearAudio->bAllowSpatialization = true;
+
+	RadioAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("RadioAudio"));
+	RadioAudio->SetupAttachment(Trigger);
+	RadioAudio->bAutoActivate = false;
+	RadioAudio->bAllowSpatialization = false;
 }
 
 void ADSSignalZone::BeginPlay()
@@ -46,6 +54,11 @@ void ADSSignalZone::BeginPlay()
 	{
 		StaticAudio->SetSound(SignalData->StaticSound);
 		ClearAudio->SetSound(SignalData->ClearSound);
+	}
+
+	if (!UsesAssetAudio())
+	{
+		Radio = NewObject<UDSProceduralRadio>(this);
 	}
 
 	if (UDSSignalSubsystem* Signals = GetWorld()->GetSubsystem<UDSSignalSubsystem>())
@@ -61,6 +74,10 @@ void ADSSignalZone::BeginPlay()
 
 void ADSSignalZone::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (Radio != nullptr)
+	{
+		Radio->Stop();
+	}
 	if (UDSSignalSubsystem* Signals = GetWorld() != nullptr ? GetWorld()->GetSubsystem<UDSSignalSubsystem>() : nullptr)
 	{
 		Signals->ClearObservedSignal(GetSignalId());
@@ -75,21 +92,34 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 
 	ADSVehiclePawn* Player = FindPlayerInside();
 	UDSSignalSubsystem* Signals = GetWorld()->GetSubsystem<UDSSignalSubsystem>();
-	if (Player == nullptr || SignalData == nullptr)
+	if (SignalData == nullptr)
+	{
+		if (Radio != nullptr)
+		{
+			Radio->Stop();
+		}
+		return;
+	}
+
+	if (Player == nullptr)
 	{
 		bWasSpinning = false;
 		if (Signals != nullptr)
 		{
 			Signals->ClearObservedSignal(GetSignalId());
 		}
-		if (StaticAudio->IsPlaying())
+		if (UsesAssetAudio())
 		{
-			StaticAudio->Stop();
+			if (StaticAudio->IsPlaying())
+			{
+				StaticAudio->Stop();
+			}
+			if (!bLocked && ClearAudio->IsPlaying())
+			{
+				ClearAudio->Stop();
+			}
 		}
-		if (!bLocked && ClearAudio->IsPlaying())
-		{
-			ClearAudio->Stop();
-		}
+		UpdateProceduralRadio(DeltaSeconds);
 		return;
 	}
 
@@ -119,7 +149,11 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 	{
 		Signals->SetObservedSignal(GetSignalId(), Clarity);
 	}
-	ApplyAudio();
+	if (UsesAssetAudio())
+	{
+		ApplyAudio();
+	}
+	UpdateProceduralRadio(DeltaSeconds);
 	DrawSignalDebug();
 }
 
@@ -133,6 +167,37 @@ ADSVehiclePawn* ADSSignalZone::FindPlayerInside() const
 	TArray<AActor*> Overlapping;
 	Trigger->GetOverlappingActors(Overlapping, ADSVehiclePawn::StaticClass());
 	return Overlapping.Num() > 0 ? Cast<ADSVehiclePawn>(Overlapping[0]) : nullptr;
+}
+
+bool ADSSignalZone::UsesAssetAudio() const
+{
+	return SignalData != nullptr && (SignalData->StaticSound != nullptr || SignalData->ClearSound != nullptr);
+}
+
+void ADSSignalZone::UpdateProceduralRadio(float DeltaSeconds)
+{
+	if (UsesAssetAudio() || Radio == nullptr || RadioAudio == nullptr)
+	{
+		return;
+	}
+
+	float Volume = 0.0f;
+	if (const APlayerController* Controller = GetWorld()->GetFirstPlayerController())
+	{
+		if (const APawn* Pawn = Controller->GetPawn())
+		{
+			const float Distance = FVector::Dist(Pawn->GetActorLocation(), GetActorLocation());
+			const float Falloff = FMath::Max(Radius * 1.25f, 100.0f);
+			const float Near = FMath::Clamp(1.0f - (Distance / Falloff), 0.0f, 1.0f);
+			Volume = Near * Near;
+		}
+	}
+
+	if (!Radio->IsRunning() && Volume > 0.01f)
+	{
+		Radio->Start(RadioAudio, GetSignalId());
+	}
+	Radio->Update(DeltaSeconds, Clarity, Volume);
 }
 
 void ADSSignalZone::ApplyAudio()
@@ -200,6 +265,10 @@ void ADSSignalZone::Lock()
 
 	bLocked = true;
 	Clarity = 1.0f;
+	if (Radio != nullptr && !UsesAssetAudio())
+	{
+		Radio->BeginChirp();
+	}
 	OnSignalLocked.Broadcast(GetSignalId());
 	if (UDSSignalSubsystem* Signals = GetWorld()->GetSubsystem<UDSSignalSubsystem>())
 	{

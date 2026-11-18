@@ -129,3 +129,8 @@
 ## 2026-11-18 — Graybox editor notes
 
 - `Documentation/M3_GRAYBOX.md` is the top-down sketch, the empty-level click path, and which builder arrays to edit. No code and no new compile.
+
+## 2026-11-18 — Procedural radio
+
+- A zone with no `StaticSound` and no `ClearSound` plays `UDSProceduralRadio`: mono 22050 Hz, queued as 16-bit PCM through `USoundWaveProcedural::QueueAudio`. Clarity crossfades filtered noise into a 440–660 Hz tone. A lock plays a short rising chirp. Volume falls off with distance from the zone. Assigned sounds keep the old path.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 58.38 seconds, `[4/6] Link [x64] UnrealEditor-DriftSignal.dll`. Not heard in the editor.

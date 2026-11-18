@@ -8,6 +8,7 @@
 
 class USphereComponent;
 class UAudioComponent;
+class UDSProceduralRadio;
 class UDSSignalData;
 class UDSDriftComponent;
 class ADSVehiclePawn;
@@ -57,11 +58,21 @@ private:
 	UPROPERTY(VisibleAnywhere, Category="Signal")
 	TObjectPtr<UAudioComponent> ClearAudio;
 
+	/** Used when the signal has no StaticSound and no ClearSound. */
+	UPROPERTY(VisibleAnywhere, Category="Signal")
+	TObjectPtr<UAudioComponent> RadioAudio;
+
+	UPROPERTY()
+	TObjectPtr<UDSProceduralRadio> Radio;
+
+	bool UsesAssetAudio() const;
+
 	float Clarity = 0.0f;
 	bool bLocked = false;
 	bool bWasSpinning = false;
 
 	ADSVehiclePawn* FindPlayerInside() const;
+	void UpdateProceduralRadio(float DeltaSeconds);
 	void ApplyAudio();
 	void DrawSignalDebug() const;
 	void Lock();
