@@ -180,3 +180,9 @@
 ## 2026-11-18 — Handover notes
 
 - `CLAUDE.md` and `TECHNICAL_ARCHITECTURE.md` now describe the classes, console commands, and the `-NoHotReloadFromIDE` build. `Documentation/TEST_PLAN_M3.md` is the editor checklist. No code changed, so this step was not compiled.
+
+## 2026-11-18 — Visible signal rings
+
+- Each zone draws an orange ground ring and a dimmer half-radius ring. Both turn blue when the signal locks. The beacon stands on the east rim. Default radii are 1.5 times the old ones, and a saved builder that still has 40 / 35 / 30 / 25 m grows at play. First Contact moves to 8 m east of the spawn ring when it is still at the origin.
+- The template gear/speed widget is not added while `ds.HUD` is on. `package_win64.bat` cooks `Content/DriftSignal/Graybox` or `Content/DriftSignal/Maps/Graybox`, whichever file exists. The graybox root and its meshes are static before they attach.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 73.67 seconds, `[5/7] Link [x64] UnrealEditor-DriftSignal.dll`. Not played. The package script was not run.

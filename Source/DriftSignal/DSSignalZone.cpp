@@ -10,11 +10,14 @@
 #include "DriftSignal.h"
 #include "DriftSignalPlayerController.h"
 #include "Components/AudioComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "CollisionQueryParams.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -36,11 +39,24 @@ ADSSignalZone::ADSSignalZone()
 	Trigger->SetGenerateOverlapEvents(true);
 
 	BeaconMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Beacon"));
+	BeaconMesh->SetMobility(EComponentMobility::Movable);
 	BeaconMesh->SetupAttachment(Trigger);
 	BeaconMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	BeaconMesh->SetCastShadow(false);
 	BeaconMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 3000.0f));
 	BeaconMesh->SetRelativeScale3D(FVector(1.0f, 1.0f, 60.0f));
+
+	auto MakeRing = [this](const TCHAR* Name)
+	{
+		UInstancedStaticMeshComponent* Ring = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
+		Ring->SetMobility(EComponentMobility::Movable);
+		Ring->SetupAttachment(Trigger);
+		Ring->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Ring->SetCastShadow(false);
+		return Ring;
+	};
+	BoundaryRing = MakeRing(TEXT("BoundaryRing"));
+	InnerRing = MakeRing(TEXT("InnerRing"));
 
 	BeaconLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("BeaconLight"));
 	BeaconLight->SetupAttachment(Trigger);
@@ -69,6 +85,12 @@ ADSSignalZone::ADSSignalZone()
 void ADSSignalZone::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
+	if (Trigger != nullptr)
+	{
+		Trigger->SetSphereRadius(Radius);
+	}
+	PlaceBeaconOnRim();
+	BuildBoundaryRings();
 	RefreshBeacon();
 }
 
@@ -76,6 +98,8 @@ void ADSSignalZone::BeginPlay()
 {
 	Super::BeginPlay();
 	Trigger->SetSphereRadius(Radius);
+	PlaceBeaconOnRim();
+	BuildBoundaryRings();
 
 	if (SignalData != nullptr)
 	{
@@ -306,6 +330,91 @@ void ADSSignalZone::RefreshBeacon()
 	{
 		BeaconLight->SetLightColor(Color);
 	}
+	if (BoundaryMaterial != nullptr)
+	{
+		BoundaryMaterial->SetVectorParameterValue(TEXT("Color"), Color);
+	}
+	if (InnerMaterial != nullptr)
+	{
+		InnerMaterial->SetVectorParameterValue(TEXT("Color"), Color * 0.35f);
+	}
+}
+
+void ADSSignalZone::PlaceBeaconOnRim()
+{
+	const float Edge = FMath::Max(Radius - 50.0f, 0.0f);
+	if (BeaconMesh != nullptr)
+	{
+		BeaconMesh->SetRelativeLocation(FVector(Edge, 0.0f, 3000.0f));
+	}
+	if (BeaconLight != nullptr)
+	{
+		BeaconLight->SetRelativeLocation(FVector(Edge, 0.0f, 80.0f));
+	}
+}
+
+void ADSSignalZone::AddRing(UInstancedStaticMeshComponent* Mesh, float RadiusCm, float RadialMeters, float GroundZ)
+{
+	if (Mesh == nullptr || RadiusCm < 100.0f)
+	{
+		return;
+	}
+
+	const float CircumferenceM = 2.0f * UE_PI * (RadiusCm / 100.0f);
+	const int32 Count = FMath::Clamp(FMath::RoundToInt(CircumferenceM / 4.0f), 24, 96);
+	const float LengthM = (CircumferenceM / static_cast<float>(Count)) * 1.08f;
+	const float HeightM = 0.2f;
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const float Angle = (2.0f * UE_PI * static_cast<float>(Index)) / static_cast<float>(Count);
+		const FVector Center(FMath::Cos(Angle) * RadiusCm, FMath::Sin(Angle) * RadiusCm, GroundZ);
+		const FRotator Rotation(0.0f, FMath::RadiansToDegrees(Angle) + 90.0f, 0.0f);
+		Mesh->AddInstance(FTransform(Rotation, Center, FVector(LengthM, RadialMeters, HeightM)), false);
+	}
+}
+
+void ADSSignalZone::BuildBoundaryRings()
+{
+	if (BoundaryRing == nullptr || InnerRing == nullptr)
+	{
+		return;
+	}
+
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial"));
+	if (Cube == nullptr)
+	{
+		return;
+	}
+
+	auto Prepare = [Cube, Base, this](UInstancedStaticMeshComponent* Mesh, TObjectPtr<UMaterialInstanceDynamic>& Material)
+	{
+		Mesh->ClearInstances();
+		Mesh->SetStaticMesh(Cube);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		if (Material == nullptr && Base != nullptr)
+		{
+			Material = UMaterialInstanceDynamic::Create(Base, this);
+			Mesh->SetMaterial(0, Material);
+		}
+	};
+	Prepare(BoundaryRing, BoundaryMaterial);
+	Prepare(InnerRing, InnerMaterial);
+
+	float GroundZ = 15.0f;
+	if (const UWorld* World = GetWorld())
+	{
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DSSignalRing), false, this);
+		const FVector Origin = GetActorLocation();
+		if (World->LineTraceSingleByChannel(Hit, Origin + FVector(0.0f, 0.0f, 300.0f), Origin - FVector(0.0f, 0.0f, 8000.0f), ECC_WorldStatic, Params))
+		{
+			GroundZ = (Hit.ImpactPoint.Z - Origin.Z) + 10.0f;
+		}
+	}
+
+	AddRing(BoundaryRing, Radius, 1.4f, GroundZ);
+	AddRing(InnerRing, Radius * 0.5f, 0.8f, GroundZ);
 }
 
 bool ADSSignalZone::UsesAssetAudio() const

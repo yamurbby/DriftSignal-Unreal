@@ -59,11 +59,11 @@ Signals (spawned at play, labels visible on the builder):
 
 | Name | Where | Band | Radius | Last |
 | --- | --- | --- | --- | --- |
-| First Contact | Parking (0, 0, 1) | DEEP | 40 m | no |
-| Harbor Static | Port south road (140, -20, 1) | MID | 35 m | no |
-| Concrete Echo | Warehouse corner (90, -100, 1) | SHALLOW | 30 m | no |
-| Switchback | Hairpin 2 (-40, 100, 12) | DEEP | 30 m | no |
-| LAST TRANSMISSION | Summit (-260, 180, 31) | MID | 25 m | yes |
+| First Contact | East of the spawn (68, 0, 1) | DEEP | 60 m | no |
+| Harbor Static | Port south road (140, -20, 1) | MID | 52.5 m | no |
+| Concrete Echo | Warehouse corner (90, -100, 1) | SHALLOW | 45 m | no |
+| Switchback | Hairpin 2 (-40, 100, 12) | DEEP | 45 m | no |
+| LAST TRANSMISSION | Summit (-260, 180, 31) | MID | 37.5 m | yes |
 
 Lock time on each default is 2 seconds. Sounds are empty, so each zone plays the procedural radio. A 60 m orange beam and a point light stand on every spot. The light and the beam turn blue when that signal locks and stay blue.
 
@@ -72,14 +72,14 @@ LAST TRANSMISSION cannot lock until the other four are locked. Near it, the HUD 
 ## Editor steps
 
 1. In the DriftSignal project, File → New Level → **Empty Level**. Do not pick Empty Open World. This map should stay without World Partition.
-2. Save it as `Content/DriftSignal/Maps/Graybox`.
+2. Save it as `Content/DriftSignal/Graybox`. `Content/DriftSignal/Maps/Graybox` still cooks if that is the file you already saved.
 3. Place Actors, then drag these into the level. Leave them at the default location:
    - Directional Light
    - Sky Atmosphere
    - Sky Light
    - Exponential Height Fog
 4. Place Actors → search `DSGrayboxBuilder` (the C++ class). Place it at location `(0, 0, 0)`, rotation zero. The orange post in the parking pad is only a marker. It sits at `(0, 16, 1.5)` meters so the origin stays clear.
-5. Place a **Player Start** at `(0, 0, 100)` (those numbers are centimetres). Yaw `0` faces the car east, out of the parking pad onto the warehouse street.
+5. Place a **Player Start** at `(0, 0, 100)` (those numbers are centimetres). Yaw `0` faces the car east, toward First Contact. The ring's near edge is about 8 m in front of the car. The beacon stands on the far side of the ring.
 6. Window → World Settings → GameMode Override → `BP_VehicleAdvGameMode`.
 7. Save and press Play. The car should spawn in the parking pad. Signal names float above each spot. The green signal line uses tag `v11` once you drive into a radius.
 

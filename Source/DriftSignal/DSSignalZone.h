@@ -8,6 +8,7 @@
 
 class USphereComponent;
 class UStaticMeshComponent;
+class UInstancedStaticMeshComponent;
 class UPointLightComponent;
 class UMaterialInstanceDynamic;
 class UAudioComponent;
@@ -70,6 +71,18 @@ private:
 	UPROPERTY(VisibleAnywhere, Category="Signal")
 	TObjectPtr<UPointLightComponent> BeaconLight;
 
+	UPROPERTY(VisibleAnywhere, Category="Signal")
+	TObjectPtr<UInstancedStaticMeshComponent> BoundaryRing;
+
+	UPROPERTY(VisibleAnywhere, Category="Signal")
+	TObjectPtr<UInstancedStaticMeshComponent> InnerRing;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> BoundaryMaterial;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> InnerMaterial;
+
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> BeaconMaterial;
 
@@ -96,6 +109,9 @@ private:
 	bool AllowsTransmission() const;
 	void UpdateProceduralRadio(float DeltaSeconds);
 	void RefreshBeacon();
+	void PlaceBeaconOnRim();
+	void BuildBoundaryRings();
+	void AddRing(UInstancedStaticMeshComponent* Mesh, float RadiusCm, float RadialMeters, float GroundZ);
 	void ApplyAudio();
 	void DrawSignalDebug() const;
 	void Lock();

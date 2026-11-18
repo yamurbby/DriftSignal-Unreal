@@ -449,3 +449,19 @@ Checked and left as they are: the dev commands store no `UWorld` (the console pa
 
 `CLAUDE.md` now lists the live classes, the Build.bat line with `-NoHotReloadFromIDE`, the `ds.*` console entries, and which tests have run. `TECHNICAL_ARCHITECTURE.md` replaces the M0 "planned classes" section with the vehicle, signal, HUD, and packaging paths that are in the source. `Documentation/TEST_PLAN_M3.md` is the numbered editor pass from the empty level through packaging. No code changed, so this step was not compiled.
 
+## 2026-11-18 — Visible signal rings
+
+Playtest `drift_20261118_160115.csv` drove through Harbor Static, Switchback, and First Contact without a drift inside them. The spheres were unmarked and, at about 100 km/h, small.
+
+`ADSSignalZone` builds two instanced cube rings with no collision, using `EmissiveMeshMaterial` parameter `Color`. The outer ring is the signal color. The inner ring is the same color at 35% and sits at half the radius. A line trace down onto `ECC_WorldStatic` puts both on the road; if the trace misses, they sit 15 cm above the actor. `RefreshBeacon` recolors them with the beacon. `PlaceBeaconOnRim` moves the column and the light to `Radius - 50` cm on local +X, so the spawn camera is not inside the column.
+
+Default radii in `ApplyDefaultLayout` are 60, 52.5, 45, 45, and 37.5 m. A builder already saved with 40, 35, 30, or 25 m multiplies those exact values by 1.5 at `BeginPlay` on the play copy. That does not edit the map. First Contact still at `(0, 0, 1)` moves to `(radius + 8, 0, 1)`, so a Player Start at the origin with yaw 0 is about 8 m outside the ring and facing it. An edited radius or an edited First Contact location is left as saved.
+
+`ADriftSignalPlayerController::SetupInputComponent` is where `UDriftSignalUI` was added. While `ds.HUD` is not 0, that widget is not created. `ds.HUD 0` still creates it.
+
+`package_win64.bat` prefers `Content/DriftSignal/Graybox.umap` and otherwise uses `Content/DriftSignal/Maps/Graybox.umap`. It exits before UAT if neither file exists. The script was not run.
+
+The attach warning was a static instanced mesh attached to a movable root, then switched to static. The root is static first, each mesh is set static, and then it attaches. Runtime labels stay movable on that static root.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 73.67 seconds, `[5/7] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched.
+

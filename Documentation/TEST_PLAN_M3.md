@@ -6,7 +6,7 @@ Clarity tests (`DriftSignal.Clarity.*`) were run earlier and are not part of thi
 
 ## Graybox
 
-1. Create an Empty Level (not Empty Open World). Save it as `Content/DriftSignal/Maps/Graybox`.
+1. Create an Empty Level (not Empty Open World). Save it as `Content/DriftSignal/Graybox` (or `Content/DriftSignal/Maps/Graybox` if that file is already the district).
    Expected: the level opens and saves. World Partition is off.
 
 2. Add a Directional Light, Sky Atmosphere, Sky Light, and Exponential Height Fog. Place `ADSGrayboxBuilder` at `(0, 0, 0)`. Place a Player Start at `(0, 0, 100)` cm. Set the World Settings game mode override to `BP_VehicleAdvGameMode`.
@@ -18,7 +18,7 @@ Clarity tests (`DriftSignal.Clarity.*`) were run earlier and are not part of thi
 ## Each signal
 
 4. Choose TUNE IN.
-   Expected: the title goes away, the radio HUD appears, and the car drives. First Contact (under the spawn) hisses. Its beacon is orange. The HUD asks for DEEP. The top right reads `FREQUENCIES 0/5`.
+   Expected: the title goes away, the radio HUD appears, and the gear/MPH widget does not. The car sits just outside an orange ring, facing First Contact. A dimmer ring sits at half the radius. The beacon is on the far edge of the ring, not in the camera. The HUD asks for DEEP. The top right reads `FREQUENCIES 0/5`. Driving into the ring starts the hiss.
 
 5. Hold a drift inside First Contact until clarity reaches 100%.
    Expected: a short rising chirp, the beacon turns blue and stays blue, and the HUD says SIGNAL LOCKED. `FREQUENCIES` becomes `1/5`.

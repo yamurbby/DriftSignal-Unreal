@@ -233,6 +233,7 @@ protected:
 	void RebuildGeometry();
 	void RefreshLabels();
 	void SpawnSignals();
+	void ExpandSavedSignalDefaults();
 	bool EnsureMeshAndMaterials();
 	void AddPart(EDSGrayboxPart Part, const FVector& CenterMeters, const FVector& SizeMeters, const FRotator& Rotation);
 	void AddRoad(const FDSGrayboxRoad& Road);

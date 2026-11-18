@@ -42,6 +42,7 @@ ADSGrayboxBuilder::ADSGrayboxBuilder()
 	PrimaryActorTick.bCanEverTick = false;
 
 	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	Root->SetMobility(EComponentMobility::Static);
 	SetRootComponent(Root);
 
 	PartMeshes.Reserve(PartCount);
@@ -49,8 +50,8 @@ ADSGrayboxBuilder::ADSGrayboxBuilder()
 	{
 		const EDSGrayboxPart Part = static_cast<EDSGrayboxPart>(Index);
 		UInstancedStaticMeshComponent* Mesh = CreateDefaultSubobject<UInstancedStaticMeshComponent>(DSGraybox::PartName(Part));
-		Mesh->SetupAttachment(Root);
 		Mesh->SetMobility(EComponentMobility::Static);
+		Mesh->SetupAttachment(Root);
 		if (Part == EDSGrayboxPart::Water)
 		{
 			Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -80,8 +81,31 @@ void ADSGrayboxBuilder::OnConstruction(const FTransform& Transform)
 void ADSGrayboxBuilder::BeginPlay()
 {
 	Super::BeginPlay();
+	ExpandSavedSignalDefaults();
 	RebuildGeometry();
 	SpawnSignals();
+}
+
+void ADSGrayboxBuilder::ExpandSavedSignalDefaults()
+{
+	// A builder already saved in the level keeps the pre-1.5 radii and First Contact at the origin.
+	// Those exact values grow here. Any radius you edited is left alone. This does not write the map.
+	for (FDSGrayboxSignal& Spot : Signals)
+	{
+		const float Old = Spot.RadiusMeters;
+		if (FMath::IsNearlyEqual(Old, 40.0f) || FMath::IsNearlyEqual(Old, 35.0f)
+			|| FMath::IsNearlyEqual(Old, 30.0f) || FMath::IsNearlyEqual(Old, 25.0f))
+		{
+			Spot.RadiusMeters = Old * 1.5f;
+		}
+
+		const bool bOldFirstContact = Spot.Name == TEXT("First Contact")
+			&& Spot.LocationMeters.Equals(FVector(0.0f, 0.0f, 1.0f), 0.05f);
+		if (bOldFirstContact)
+		{
+			Spot.LocationMeters.X = Spot.RadiusMeters + 8.0f;
+		}
+	}
 }
 
 void ADSGrayboxBuilder::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -187,11 +211,11 @@ void ADSGrayboxBuilder::ApplyDefaultLayout()
 		Signals.Add(Spot);
 	};
 
-	Signal(TEXT("First Contact"), FVector(0.0f, 0.0f, 1.0f), 40.0f, EDSDriftBand::Deep, false, TEXT(""));
-	Signal(TEXT("Harbor Static"), FVector(140.0f, -20.0f, 1.0f), 35.0f, EDSDriftBand::Mid, false, TEXT(""));
-	Signal(TEXT("Concrete Echo"), FVector(90.0f, -100.0f, 1.0f), 30.0f, EDSDriftBand::Shallow, false, TEXT(""));
-	Signal(TEXT("Switchback"), FVector(-40.0f, 100.0f, 12.0f), 30.0f, EDSDriftBand::Deep, false, TEXT(""));
-	Signal(TEXT("LAST TRANSMISSION"), FVector(-260.0f, 180.0f, 31.0f), 25.0f, EDSDriftBand::Mid, true, TEXT("LAST TRANSMISSION — message goes here"));
+	Signal(TEXT("First Contact"), FVector(68.0f, 0.0f, 1.0f), 60.0f, EDSDriftBand::Deep, false, TEXT(""));
+	Signal(TEXT("Harbor Static"), FVector(140.0f, -20.0f, 1.0f), 52.5f, EDSDriftBand::Mid, false, TEXT(""));
+	Signal(TEXT("Concrete Echo"), FVector(90.0f, -100.0f, 1.0f), 45.0f, EDSDriftBand::Shallow, false, TEXT(""));
+	Signal(TEXT("Switchback"), FVector(-40.0f, 100.0f, 12.0f), 45.0f, EDSDriftBand::Deep, false, TEXT(""));
+	Signal(TEXT("LAST TRANSMISSION"), FVector(-260.0f, 180.0f, 31.0f), 37.5f, EDSDriftBand::Mid, true, TEXT("LAST TRANSMISSION — message goes here"));
 }
 
 void ADSGrayboxBuilder::RebuildGeometry()
@@ -245,6 +269,7 @@ void ADSGrayboxBuilder::RefreshLabels()
 			continue;
 		}
 
+		Label->SetMobility(EComponentMobility::Movable);
 		Label->SetupAttachment(Root);
 		Label->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Label->SetCastShadow(false);

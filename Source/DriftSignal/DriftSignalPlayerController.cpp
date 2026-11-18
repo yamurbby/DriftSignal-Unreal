@@ -102,17 +102,19 @@ void ADriftSignalPlayerController::SetupInputComponent()
 		}
 		
 
-		// spawn the UI widget and add it to the viewport
-		VehicleUI = CreateWidget<UDriftSignalUI>(this, VehicleUIClass);
-
-		if (VehicleUI)
+		// The template gear/speed widget stays off while the radio HUD is the one on screen.
+		int32 RadioHUD = 1;
+		if (const IConsoleVariable* HUDVar = IConsoleManager::Get().FindConsoleVariable(TEXT("ds.HUD")))
 		{
-			VehicleUI->AddToPlayerScreen(0);
-
-		} else {
-
-			UE_LOG(LogDriftSignal, Error, TEXT("Could not spawn vehicle UI widget."));
-
+			RadioHUD = HUDVar->GetInt();
+		}
+		if (RadioHUD == 0)
+		{
+			VehicleUI = CreateWidget<UDriftSignalUI>(this, VehicleUIClass);
+			if (VehicleUI)
+			{
+				VehicleUI->AddToPlayerScreen(0);
+			}
 		}
 	}
 }

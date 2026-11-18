@@ -6,11 +6,11 @@ This script was written and not run. There is no measured size or duration yet.
 
 ## Before you run it
 
-1. Save the district as `Content/DriftSignal/Maps/Graybox` (see `M3_GRAYBOX.md`). The cook path is `/Game/DriftSignal/Maps/Graybox`. If that map does not exist, BuildCookRun fails.
+1. Save the district as `Content/DriftSignal/Graybox` (see `M3_GRAYBOX.md`). The script also accepts `Content/DriftSignal/Maps/Graybox` if that file is the one on disk. It cooks whichever of those two exists, and prefers `Content/DriftSignal/Graybox` when both exist.
 2. Close the Unreal editor. The cook launches `UnrealEditor-Cmd`, and a second editor on this machine will fight it for memory.
 3. Confirm `D:\UE_5.8\Engine\Build\BatchFiles\RunUAT.bat` is the 5.8 install.
 
-The editor startup map in `Config/DefaultEngine.ini` stays `VehicleBasic`. The script overrides the packaged default with `-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:GameDefaultMap=/Game/DriftSignal/Maps/Graybox` so the gift build opens the district. `-map` is the only map passed to the cook, so VehicleBasic, the offroad level, and the time-trial level are not cooked.
+The editor startup map in `Config/DefaultEngine.ini` stays `VehicleBasic`. The script overrides the packaged default with the Graybox path it selected, so the gift build opens the district. `-map` is the only map passed to the cook, so VehicleBasic, the offroad level, and the time-trial level are not cooked.
 
 ## How to run
 
