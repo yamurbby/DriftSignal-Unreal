@@ -176,3 +176,7 @@
 
 - `FDSSignalRules` holds last-transmission gating, registered/locked counts, and the ending states Idle / Showing / Dismissed. The subsystem calls it. Automation tests are `DriftSignal.Signals.LastTransmissionOpen`, `DriftSignal.Signals.Count`, and `DriftSignal.Signals.Ending`.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 36.02 seconds, `[5/7] Link [x64] UnrealEditor-DriftSignal.dll`. The tests were compiled and not run.
+
+## 2026-11-18 — Handover notes
+
+- `CLAUDE.md` and `TECHNICAL_ARCHITECTURE.md` now describe the classes, console commands, and the `-NoHotReloadFromIDE` build. `Documentation/TEST_PLAN_M3.md` is the editor checklist. No code changed, so this step was not compiled.

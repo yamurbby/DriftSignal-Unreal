@@ -445,3 +445,7 @@ Checked and left as they are: the dev commands store no `UWorld` (the console pa
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 36.02 seconds, `[5/7] Link [x64] UnrealEditor-DriftSignal.dll`, including `DSSignalRulesTests.cpp`. `UnrealEditor-Cmd` was not launched, so the tests were not executed.
 
+## 2026-11-18 — Handover notes
+
+`CLAUDE.md` now lists the live classes, the Build.bat line with `-NoHotReloadFromIDE`, the `ds.*` console entries, and which tests have run. `TECHNICAL_ARCHITECTURE.md` replaces the M0 "planned classes" section with the vehicle, signal, HUD, and packaging paths that are in the source. `Documentation/TEST_PLAN_M3.md` is the numbered editor pass from the empty level through packaging. No code changed, so this step was not compiled.
+

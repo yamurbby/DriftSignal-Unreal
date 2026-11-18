@@ -15,7 +15,7 @@ Core mechanic — **Signal Lock**: hidden radio transmissions sit around the cit
 - Engine: **Unreal Engine 5.8** (Epic Launcher build). Compiler: Visual Studio 2026 or 2022 (17.14+) with the "Game development with C++" workload. Cursor/VS Code is the editor, MSVC does the building.
 - Vehicle mesh for now: the Vehicle template's car. No ripped game models (e.g. NFS assets) — public build must be license-clean.
 
-Design docs: `Documentation/` (CONCEPT_REVIEW.md, ROADMAP.md, later GDD.md, TECHNICAL_ARCHITECTURE.md, ASSET_REGISTRY.md, CHANGELOG.md, DEVELOPMENT_LOG.md).
+Design docs: `Documentation/` (CONCEPT_REVIEW.md, ROADMAP.md, TECHNICAL_ARCHITECTURE.md, M3_GRAYBOX.md, PACKAGING.md, TEST_PLAN_M3.md, ASSET_REGISTRY.md, CHANGELOG.md, DEVELOPMENT_LOG.md).
 
 ## Scope rules (do not expand without the owner's OK)
 In: one RWD car, one compact district (port/industrial loop + hillside road), drift assist, Signal Lock, 4–5 signals, adaptive music stems, waveform HUD, minimal menu, Windows packaging.
@@ -30,14 +30,35 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
 - Tuning is **data-driven** (UDataAsset / UPrimaryDataAsset). No magic numbers buried in .cpp files. No giant god class.
 - Prefer small `UActorComponent`s on the vehicle pawn over one huge pawn class.
 - Base vehicle: Chaos Vehicles (`ChaosVehicles` plugin/module). Extend the template's wheeled vehicle pawn rather than rewriting physics.
-- Planned C++ classes (create only when the milestone needs them):
-  - `ADSVehiclePawn` — subclass of the Chaos wheeled vehicle pawn; owns components, binds Enhanced Input.
-  - `UDSVehicleTuning` — data asset: assist strength, steering ramp, handbrake behavior, drift band ranges.
-  - `UDSDriftComponent` — computes drift state each tick (slip angle, speed, is-drifting, current band) and broadcasts delegates.
-  - `UDSDriftAssistComponent` — applies assist (e.g., counter-steer help, yaw damping) based on tuning.
-  - `ADSSignalZone` — actor with a volume, required band, lock duration, audio assets; owns Clarity logic.
-  - `UDSSignalSubsystem` (world subsystem) — tracks locked signals, music layers, save of "signals found".
 - Prefix: `DS` for all project C++ types.
+- Current gameplay classes (details in `Documentation/TECHNICAL_ARCHITECTURE.md`):
+  - `ADSVehiclePawn` — sports-car subclass. Owns tuning, `UDSDriftComponent`, and `UDSDriftAssistComponent`.
+  - `UDSVehicleTuning` — data asset. Do not change saved tuning numbers unless the owner asks.
+  - `UDSDriftComponent` / `UDSDriftAssistComponent` — per-tick drift state and assist. The angle controller is the v7 behavior, with later keyboard sustain on top.
+  - `FDSClarityMath` — pure clarity step. `FDSSignalRules` — pure last-transmission gating, counts, and ending state.
+  - `ADSSignalZone` — sphere, clarity, procedural or asset radio, emissive beacon.
+  - `UDSSignalSubsystem` — world subsystem. Save slot `DriftSignalSignals`. One load per world.
+  - `UDSProceduralRadio` — game-thread PCM into `USoundWaveProcedural`.
+  - `ADSGrayboxBuilder` — district meshes plus five runtime signals. Place it at the origin.
+  - `ADSHUD` — canvas radio, frequencies, ending, title, and pause. No widget assets for those screens.
+  - `ADriftSignalPlayerController` — vehicle input plus runtime menu actions. Title does not pause. Pause calls `SetPause`.
+
+## Build
+- Compile with `D:\UE_5.8\Engine\Build\BatchFiles\Build.bat DriftSignalEditor Win64 Development "-Project=D:\DriftSignal\DriftSignal.uproject" -WaitMutex -NoHotReloadFromIDE`.
+- `-NoHotReloadFromIDE` is required when any Unreal editor is open. Live Coding's mutex is on the shared `UnrealEditor.exe`. Do not kill the other editor. This flag is not `-LiveCoding`.
+- Do not launch the DriftSignal editor or `UnrealEditor-Cmd` unless the owner asks. Another project may already be open, and RAM is tight.
+- Do not edit `.uasset` or `.umap` as text. New `UPROPERTY` defaults do not override values already saved on an asset.
+- Packaging, not part of a normal compile: `Tools/package_win64.bat`. It was written and not run. The Graybox map must exist first. See `Documentation/PACKAGING.md`.
+
+## Console
+- `ds.HUD` (default 1) shows the radio HUD. `ds.DriftDebug` (default 0) shows the drift readout. `ds.Telemetry` (default 1) writes `Saved/Telemetry/drift_<timestamp>.csv`.
+- Development only, registered with `FAutoConsoleCommandWithWorldAndArgs` because `UFUNCTION(Exec)` cannot sit inside `#if`: `ds.Goto N` (1-based), `ds.ResetSignals`, `ds.UnlockAll` (skips the last transmission), `ds.Respawn`. Shipping does not register them.
+
+## Tested vs not tested
+- Compiled and previously run, before the graybox: `DriftSignal.Clarity.Clamps`, `CorrectBand`, `SpinPenalty`, `WrongBand`. Do not launch `UnrealEditor-Cmd` to rerun them unless asked.
+- Compiled on 2026-11-18 and not run: `DriftSignal.Signals.LastTransmissionOpen`, `DriftSignal.Signals.Count`, `DriftSignal.Signals.Ending`.
+- Not seen in the editor from the coding sessions: graybox district, procedural radio, beacons, frequency counter, ending, title, pause, graphics, and the dev commands. The owner checklist is `Documentation/TEST_PLAN_M3.md`.
+- `DA_Tuning_Default` may still store Handbrake Drift Min Speed 30 (C++ default 25). `DA_Signal_Test` may still store Lock Seconds 3 and decay 0.5. The graybox signals are transient data, not that asset.
 
 ## Unreal API honesty
 - **Do not invent Unreal Engine functions, properties or headers.** Before using an engine API, find it in the installed engine source/headers (e.g. `Engine/Plugins/Experimental/ChaosVehiclesPlugin/` or `Engine/Source/`) and match the exact engine version installed.
