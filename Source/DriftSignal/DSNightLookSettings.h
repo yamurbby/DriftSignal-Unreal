@@ -67,7 +67,7 @@ public:
 	// It is also what wet roads reflect at low angles, and the +3 exposure multiplies it about x8. Keep it low.
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Sky Light", meta=(ClampMin="0.0"))
-	float SkyLightIntensity = 0.08f;
+	float SkyLightIntensity = 0.15f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Sky Light")
 	FLinearColor SkyLightColor = FLinearColor(0.30f, 0.20f, 0.50f);

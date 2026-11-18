@@ -13,7 +13,7 @@ class UMaterialInstanceDynamic;
 class UStaticMesh;
 class UTextRenderComponent;
 
-/** Which instanced mesh a box uses. Water, Neon, and LampHead have no collision. Everything else blocks. */
+/** Which instanced mesh a box uses. Water, Neon, LampHead, and Window have no collision. Everything else blocks. */
 UENUM(BlueprintType)
 enum class EDSGrayboxPart : uint8
 {
@@ -28,7 +28,8 @@ enum class EDSGrayboxPart : uint8
 	Summit,
 	Neon,
 	LampPole,
-	LampHead
+	LampHead,
+	Window
 };
 
 /** One box. Center is the middle of the cube. Sizes are full extents, in meters. */
@@ -318,12 +319,79 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Neon", meta=(ClampMin="0.02"))
 	float NeonThicknessMeters = 0.18f;
 
+	/** Pilasters, window bands, and loading doors on every Building box, so walls show their size. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade")
+	bool bFacadeDetail = true;
+
+	/** Target gap between pilasters. Each wall is split into equal bays close to this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="4.0"))
+	float PilasterSpacingMeters = 15.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="0.1"))
+	float PilasterWidthMeters = 0.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="0.05"))
+	float PilasterDepthMeters = 0.35f;
+
+	/** Window band centers, meters above the bottom of the building. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade")
+	TArray<float> WindowRowHeightsMeters = { 6.5f, 9.5f };
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="0.2"))
+	float WindowWidthMeters = 3.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="0.2"))
+	float WindowHeightMeters = 1.1f;
+
+	/** Center to center along a bay. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="0.5"))
+	float WindowPitchMeters = 4.5f;
+
+	/** Share of windows that are lit. The pattern is fixed, not random per play. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float WindowLitFraction = 0.55f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade")
+	FLinearColor WindowColor = FLinearColor(0.32f, 0.48f, 0.85f);
+
+	/** Kept below NeonBrightness so roof strips stay the strongest line. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="0.0"))
+	float WindowBrightness = 0.22f;
+
+	/** Walls at least this long get a loading door in every other bay. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="0.0"))
+	float DoorMinWallMeters = 40.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="1.0"))
+	float DoorWidthMeters = 5.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="1.0"))
+	float DoorHeightMeters = 4.5f;
+
+	/** Concrete pillars under raised roads and raised pads. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Supports")
+	bool bSupportPillars = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Supports", meta=(ClampMin="4.0"))
+	float PillarSpacingMeters = 24.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Supports", meta=(ClampMin="0.2"))
+	float PillarWidthMeters = 1.6f;
+
+	/** A raised surface lower than this gets no pillar. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Supports", meta=(ClampMin="0.0"))
+	float PillarMinHeightMeters = 2.0f;
+
+	/** How far pad pillars sit in from each pad corner. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Supports", meta=(ClampMin="0.0"))
+	float PadPillarInsetMeters = 6.0f;
+
 	/** World positions just under each lamp head, for ADSNightLook's light pool. Computed from the arrays, so it works before BeginPlay. */
 	void AppendLampLightWorldPoints(TArray<FVector>& OutWorldPoints) const;
 
 protected:
 
-	static constexpr int32 PartCount = 12;
+	static constexpr int32 PartCount = 13;
 
 	struct FLampPlacement
 	{
@@ -367,6 +435,8 @@ protected:
 	bool IsLampBlocked(const FVector& PointMeters, int32 OwnRoadIndex) const;
 	void AddLamps();
 	void AddNeon();
+	void AddFacades();
+	void AddSupports();
 	static bool IsEmissivePart(EDSGrayboxPart Part);
 	FLinearColor ColorFor(EDSGrayboxPart Part) const;
 	static int32 PartIndex(EDSGrayboxPart Part);

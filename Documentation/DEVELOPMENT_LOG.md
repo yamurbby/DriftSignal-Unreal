@@ -546,3 +546,15 @@ Containers rendered white on the moon side. `BasicShapeMaterial.uasset` has one 
 Ground near the car read around 0.4-0.5 on screen. At +3 exposure, 2 lux on 0.04 albedo is about 0.17 linear, which the sRGB output shows near 45%. That is daylight-dark, not night. The moon is now 0.3 lux, about 0.03 linear on the ground. Lamps (220 cd at 7.5 m) give about 0.3 linear under each head, so pools should stand out.
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 28.75 seconds. Not seen on screen.
+
+## 2026-11-18 — Facades and hill supports
+
+Frames every 4 s from the owner's 20:55 recording. Lamps stand along the roads and the hill, with light pools on the wet road. Roof neon outlines the warehouses, the ground is dark, and containers are no longer white. Walls facing away from the moon were close to black with no detail, so a 60-120 m wall gave no sense of size. The hill legs and hairpin pads were thin slabs in the air.
+
+`AddFacades` works in each Building box's own frame and rotates with it. Each wall is split into `round(length / PilasterSpacingMeters)` equal bays with a pilaster at every bay edge. Windows sit centered in each bay, `floor((bay - pilaster - 1) / WindowPitchMeters)` per row, skipped when a row would reach the roof neon. Whether a window is lit comes from `HashCombine` of the building, face, row, bay, and slot, so the pattern is the same every play. Walls of at least `DoorMinWallMeters` get a door panel (Curb part) and a small LampHead box above it in odd bays. `Window` is a new emissive part (index 12). `RefreshPartMeshList` picks up its component by name, so the saved level needs no edit.
+
+`AddSupports` puts a Curb-part pillar every `PillarSpacingMeters` along any road whose higher end is at least `PillarMinHeightMeters` up, from the ground to the slab underside, plus five per raised pad (four inset corners and the center). `IsLampBlocked` at ground height keeps pillars off ground roads, ground pads, buildings, and yards.
+
+Sky light 0.15 and beacon glow 0.2 are guesses from the last frames, not measured. Window and pillar counts were not computed.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 27.18 seconds. Not seen on screen.

@@ -34,6 +34,7 @@ namespace DSGraybox
 		case EDSGrayboxPart::Neon: return TEXT("Neon");
 		case EDSGrayboxPart::LampPole: return TEXT("LampPole");
 		case EDSGrayboxPart::LampHead: return TEXT("LampHead");
+		case EDSGrayboxPart::Window: return TEXT("Window");
 		default: return TEXT("Part");
 		}
 	}
@@ -270,6 +271,8 @@ void ADSGrayboxBuilder::RebuildGeometry()
 	}
 	AddLamps();
 	AddNeon();
+	AddFacades();
+	AddSupports();
 
 	RefreshLabels();
 }
@@ -429,6 +432,7 @@ bool ADSGrayboxBuilder::EnsureMeshAndMaterials()
 			break;
 		case EDSGrayboxPart::Neon:
 		case EDSGrayboxPart::LampHead:
+		case EDSGrayboxPart::Window:
 			Base = Neon != nullptr ? Neon : Basic;
 			break;
 		default:
@@ -447,7 +451,8 @@ bool ADSGrayboxBuilder::EnsureMeshAndMaterials()
 			const FLinearColor Color = ColorFor(Part);
 			if (bGlow)
 			{
-				const float Brightness = Part == EDSGrayboxPart::LampHead ? LampHeadBrightness : NeonBrightness;
+				const float Brightness = Part == EDSGrayboxPart::LampHead ? LampHeadBrightness
+					: (Part == EDSGrayboxPart::Window ? WindowBrightness : NeonBrightness);
 				Material->SetVectorParameterValue(DSLook::EmissiveColorParam, Color * Brightness);
 			}
 			else
@@ -659,7 +664,7 @@ void ADSGrayboxBuilder::WarnSignalsOffPads() const
 
 bool ADSGrayboxBuilder::IsEmissivePart(EDSGrayboxPart Part)
 {
-	return Part == EDSGrayboxPart::Neon || Part == EDSGrayboxPart::LampHead;
+	return Part == EDSGrayboxPart::Neon || Part == EDSGrayboxPart::LampHead || Part == EDSGrayboxPart::Window;
 }
 
 bool ADSGrayboxBuilder::IsLampBlocked(const FVector& PointMeters, int32 OwnRoadIndex) const
@@ -861,6 +866,156 @@ void ADSGrayboxBuilder::AddNeon()
 	}
 }
 
+void ADSGrayboxBuilder::AddFacades()
+{
+	if (!bFacadeDetail)
+	{
+		return;
+	}
+
+	constexpr float WindowDepth = 0.06f;
+	constexpr float DoorDepth = 0.12f;
+	constexpr float DoorLampLength = 1.4f;
+	constexpr float DoorLampHeight = 0.15f;
+	constexpr float DoorLampDepth = 0.5f;
+
+	int32 BuildingIndex = 0;
+	for (const FDSGrayboxBox& Box : Boxes)
+	{
+		if (Box.Part != EDSGrayboxPart::Building)
+		{
+			continue;
+		}
+		++BuildingIndex;
+
+		const FVector Half = Box.SizeMeters * 0.5f;
+		const float Bottom = -Half.Z;
+
+		// Faces in the box frame: 0 +Y and 1 -Y run along X; 2 +X and 3 -X run along Y.
+		for (int32 Face = 0; Face < 4; ++Face)
+		{
+			const bool bAlongX = Face < 2;
+			const float Sign = (Face % 2 == 0) ? 1.0f : -1.0f;
+			const float Length = bAlongX ? Box.SizeMeters.X : Box.SizeMeters.Y;
+			const float HalfDepth = bAlongX ? Half.Y : Half.X;
+
+			// Places a box on this face. Along is the position along the wall, Up is from the building bottom,
+			// Out is how far it stands off the wall.
+			auto AddOnFace = [&](EDSGrayboxPart Part, float Along, float Up, float Width, float Height, float Out)
+			{
+				const float Normal = Sign * (HalfDepth + Out * 0.5f);
+				const FVector Local = bAlongX
+					? FVector(Along, Normal, Bottom + Up)
+					: FVector(Normal, Along, Bottom + Up);
+				const FVector Size = bAlongX ? FVector(Width, Out, Height) : FVector(Out, Width, Height);
+				AddPart(Part, Box.CenterMeters + Box.Rotation.RotateVector(Local), Size, Box.Rotation);
+			};
+
+			const int32 Bays = FMath::Max(1, FMath::RoundToInt(Length / FMath::Max(PilasterSpacingMeters, 1.0f)));
+			const float BayLength = Length / static_cast<float>(Bays);
+
+			// Pilasters at both corners and between bays, full height.
+			for (int32 Index = 0; Index <= Bays; ++Index)
+			{
+				const float Along = -Length * 0.5f + BayLength * static_cast<float>(Index);
+				AddOnFace(EDSGrayboxPart::Building, Along, Half.Z, PilasterWidthMeters, Box.SizeMeters.Z, PilasterDepthMeters);
+			}
+
+			const bool bDoors = Length >= DoorMinWallMeters && DoorWidthMeters < BayLength - PilasterWidthMeters;
+			const int32 Windows = FMath::Max(1, FMath::FloorToInt((BayLength - PilasterWidthMeters - 1.0f) / FMath::Max(WindowPitchMeters, 0.5f)));
+			for (int32 Bay = 0; Bay < Bays; ++Bay)
+			{
+				const float BayCenter = -Length * 0.5f + BayLength * (static_cast<float>(Bay) + 0.5f);
+
+				if (bDoors && Bay % 2 == 1 && DoorHeightMeters < Box.SizeMeters.Z)
+				{
+					AddOnFace(EDSGrayboxPart::Curb, BayCenter, DoorHeightMeters * 0.5f, DoorWidthMeters, DoorHeightMeters, DoorDepth);
+					AddOnFace(EDSGrayboxPart::LampHead, BayCenter, DoorHeightMeters + 0.6f, DoorLampLength, DoorLampHeight, DoorLampDepth);
+				}
+
+				for (int32 Row = 0; Row < WindowRowHeightsMeters.Num(); ++Row)
+				{
+					const float Up = WindowRowHeightsMeters[Row];
+					if (Up + WindowHeightMeters * 0.5f > Box.SizeMeters.Z - NeonBelowRoofMeters)
+					{
+						continue;
+					}
+					for (int32 Slot = 0; Slot < Windows; ++Slot)
+					{
+						// Fixed pattern so the same windows are lit every play.
+						const uint32 Hash = HashCombine(HashCombine(GetTypeHash(BuildingIndex), GetTypeHash(Face * 131 + Row)), GetTypeHash(Bay * 977 + Slot));
+						if (static_cast<float>(Hash % 1000u) >= WindowLitFraction * 1000.0f)
+						{
+							continue;
+						}
+						const float Along = BayCenter + (static_cast<float>(Slot) - static_cast<float>(Windows - 1) * 0.5f) * WindowPitchMeters;
+						AddOnFace(EDSGrayboxPart::Window, Along, Up, WindowWidthMeters, WindowHeightMeters, WindowDepth);
+					}
+				}
+			}
+		}
+	}
+}
+
+void ADSGrayboxBuilder::AddSupports()
+{
+	if (!bSupportPillars)
+	{
+		return;
+	}
+
+	const float Width = PillarWidthMeters;
+	auto AddPillar = [this, Width](const FVector& TopMeters, float UndersideZ, int32 OwnRoadIndex)
+	{
+		const float Height = UndersideZ;
+		if (Height < PillarMinHeightMeters)
+		{
+			return;
+		}
+		// Do not drop a pillar onto a ground-level road, pad, building, or yard.
+		if (IsLampBlocked(FVector(TopMeters.X, TopMeters.Y, 0.0f), OwnRoadIndex))
+		{
+			return;
+		}
+		AddPart(EDSGrayboxPart::Curb, FVector(TopMeters.X, TopMeters.Y, Height * 0.5f), FVector(Width, Width, Height), FRotator::ZeroRotator);
+	};
+
+	for (int32 RoadIndex = 0; RoadIndex < Roads.Num(); ++RoadIndex)
+	{
+		const FDSGrayboxRoad& Road = Roads[RoadIndex];
+		const FVector Delta = Road.EndMeters - Road.StartMeters;
+		const float Length2D = FVector2D(Delta.X, Delta.Y).Size();
+		if (Length2D < KINDA_SMALL_NUMBER || FMath::Max(Road.StartMeters.Z, Road.EndMeters.Z) < PillarMinHeightMeters)
+		{
+			continue;
+		}
+		for (float Distance = PillarSpacingMeters * 0.5f; Distance < Length2D; Distance += PillarSpacingMeters)
+		{
+			const FVector Point = Road.StartMeters + Delta * (Distance / Length2D);
+			AddPillar(Point, Point.Z - Road.ThicknessMeters, RoadIndex);
+		}
+	}
+
+	for (const FDSGrayboxPad& Pad : Pads)
+	{
+		const float Underside = Pad.CenterMeters.Z - Pad.ThicknessMeters;
+		if (Underside < PillarMinHeightMeters)
+		{
+			continue;
+		}
+		const float InX = FMath::Max(Pad.SizeMeters.X * 0.5f - PadPillarInsetMeters, 0.0f);
+		const float InY = FMath::Max(Pad.SizeMeters.Y * 0.5f - PadPillarInsetMeters, 0.0f);
+		const FVector Corners[5] = {
+			Pad.CenterMeters + FVector(InX, InY, 0.0f), Pad.CenterMeters + FVector(-InX, InY, 0.0f),
+			Pad.CenterMeters + FVector(InX, -InY, 0.0f), Pad.CenterMeters + FVector(-InX, -InY, 0.0f),
+			Pad.CenterMeters };
+		for (const FVector& Corner : Corners)
+		{
+			AddPillar(Corner, Underside, INDEX_NONE);
+		}
+	}
+}
+
 FLinearColor ADSGrayboxBuilder::ColorFor(EDSGrayboxPart Part) const
 {
 	switch (Part)
@@ -877,6 +1032,7 @@ FLinearColor ADSGrayboxBuilder::ColorFor(EDSGrayboxPart Part) const
 	case EDSGrayboxPart::Neon: return NeonColor;
 	case EDSGrayboxPart::LampPole: return LampPoleColor;
 	case EDSGrayboxPart::LampHead: return LampHeadColor;
+	case EDSGrayboxPart::Window: return WindowColor;
 	default: return RoadColor;
 	}
 }

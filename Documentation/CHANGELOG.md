@@ -240,3 +240,11 @@
 - Moon 2 -> 0.3 lux. Ring glow 0.35 -> 0.15, beacon glow 0.45 -> 0.3.
 - The green `DS v11 SIGNAL ...` line only shows with `ds.DriftDebug 1`.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 28.75 seconds. Not seen on screen.
+
+## 2026-11-18 — Facades and hill supports
+
+- Owner recording (20:55, 76 s): lamps, roof neon, dark ground, and container colors now show. Buildings still read as flat black blocks, and the raised hill roads float with nothing under them.
+- Building boxes get pilasters, dim blue window bands (new `Window` part, no collision), and loading doors with a small lamp on long walls. All values are on the builder under Facade.
+- Concrete pillars under raised roads and pads, under Supports.
+- Sky light 0.08 -> 0.15 so shaded walls are not pure black. Beacon column glow 0.3 -> 0.2.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 27.18 seconds. Not seen on screen.
