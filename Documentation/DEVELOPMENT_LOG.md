@@ -345,3 +345,13 @@ Layout numbers live on `Boxes`, `Roads`, and `Yards`, filled once in the constru
 
 A plain `Build.bat` failed in 17.57 seconds: `Unable to build while Live Coding is active`. `UnrealEditor` and `LiveCodingConsole` were open for the other project, and the mutex is named from `UnrealEditor.exe`, so it blocks every project on this engine. UHT had already succeeded. Retry with `-NoHotReloadFromIDE` (this skips the mutex; it is not `-LiveCoding`): `Result: Succeeded`, 53.20 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched. The district was not viewed.
 
+## 2026-11-18 — Graybox signal spots
+
+`FDSGrayboxSignal` is an editable array on the builder. `BeginPlay` calls `UWorld::SpawnActorDeferred<ADSSignalZone>`, assigns a `NewObject<UDSSignalData>` owned by the zone, sets `Radius` in centimetres, then `AActor::FinishSpawning`. Static and clear sounds are left null. `ADSSignalZone::ApplyAudio` already checks `StaticSound` and `ClearSound` before `Play`, so a null sound does not start audio. `SetSound` takes `USoundBase*` and is only reached with those nulls from the zone's own `BeginPlay`.
+
+Labels are transient `UTextRenderComponent`s, font `/Engine/EngineFonts/Roboto.Roboto` (`SetFont`, `SetText`, `SetWorldSize`, `SetHorizontalAlignment` from `TextRenderComponent.h`). They are rebuilt in `OnConstruction`, so they show in the editor without a play session. They are not saved into the level.
+
+Spots, meters from the parking center: First Contact (0, 0, 1) DEEP radius 40; Harbor Static (140, -20, 1) MID radius 35, on the port's south road; Concrete Echo (90, -100, 1) SHALLOW radius 30, the warehouse corner; Switchback (-40, 100, 12) DEEP radius 30, the second hairpin; LAST TRANSMISSION (-260, 180, 31) MID radius 25, `bIsLastTransmission` true. Lock time is 2 seconds on each.
+
+Link: `Result: Succeeded`, 25.34 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`, flag `-NoHotReloadFromIDE`. The other editor was still open. This editor was not launched, and the spots were not seen in a viewport.
+

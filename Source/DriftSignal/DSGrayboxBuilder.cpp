@@ -1,10 +1,15 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DSGrayboxBuilder.h"
+#include "DSSignalData.h"
+#include "DSSignalZone.h"
 #include "DriftSignal.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/Font.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 namespace DSGraybox
@@ -59,7 +64,11 @@ ADSGrayboxBuilder::ADSGrayboxBuilder()
 		PartMeshes.Add(Mesh);
 	}
 
-	ApplyDefaultLayout();
+	// The class default fills the arrays. An instance already received that copy, so do not append again.
+	if (Boxes.Num() == 0)
+	{
+		ApplyDefaultLayout();
+	}
 }
 
 void ADSGrayboxBuilder::OnConstruction(const FTransform& Transform)
@@ -72,6 +81,7 @@ void ADSGrayboxBuilder::BeginPlay()
 {
 	Super::BeginPlay();
 	RebuildGeometry();
+	SpawnSignals();
 }
 
 void ADSGrayboxBuilder::ApplyDefaultLayout()
@@ -149,6 +159,24 @@ void ADSGrayboxBuilder::ApplyDefaultLayout()
 	Yard.MaxStack = 3;
 	Yard.BottomZMeters = 0.0f;
 	Yards.Add(Yard);
+
+	auto Signal = [this](const TCHAR* Name, const FVector& Location, float RadiusMeters, EDSDriftBand Band, bool bLast)
+	{
+		FDSGrayboxSignal Spot;
+		Spot.Name = Name;
+		Spot.LocationMeters = Location;
+		Spot.RadiusMeters = RadiusMeters;
+		Spot.RequiredBand = Band;
+		Spot.LockSeconds = 2.0f;
+		Spot.bIsLastTransmission = bLast;
+		Signals.Add(Spot);
+	};
+
+	Signal(TEXT("First Contact"), FVector(0.0f, 0.0f, 1.0f), 40.0f, EDSDriftBand::Deep, false);
+	Signal(TEXT("Harbor Static"), FVector(140.0f, -20.0f, 1.0f), 35.0f, EDSDriftBand::Mid, false);
+	Signal(TEXT("Concrete Echo"), FVector(90.0f, -100.0f, 1.0f), 30.0f, EDSDriftBand::Shallow, false);
+	Signal(TEXT("Switchback"), FVector(-40.0f, 100.0f, 12.0f), 30.0f, EDSDriftBand::Deep, false);
+	Signal(TEXT("LAST TRANSMISSION"), FVector(-260.0f, 180.0f, 31.0f), 25.0f, EDSDriftBand::Mid, true);
 }
 
 void ADSGrayboxBuilder::RebuildGeometry()
@@ -177,6 +205,77 @@ void ADSGrayboxBuilder::RebuildGeometry()
 	for (const FDSGrayboxYard& Yard : Yards)
 	{
 		AddYard(Yard);
+	}
+
+	RefreshLabels();
+}
+
+void ADSGrayboxBuilder::RefreshLabels()
+{
+	for (UTextRenderComponent* Label : SignalLabels)
+	{
+		if (Label != nullptr)
+		{
+			Label->DestroyComponent();
+		}
+	}
+	SignalLabels.Empty();
+
+	UFont* Font = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/Roboto.Roboto"));
+	for (const FDSGrayboxSignal& Spot : Signals)
+	{
+		UTextRenderComponent* Label = NewObject<UTextRenderComponent>(this, NAME_None, RF_Transient);
+		if (Label == nullptr)
+		{
+			continue;
+		}
+
+		Label->SetupAttachment(Root);
+		Label->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Label->SetCastShadow(false);
+		if (Font != nullptr)
+		{
+			Label->SetFont(Font);
+		}
+		Label->SetText(FText::FromString(Spot.Name));
+		Label->SetWorldSize(180.0f);
+		Label->SetHorizontalAlignment(EHTA_Center);
+		Label->SetTextRenderColor(FColor(230, 240, 255));
+		Label->SetRelativeLocation(Spot.LocationMeters * DSGraybox::CentimetersPerMeter + FVector(0.0f, 0.0f, 400.0f));
+		Label->RegisterComponent();
+		SignalLabels.Add(Label);
+	}
+}
+
+void ADSGrayboxBuilder::SpawnSignals()
+{
+	UWorld* World = GetWorld();
+	if (bSignalsSpawned || World == nullptr || !World->IsGameWorld())
+	{
+		return;
+	}
+
+	bSignalsSpawned = true;
+	for (const FDSGrayboxSignal& Spot : Signals)
+	{
+		const FTransform Transform(FRotator::ZeroRotator, Spot.LocationMeters * DSGraybox::CentimetersPerMeter);
+		ADSSignalZone* Zone = World->SpawnActorDeferred<ADSSignalZone>(ADSSignalZone::StaticClass(), Transform, this);
+		if (Zone == nullptr)
+		{
+			continue;
+		}
+
+		UDSSignalData* Data = NewObject<UDSSignalData>(Zone);
+		const FString Id = Spot.Name.Replace(TEXT(" "), TEXT(""));
+		Data->SignalId = FName(*Id);
+		Data->DisplayName = FText::FromString(Spot.Name);
+		Data->RequiredBand = Spot.RequiredBand;
+		Data->LockSeconds = Spot.LockSeconds;
+		Data->bIsLastTransmission = Spot.bIsLastTransmission;
+		Zone->SignalData = Data;
+		Zone->Radius = Spot.RadiusMeters * DSGraybox::CentimetersPerMeter;
+		Zone->FinishSpawning(Transform);
+		SpawnedZones.Add(Zone);
 	}
 }
 

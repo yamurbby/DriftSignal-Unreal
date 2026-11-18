@@ -3,12 +3,15 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DSDriftComponent.h"
 #include "GameFramework/Actor.h"
 #include "DSGrayboxBuilder.generated.h"
 
+class ADSSignalZone;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UStaticMesh;
+class UTextRenderComponent;
 
 /** Which instanced mesh a box uses. Water has no collision. Everything else blocks. */
 UENUM(BlueprintType)
@@ -120,6 +123,31 @@ struct FDSGrayboxYard
 	float BottomZMeters = 0.0f;
 };
 
+/** A radio spot. BeginPlay spawns a signal zone here. Radius is meters. */
+USTRUCT(BlueprintType)
+struct FDSGrayboxSignal
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Signal")
+	FString Name;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Signal")
+	FVector LocationMeters = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Signal", meta=(ClampMin="1.0"))
+	float RadiusMeters = 30.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Signal")
+	EDSDriftBand RequiredBand = EDSDriftBand::Mid;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Signal", meta=(ClampMin="0.0"))
+	float LockSeconds = 2.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Signal")
+	bool bIsLastTransmission = false;
+};
+
 /**
  * Builds the M3 district from boxes and roads. OnConstruction fills the editor view.
  * BeginPlay fills it again so a cooked or freshly loaded level matches the arrays.
@@ -144,6 +172,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Layout")
 	TArray<FDSGrayboxYard> Yards;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
+	TArray<FDSGrayboxSignal> Signals;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
 	FLinearColor GroundColor = FLinearColor(0.08f, 0.08f, 0.09f);
@@ -185,8 +216,18 @@ protected:
 	UPROPERTY()
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> PartMaterials;
 
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UTextRenderComponent>> SignalLabels;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<ADSSignalZone>> SpawnedZones;
+
+	bool bSignalsSpawned = false;
+
 	void ApplyDefaultLayout();
 	void RebuildGeometry();
+	void RefreshLabels();
+	void SpawnSignals();
 	bool EnsureMeshAndMaterials();
 	void AddPart(EDSGrayboxPart Part, const FVector& CenterMeters, const FVector& SizeMeters, const FRotator& Rotation);
 	void AddRoad(const FDSGrayboxRoad& Road);
