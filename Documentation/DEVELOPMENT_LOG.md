@@ -355,3 +355,7 @@ Spots, meters from the parking center: First Contact (0, 0, 1) DEEP radius 40; H
 
 Link: `Result: Succeeded`, 25.34 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`, flag `-NoHotReloadFromIDE`. The other editor was still open. This editor was not launched, and the spots were not seen in a viewport.
 
+## 2026-11-18 — Graybox editor notes
+
+`Documentation/M3_GRAYBOX.md` records the layout, the hill grades, the five signal coordinates, and the click path: Empty Level (not Empty Open World), save `Content/DriftSignal/Maps/Graybox`, add Directional Light, Sky Atmosphere, Sky Light, and Exponential Height Fog, place `ADSGrayboxBuilder` at `(0, 0, 0)`, place Player Start at `(0, 0, 100)` cm, and set the GameMode override to `BP_VehicleAdvGameMode`. No code changed, so this step was not compiled. The map was not created from here.
+

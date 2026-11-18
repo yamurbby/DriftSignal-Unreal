@@ -125,3 +125,7 @@
 - `BeginPlay` spawns `ADSSignalZone` actors with a transient `UDSSignalData`. Sounds stay null. The zone already skips `Play` when a sound is null.
 - Each spot gets a transient `UTextRenderComponent` label in the editor, using `/Engine/EngineFonts/Roboto`.
 - Link with `-NoHotReloadFromIDE`: `Result: Succeeded`, 25.34 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. Not played.
+
+## 2026-11-18 — Graybox editor notes
+
+- `Documentation/M3_GRAYBOX.md` is the top-down sketch, the empty-level click path, and which builder arrays to edit. No code and no new compile.
