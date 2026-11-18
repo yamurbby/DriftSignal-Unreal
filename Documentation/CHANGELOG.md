@@ -217,3 +217,9 @@
 - Signal rings and beacons load `M_DS_Neon` when it exists, which removes the `EmissiveMeshMaterial` instanced-mesh warning. Material steps (Turkish): `Documentation/EDITOR_STEPS_NIGHT.md`.
 - `DefaultEngine.ini`: Lumen GI and reflections off (SSR instead), ray tracing off, virtual shadow maps off, mesh distance fields off. `DefaultGame.ini` always cooks `/Game/DriftSignal/Materials`.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`. Not opened in the editor and not played.
+
+## 2026-11-18 — Darker night fog
+
+- First editor look: the whole world was washed light purple. Fog color is added as luminance and the +3 exposure brightened it about 8x; wet asphalt then reflected that bright sky.
+- `UDSNightLookSettings` defaults: fog color 0.10/0.06/0.20 -> 0.016/0.009/0.032, density 0.035 -> 0.02, start 15 -> 25 m, max opacity 0.92 -> 0.85, high layer density 0.004 -> 0.0015 and falloff 0.002 -> 0.01.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 35.68 seconds. Not seen in the editor yet.

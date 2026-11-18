@@ -516,3 +516,11 @@ Lamp placement in a stdlib Python copy of the rules gives 73 lamps on the defaul
 `DefaultEngine.ini` renderer changes need an editor restart and a shader recompile. `GrayTextureCube` is loaded through `ConstructorHelpers` in the night look constructor; it is engine content, and whether a Shipping cook includes it has not been checked.
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, first build 43.70 seconds, `[9/10] Link [x64] UnrealEditor-DriftSignal.dll`, no compiler warnings in the filtered output. No editor was running. Nothing here was opened in the editor or played.
+
+## 2026-11-18 — Darker night fog
+
+Owner screenshot of the title over the Graybox with `ADSNightLook` placed: sky, ground, and buildings all light lavender, low contrast. The HUD title overlay is a dark rectangle, so it was not the cause. With manual exposure at EV100 0 and +3 compensation, a fog inscattering color of 0.10/0.06/0.20 ends up near 0.7/0.4/1.3 on screen before tonemapping. The `M_DS_WetAsphalt` the owner made (roughness 0.12) reflects that sky, so the ground near the car was light too.
+
+New defaults aim for about 0.1 on screen at the horizon: fog color 0.016/0.009/0.032, density 0.02, start 25 m, max opacity 0.85, second layer 0.0015 with falloff 0.01. A `DA_NightLook` asset, if one exists, keeps its own saved values and needs the same edit.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 35.68 seconds, after the owner closed the editor. Not seen on screen.

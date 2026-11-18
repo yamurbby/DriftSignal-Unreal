@@ -75,29 +75,30 @@ public:
 	FLinearColor SkyLowerHemisphereColor = FLinearColor(0.03f, 0.02f, 0.05f);
 
 	// Fog. With no sky atmosphere the fog also paints the sky: purple at the horizon, darker overhead.
+	// Fog color is scene luminance, so the exposure bias (+3, about x8) brightens it too. Keep it very dark.
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Fog")
-	FLinearColor FogColor = FLinearColor(0.10f, 0.06f, 0.20f);
+	FLinearColor FogColor = FLinearColor(0.016f, 0.009f, 0.032f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Fog", meta=(ClampMin="0.0"))
-	float FogDensity = 0.035f;
+	float FogDensity = 0.02f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Fog", meta=(ClampMin="0.001"))
 	float FogHeightFalloff = 0.12f;
 
 	/** Meters from the camera before fog starts. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Fog", meta=(ClampMin="0.0"))
-	float FogStartDistanceMeters = 15.0f;
+	float FogStartDistanceMeters = 25.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Fog", meta=(ClampMin="0.0", ClampMax="1.0"))
-	float FogMaxOpacity = 0.92f;
+	float FogMaxOpacity = 0.85f;
 
 	/** A thin high layer so the sky overhead stays dark purple instead of black. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Fog", meta=(ClampMin="0.0"))
-	float HighFogDensity = 0.004f;
+	float HighFogDensity = 0.0015f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Fog", meta=(ClampMin="0.0001"))
-	float HighFogHeightFalloff = 0.002f;
+	float HighFogHeightFalloff = 0.01f;
 
 	// Post process
 
