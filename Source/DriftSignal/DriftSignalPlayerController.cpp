@@ -274,6 +274,17 @@ void ADriftSignalPlayerController::SetDrivingEnabled(bool bEnabled)
 			Movement->SetHandbrakeInput(false);
 		}
 	}
+
+	if (!bEnabled)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			if (UDSSignalSubsystem* Signals = World->GetSubsystem<UDSSignalSubsystem>())
+			{
+				Signals->SilenceZones();
+			}
+		}
+	}
 }
 
 void ADriftSignalPlayerController::OpenTitle()

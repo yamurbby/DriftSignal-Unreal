@@ -421,3 +421,19 @@ The first compile of this step failed in UHT (`DriftSignalPlayerController.h` li
 
 No C++ changed, so this step was not compiled. The bat was not executed, so there is no archive size and no elapsed time. `Documentation/PACKAGING.md` says so.
 
+## 2026-11-18 — Signal hardening
+
+Checked the signal zone, subsystem, clarity step, graybox builder, procedural radio, beacons, HUD, ending, title/pause, and dev commands. Findings:
+
+- Title does not pause the world, and the car spawns inside First Contact, so the procedural radio started under the title. Pause freezes actor ticks, so a radio that was already playing never reached the code that stops it. Fix: `SilenceZones` runs when driving input is removed, and `AllowsTransmission` makes a later tick refuse to restart audio or add clarity while the menu is up or the world is paused.
+- Two overlapping zones both called `SetObservedSignal`, so the HUD followed whichever ticked last. Fix: `IsClosestOccupiedZone`. An equal distance keeps the earlier registration.
+- `NotifyLocked` armed the ending again if a second last-transmission id locked in the same session. Fix: arm it only when `bEndingReady` is still false. `Lock` and the save-id check already ignore a repeat of the same id.
+- A zone with no `SignalData`, a missing world, or a dead overlap used to keep walking into audio calls. Fix: those ticks silence and clear the observed id. `FindPlayerInside` skips invalid pawns. `UnlockAllExceptLast` skips a blank id.
+- Reset during pause called `SetLockedState(false)` but left a locked asset sound running, because the zone was not ticking. Fix: unlocking silences.
+- Graybox signals used world coordinates while the road meshes are relative to the builder. Moving the builder left the radios behind. Fix: spawn with `GetActorTransform().TransformPosition`. `EndPlay` destroys the spawned zones and clears `bSignalsSpawned`, so a second `BeginPlay` on that actor does not register a second set.
+- Procedural samples are generated on the game thread. `USoundWaveProcedural::QueueAudio` copies into a `TQueue`, and `ResetAudio` only sets `bReset` for the audio thread. `QueueFrame` now returns immediately when the radio is stopped, so a stop and a queue do not run on the same call.
+
+Checked and left as they are: the dev commands store no `UWorld` (the console passes the current world). `UDSSignalSubsystem::Initialize` loads the save once per world, and a PIE restart creates a new world. A possessed pawn swap goes through `OnPossess`. A locked asset transmission still plays after you drive out of the sphere; the procedural radio already falls off with distance.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 78.23 seconds, `[7/9] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched.
+

@@ -166,3 +166,8 @@
 
 - `Tools/package_win64.bat` calls `RunUAT.bat BuildCookRun` for Win64 Shipping, cooks `/Game/DriftSignal/Maps/Graybox` only, and archives to `D:\DriftSignal_Build`. It was not run.
 - `Documentation/PACKAGING.md` covers the Graybox-must-exist requirement, a planning guess for time and size, and how to hand the Windows folder to someone.
+
+## 2026-11-18 — Signal hardening
+
+- Title and pause stop zone audio immediately, and a zone tick will not restart it or raise clarity until the car is driving. Overlapping zones report only the nearest one. Graybox signals spawn in the builder's space, and a second play destroys the previous set.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 78.23 seconds, `[7/9] Link [x64] UnrealEditor-DriftSignal.dll`. Not played.

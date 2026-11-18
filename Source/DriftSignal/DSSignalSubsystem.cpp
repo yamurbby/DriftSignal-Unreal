@@ -47,8 +47,9 @@ void UDSSignalSubsystem::NotifyLocked(FName SignalId)
 		{
 			continue;
 		}
-		if (Zone->SignalData->bIsLastTransmission)
+		if (Zone->SignalData->bIsLastTransmission && !bEndingReady)
 		{
+			bEndingDismissed = false;
 			bEndingReady = true;
 			EndingText = Zone->SignalData->TransmissionText;
 			if (EndingText.IsEmpty())
@@ -121,10 +122,56 @@ void UDSSignalSubsystem::SetObservedSignal(FName SignalId, float Clarity)
 
 void UDSSignalSubsystem::ClearObservedSignal(FName SignalId)
 {
-	if (ObservedSignalId == SignalId)
+	if (!SignalId.IsNone() && ObservedSignalId == SignalId)
 	{
 		ObservedSignalId = NAME_None;
 		ObservedClarity = 0.0f;
+	}
+}
+
+bool UDSSignalSubsystem::IsClosestOccupiedZone(const ADSSignalZone* Zone, const AActor* Pawn) const
+{
+	if (Zone == nullptr || Pawn == nullptr)
+	{
+		return false;
+	}
+
+	const float Mine = FVector::DistSquared(Zone->GetActorLocation(), Pawn->GetActorLocation());
+	int32 ZoneIndex = INDEX_NONE;
+	for (int32 Index = 0; Index < Zones.Num(); ++Index)
+	{
+		if (Zones[Index].Get() == Zone)
+		{
+			ZoneIndex = Index;
+			break;
+		}
+	}
+
+	for (int32 Index = 0; Index < Zones.Num(); ++Index)
+	{
+		const ADSSignalZone* Other = Zones[Index].Get();
+		if (Other == nullptr || Other == Zone || !Other->ContainsActor(Pawn))
+		{
+			continue;
+		}
+		const float Theirs = FVector::DistSquared(Other->GetActorLocation(), Pawn->GetActorLocation());
+		const bool bOtherWins = Index < ZoneIndex ? Theirs <= Mine : Theirs < Mine;
+		if (bOtherWins)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+void UDSSignalSubsystem::SilenceZones()
+{
+	for (ADSSignalZone* Zone : Zones)
+	{
+		if (Zone != nullptr)
+		{
+			Zone->Silence();
+		}
 	}
 }
 
@@ -178,6 +225,10 @@ void UDSSignalSubsystem::UnlockAllExceptLast()
 			continue;
 		}
 		const FName Id = Zone->GetSignalId();
+		if (Id.IsNone())
+		{
+			continue;
+		}
 		if (!LockedIds.Contains(Id))
 		{
 			LockedIds.Add(Id);

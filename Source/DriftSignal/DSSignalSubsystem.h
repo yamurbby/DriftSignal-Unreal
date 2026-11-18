@@ -35,6 +35,12 @@ public:
 	void SetObservedSignal(FName SignalId, float Clarity);
 	void ClearObservedSignal(FName SignalId);
 
+	/** True when no other occupied zone is nearer the pawn. Ties keep the earlier registration. */
+	bool IsClosestOccupiedZone(const ADSSignalZone* Zone, const AActor* Pawn) const;
+
+	/** Stops every zone's radio. Used when the title or pause menu is up and ticks may be frozen. */
+	void SilenceZones();
+
 	/** Zone the player is inside, or null. The HUD reads clarity and the required band from it. */
 	ADSSignalZone* GetObservedZone() const;
 

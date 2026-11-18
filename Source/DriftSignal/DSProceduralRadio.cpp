@@ -79,6 +79,12 @@ void UDSProceduralRadio::Update(float DeltaSeconds, float Clarity, float Volume)
 
 void UDSProceduralRadio::QueueFrame(float DeltaSeconds, float Clarity)
 {
+	// Game thread only. QueueAudio copies into a TQueue and ResetAudio sets a flag the audio thread consumes.
+	if (!bRunning || Wave == nullptr)
+	{
+		return;
+	}
+
 	const int32 QueuedBudget = SampleRateHz * 2 * MaxQueuedMilliseconds / 1000;
 	if (Wave->GetAvailableAudioByteCount() >= QueuedBudget)
 	{

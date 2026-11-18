@@ -84,6 +84,20 @@ void ADSGrayboxBuilder::BeginPlay()
 	SpawnSignals();
 }
 
+void ADSGrayboxBuilder::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	for (ADSSignalZone* Zone : SpawnedZones)
+	{
+		if (IsValid(Zone))
+		{
+			Zone->Destroy();
+		}
+	}
+	SpawnedZones.Reset();
+	bSignalsSpawned = false;
+	Super::EndPlay(EndPlayReason);
+}
+
 void ADSGrayboxBuilder::ApplyDefaultLayout()
 {
 	auto Box = [this](const TCHAR* Label, const FVector& Center, const FVector& Size, EDSGrayboxPart Part)
@@ -259,7 +273,8 @@ void ADSGrayboxBuilder::SpawnSignals()
 	bSignalsSpawned = true;
 	for (const FDSGrayboxSignal& Spot : Signals)
 	{
-		const FTransform Transform(FRotator::ZeroRotator, Spot.LocationMeters * DSGraybox::CentimetersPerMeter);
+		const FVector LocalCm = Spot.LocationMeters * DSGraybox::CentimetersPerMeter;
+		const FTransform Transform(GetActorRotation(), GetActorTransform().TransformPosition(LocalCm));
 		ADSSignalZone* Zone = World->SpawnActorDeferred<ADSSignalZone>(ADSSignalZone::StaticClass(), Transform, this);
 		if (Zone == nullptr)
 		{

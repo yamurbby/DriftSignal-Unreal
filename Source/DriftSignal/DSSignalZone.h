@@ -54,6 +54,11 @@ public:
 	/** Sets the lock flag, clarity, and beacon color. Does not write the save. */
 	void SetLockedState(bool bNowLocked);
 
+	/** Stops asset audio and the procedural radio. Safe to call while the game is paused. */
+	void Silence();
+
+	bool ContainsActor(const AActor* Actor) const;
+
 private:
 
 	UPROPERTY(VisibleAnywhere, Category="Signal")
@@ -88,6 +93,7 @@ private:
 	bool bWasSpinning = false;
 
 	ADSVehiclePawn* FindPlayerInside() const;
+	bool AllowsTransmission() const;
 	void UpdateProceduralRadio(float DeltaSeconds);
 	void RefreshBeacon();
 	void ApplyAudio();

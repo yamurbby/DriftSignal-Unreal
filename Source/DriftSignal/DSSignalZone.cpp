@@ -8,6 +8,7 @@
 #include "DSSignalSubsystem.h"
 #include "DSVehiclePawn.h"
 #include "DriftSignal.h"
+#include "DriftSignalPlayerController.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SphereComponent.h"
@@ -114,21 +115,51 @@ void ADSSignalZone::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
+bool ADSSignalZone::AllowsTransmission() const
+{
+	const UWorld* World = GetWorld();
+	if (World == nullptr || World->IsPaused())
+	{
+		return false;
+	}
+
+	const APlayerController* Controller = World->GetFirstPlayerController();
+	const ADriftSignalPlayerController* Menu = Cast<ADriftSignalPlayerController>(Controller);
+	return Menu == nullptr || Menu->GetMenuMode() == EDSMenuMode::Playing;
+}
+
 void ADSSignalZone::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	ADSVehiclePawn* Player = FindPlayerInside();
-	UDSSignalSubsystem* Signals = GetWorld()->GetSubsystem<UDSSignalSubsystem>();
-	if (SignalData == nullptr)
+	UWorld* World = GetWorld();
+	if (World == nullptr || Trigger == nullptr)
 	{
-		if (Radio != nullptr)
+		return;
+	}
+
+	UDSSignalSubsystem* Signals = World->GetSubsystem<UDSSignalSubsystem>();
+	if (!AllowsTransmission())
+	{
+		Silence();
+		if (Signals != nullptr)
 		{
-			Radio->Stop();
+			Signals->ClearObservedSignal(GetSignalId());
 		}
 		return;
 	}
 
+	if (SignalData == nullptr)
+	{
+		Silence();
+		if (Signals != nullptr)
+		{
+			Signals->ClearObservedSignal(GetSignalId());
+		}
+		return;
+	}
+
+	ADSVehiclePawn* Player = FindPlayerInside();
 	if (Player == nullptr)
 	{
 		bWasSpinning = false;
@@ -136,7 +167,7 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 		{
 			Signals->ClearObservedSignal(GetSignalId());
 		}
-		if (UsesAssetAudio())
+		if (UsesAssetAudio() && StaticAudio != nullptr && ClearAudio != nullptr)
 		{
 			if (StaticAudio->IsPlaying())
 			{
@@ -176,7 +207,14 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 
 	if (Signals != nullptr)
 	{
-		Signals->SetObservedSignal(GetSignalId(), Clarity);
+		if (Signals->IsClosestOccupiedZone(this, Player))
+		{
+			Signals->SetObservedSignal(GetSignalId(), Clarity);
+		}
+		else
+		{
+			Signals->ClearObservedSignal(GetSignalId());
+		}
 	}
 	if (UsesAssetAudio())
 	{
@@ -193,9 +231,45 @@ FName ADSSignalZone::GetSignalId() const
 
 ADSVehiclePawn* ADSSignalZone::FindPlayerInside() const
 {
+	if (Trigger == nullptr)
+	{
+		return nullptr;
+	}
+
 	TArray<AActor*> Overlapping;
 	Trigger->GetOverlappingActors(Overlapping, ADSVehiclePawn::StaticClass());
-	return Overlapping.Num() > 0 ? Cast<ADSVehiclePawn>(Overlapping[0]) : nullptr;
+	for (AActor* Actor : Overlapping)
+	{
+		if (ADSVehiclePawn* Vehicle = Cast<ADSVehiclePawn>(Actor))
+		{
+			if (IsValid(Vehicle))
+			{
+				return Vehicle;
+			}
+		}
+	}
+	return nullptr;
+}
+
+bool ADSSignalZone::ContainsActor(const AActor* Actor) const
+{
+	return Actor != nullptr && Trigger != nullptr && Trigger->IsOverlappingActor(Actor);
+}
+
+void ADSSignalZone::Silence()
+{
+	if (Radio != nullptr)
+	{
+		Radio->Stop();
+	}
+	if (StaticAudio != nullptr && StaticAudio->IsPlaying())
+	{
+		StaticAudio->Stop();
+	}
+	if (ClearAudio != nullptr && ClearAudio->IsPlaying())
+	{
+		ClearAudio->Stop();
+	}
 }
 
 void ADSSignalZone::RefreshBeacon()
@@ -267,6 +341,11 @@ void ADSSignalZone::UpdateProceduralRadio(float DeltaSeconds)
 
 void ADSSignalZone::ApplyAudio()
 {
+	if (StaticAudio == nullptr || ClearAudio == nullptr || SignalData == nullptr)
+	{
+		return;
+	}
+
 	if (bLocked)
 	{
 		if (StaticAudio->IsPlaying())
@@ -325,6 +404,10 @@ void ADSSignalZone::SetLockedState(bool bNowLocked)
 {
 	bLocked = bNowLocked;
 	Clarity = bNowLocked ? 1.0f : 0.0f;
+	if (!bNowLocked)
+	{
+		Silence();
+	}
 	RefreshBeacon();
 }
 
