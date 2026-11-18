@@ -7,9 +7,14 @@
 #include "DSSignalData.h"
 #include "DSSignalSubsystem.h"
 #include "DSVehiclePawn.h"
+#include "DriftSignal.h"
 #include "Components/AudioComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SphereComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 
@@ -29,6 +34,21 @@ ADSSignalZone::ADSSignalZone()
 	Trigger->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Overlap);
 	Trigger->SetGenerateOverlapEvents(true);
 
+	BeaconMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Beacon"));
+	BeaconMesh->SetupAttachment(Trigger);
+	BeaconMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	BeaconMesh->SetCastShadow(false);
+	BeaconMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 3000.0f));
+	BeaconMesh->SetRelativeScale3D(FVector(1.0f, 1.0f, 60.0f));
+
+	BeaconLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("BeaconLight"));
+	BeaconLight->SetupAttachment(Trigger);
+	BeaconLight->SetMobility(EComponentMobility::Movable);
+	BeaconLight->SetCastShadows(false);
+	BeaconLight->SetIntensity(12000.0f);
+	BeaconLight->SetAttenuationRadius(5000.0f);
+	BeaconLight->SetRelativeLocation(FVector(0.0f, 0.0f, 80.0f));
+
 	StaticAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("StaticAudio"));
 	StaticAudio->SetupAttachment(Trigger);
 	StaticAudio->bAutoActivate = false;
@@ -43,6 +63,12 @@ ADSSignalZone::ADSSignalZone()
 	RadioAudio->SetupAttachment(Trigger);
 	RadioAudio->bAutoActivate = false;
 	RadioAudio->bAllowSpatialization = false;
+}
+
+void ADSSignalZone::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	RefreshBeacon();
 }
 
 void ADSSignalZone::BeginPlay()
@@ -70,6 +96,8 @@ void ADSSignalZone::BeginPlay()
 			Clarity = 1.0f;
 		}
 	}
+
+	RefreshBeacon();
 }
 
 void ADSSignalZone::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -167,6 +195,42 @@ ADSVehiclePawn* ADSSignalZone::FindPlayerInside() const
 	TArray<AActor*> Overlapping;
 	Trigger->GetOverlappingActors(Overlapping, ADSVehiclePawn::StaticClass());
 	return Overlapping.Num() > 0 ? Cast<ADSVehiclePawn>(Overlapping[0]) : nullptr;
+}
+
+void ADSSignalZone::RefreshBeacon()
+{
+	if (BeaconMesh != nullptr && BeaconMesh->GetStaticMesh() == nullptr)
+	{
+		if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")))
+		{
+			BeaconMesh->SetStaticMesh(Cube);
+		}
+	}
+
+	if (BeaconMaterial == nullptr && BeaconMesh != nullptr)
+	{
+		if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial")))
+		{
+			BeaconMaterial = UMaterialInstanceDynamic::Create(Base, this);
+			BeaconMesh->SetMaterial(0, BeaconMaterial);
+		}
+		else
+		{
+			UE_LOG(LogDriftSignal, Warning, TEXT("Beacon could not load EmissiveMeshMaterial. The point light still changes color."));
+		}
+	}
+
+	const FLinearColor Color = bLocked
+		? FLinearColor(0.20f, 0.62f, 1.0f)
+		: FLinearColor(1.0f, 0.42f, 0.08f);
+	if (BeaconMaterial != nullptr)
+	{
+		BeaconMaterial->SetVectorParameterValue(TEXT("Color"), Color);
+	}
+	if (BeaconLight != nullptr)
+	{
+		BeaconLight->SetLightColor(Color);
+	}
 }
 
 bool ADSSignalZone::UsesAssetAudio() const
@@ -269,6 +333,7 @@ void ADSSignalZone::Lock()
 	{
 		Radio->BeginChirp();
 	}
+	RefreshBeacon();
 	OnSignalLocked.Broadcast(GetSignalId());
 	if (UDSSignalSubsystem* Signals = GetWorld()->GetSubsystem<UDSSignalSubsystem>())
 	{

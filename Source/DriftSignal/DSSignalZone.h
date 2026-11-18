@@ -7,6 +7,9 @@
 #include "DSSignalZone.generated.h"
 
 class USphereComponent;
+class UStaticMeshComponent;
+class UPointLightComponent;
+class UMaterialInstanceDynamic;
 class UAudioComponent;
 class UDSProceduralRadio;
 class UDSSignalData;
@@ -28,6 +31,7 @@ public:
 
 	ADSSignalZone();
 
+	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -53,6 +57,15 @@ private:
 	TObjectPtr<USphereComponent> Trigger;
 
 	UPROPERTY(VisibleAnywhere, Category="Signal")
+	TObjectPtr<UStaticMeshComponent> BeaconMesh;
+
+	UPROPERTY(VisibleAnywhere, Category="Signal")
+	TObjectPtr<UPointLightComponent> BeaconLight;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> BeaconMaterial;
+
+	UPROPERTY(VisibleAnywhere, Category="Signal")
 	TObjectPtr<UAudioComponent> StaticAudio;
 
 	UPROPERTY(VisibleAnywhere, Category="Signal")
@@ -73,6 +86,7 @@ private:
 
 	ADSVehiclePawn* FindPlayerInside() const;
 	void UpdateProceduralRadio(float DeltaSeconds);
+	void RefreshBeacon();
 	void ApplyAudio();
 	void DrawSignalDebug() const;
 	void Lock();

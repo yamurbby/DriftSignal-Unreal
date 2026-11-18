@@ -369,3 +369,11 @@ If `StaticSound` or `ClearSound` is set, `UsesAssetAudio` stays on the existing 
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 58.38 seconds, `[4/6] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched, so the tone was not heard.
 
+## 2026-11-18 — Signal beacons
+
+`EmissiveMeshMaterial` is an unlit engine material. `FColoredMaterialRenderProxy` in 5.8 tints `GEngine->EmissiveMeshMaterial` with `NAME_Color`, so the parameter name is `Color`. `UMaterialInstanceDynamic::SetVectorParameterValue` uses that name. The asset path is `/Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial`.
+
+The mesh is `/Engine/BasicShapes/Cube`, scaled `(1, 1, 60)` and lifted 30 m so the base sits on the zone. Collision is off and it does not cast a shadow. `UPointLightComponent` is movable, `SetCastShadows(false)`, intensity 12000, attenuation 50 m, sitting 80 cm above the zone. `RefreshBeacon` runs from `OnConstruction`, the end of `BeginPlay` (after a saved lock is restored), and `Lock`.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 48.34 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched, so the beam was not seen.
+

@@ -134,3 +134,9 @@
 
 - A zone with no `StaticSound` and no `ClearSound` plays `UDSProceduralRadio`: mono 22050 Hz, queued as 16-bit PCM through `USoundWaveProcedural::QueueAudio`. Clarity crossfades filtered noise into a 440–660 Hz tone. A lock plays a short rising chirp. Volume falls off with distance from the zone. Assigned sounds keep the old path.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 58.38 seconds, `[4/6] Link [x64] UnrealEditor-DriftSignal.dll`. Not heard in the editor.
+
+## 2026-11-18 — Signal beacons
+
+- Each `ADSSignalZone` gets a 1 x 1 x 60 m cube with no collision and one point light at the base. Unlocked is signal orange. Locked stays electric blue.
+- The cube uses a dynamic instance of `/Engine/EngineMaterials/EmissiveMeshMaterial` (unlit, parameter `Color`). The same color is sent to `SetLightColor`. The light does not cast shadows.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 48.34 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. Not seen in the editor.
