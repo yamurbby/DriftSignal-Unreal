@@ -92,6 +92,55 @@ def habit_line(label, rows):
     )
 
 
+def signal_lines(rows):
+    if not rows or "signal_id" not in rows[0]:
+        return ["signals: csv has no signal_id column"]
+
+    dts = []
+    for index, row in enumerate(rows):
+        if index + 1 < len(rows):
+            dts.append(max(0.0, number(rows[index + 1], "time") - number(row, "time")))
+        elif dts:
+            dts.append(dts[-1])
+        else:
+            dts.append(0.0)
+
+    order = []
+    stats = {}
+    for index, row in enumerate(rows):
+        signal_id = (row.get("signal_id") or "").strip()
+        if signal_id in ("", "None"):
+            continue
+        if signal_id not in stats:
+            order.append(signal_id)
+            stats[signal_id] = {"inside": 0.0, "drifting": 0.0, "max_clarity": 0.0, "bands": {}}
+        item = stats[signal_id]
+        dt = dts[index]
+        item["inside"] += dt
+        item["max_clarity"] = max(item["max_clarity"], number(row, "clarity"))
+        if row.get("state") == "DRIFT":
+            item["drifting"] += dt
+            band = row.get("band") or "None"
+            item["bands"][band] = item["bands"].get(band, 0.0) + dt
+
+    if not order:
+        return ["signals: no signal_id samples"]
+
+    lines = ["signals:"]
+    for signal_id in order:
+        item = stats[signal_id]
+        band_bits = []
+        for band, seconds in item["bands"].items():
+            share = 100.0 * seconds / item["drifting"] if item["drifting"] > 0.0 else 0.0
+            band_bits.append("%s %.0f%%" % (band, share))
+        band_text = ", ".join(band_bits) if band_bits else "no drift inside"
+        lines.append(
+            "  %s  inside %.1fs  drifting %.1fs  max clarity %.0f%%  drift bands %s"
+            % (signal_id, item["inside"], item["drifting"], item["max_clarity"] * 100.0, band_text)
+        )
+    return lines
+
+
 def analyze(path):
     rows = load_rows(path)
     lines = ["file: %s" % path.name, "rows: %d" % len(rows)]
@@ -141,16 +190,39 @@ def analyze(path):
     lines.append(habit_line("drift rows", drift_rows))
     lines.append(habit_line("session rows", rows))
     lines.append("|slip| samples below %.0f km/h are ignored" % LOW_SPEED_KMH)
+    lines.extend(signal_lines(rows))
     return "\n".join(lines)
 
 
+def newest_csv():
+    found = []
+    roots = [Path.cwd(), Path(__file__).resolve().parents[1]]
+    for root in roots:
+        folder = root / "Saved" / "Telemetry"
+        if folder.is_dir():
+            found.extend(folder.glob("drift_*.csv"))
+    if not found:
+        return None
+    return max(found, key=lambda path: path.stat().st_mtime)
+
+
 def main(argv):
-    if len(argv) < 2:
-        print("usage: analyze_telemetry.py <csv> [<csv> ...]", file=sys.stderr)
+    args = list(argv[1:])
+    paths = []
+    if "--latest" in args:
+        args.remove("--latest")
+        latest = newest_csv()
+        if latest is None:
+            print("no drift_*.csv under Saved/Telemetry", file=sys.stderr)
+            return 1
+        paths.append(latest)
+    paths.extend(Path(arg) for arg in args)
+    if not paths:
+        print("usage: analyze_telemetry.py --latest [<csv> ...]", file=sys.stderr)
+        print("       analyze_telemetry.py <csv> [<csv> ...]", file=sys.stderr)
         return 1
     exit_code = 0
-    for arg in argv[1:]:
-        path = Path(arg)
+    for path in paths:
         if not path.is_file():
             print("missing file: %s" % path, file=sys.stderr)
             exit_code = 1

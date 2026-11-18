@@ -186,3 +186,9 @@
 - Each zone draws an orange ground ring and a dimmer half-radius ring. Both turn blue when the signal locks. The beacon stands on the east rim. Default radii are 1.5 times the old ones, and a saved builder that still has 40 / 35 / 30 / 25 m grows at play. First Contact moves to 8 m east of the spawn ring when it is still at the origin.
 - The template gear/speed widget is not added while `ds.HUD` is on. `package_win64.bat` cooks `Content/DriftSignal/Graybox` or `Content/DriftSignal/Maps/Graybox`, whichever file exists. The graybox root and its meshes are static before they attach.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 73.67 seconds, `[5/7] Link [x64] UnrealEditor-DriftSignal.dll`. Not played. The package script was not run.
+
+## 2026-11-18 — Session summary
+
+- When a telemetry CSV closes, the same timestamp is written to `Saved/Telemetry/summary_<timestamp>.txt` and to `LogDriftSignal`. It records session length, drift counts, median and max duration, time in each band, and one block per signal.
+- `Tools/analyze_telemetry.py --latest` reads the newest `drift_*.csv` and prints per-signal time, drift time, max clarity, and drift-band mix from `signal_id` and `clarity`.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 44.61 seconds, `[4/5] Link [x64] UnrealEditor-DriftSignal.dll`. The summary was not generated in a play session.

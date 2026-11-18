@@ -79,9 +79,27 @@ private:
 	void OpenTelemetry();
 	void CloseTelemetry();
 	void WriteTelemetryLine(const FString& Line);
+	void NoteSignalTime(float DeltaTime);
+	void WriteSessionSummary(const FString& CsvPath);
 	const TCHAR* StateLabel() const;
 	const TCHAR* BandLabel(const UDSVehicleTuning* Tuning) const;
 	float LongestDriftSeconds() const;
+
+	struct FDSSignalVisit
+	{
+		FName Id;
+		FString Name;
+		FString RequiredBand;
+		float InsideSeconds = 0.0f;
+		float DriftingSeconds = 0.0f;
+		float WrongBandSeconds = 0.0f;
+		float MaxClarity = 0.0f;
+		bool bLocked = false;
+		bool bSeenUnlocked = false;
+		float LockSessionTime = -1.0f;
+	};
+
+	FDSSignalVisit& FindSignalVisit(FName Id);
 
 	float SessionTime = 0.0f;
 	float TelemetryAccumulator = 0.0f;
@@ -96,4 +114,8 @@ private:
 	bool bWasDrifting = false;
 	bool bDriftOpen = false;
 	FArchive* TelemetryWriter = nullptr;
+	FString TelemetryCsvPath;
+	TArray<float> CompletedDriftDurations;
+	float DriftBandSeconds[4] = {};
+	TArray<FDSSignalVisit> SignalVisits;
 };

@@ -465,3 +465,11 @@ The attach warning was a static instanced mesh attached to a movable root, then 
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 73.67 seconds, `[5/7] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched.
 
+## 2026-11-18 — Session summary
+
+`UDSDriftComponent::CloseTelemetry` writes `summary_<timestamp>.txt` beside the CSV it just closed, then prints the same lines with `UE_LOG(LogDriftSignal)`. Drift counts and durations come from the existing session counters. Band time and per-signal time are accumulated each tick and do not change drift detection. A lock that was already true on the first look is "already saved". A lock that flips during the session stores `SessionTime`. Wrong-band share is drifting-inside time whose band is not the signal's required band, divided by drifting-inside time.
+
+`analyze_telemetry.py --latest` picks the newest `drift_*.csv` under `Saved/Telemetry` from the working directory or the repo root. Per signal it sums sample gaps for that `signal_id`, the subset whose state is DRIFT, the max `clarity`, and the drift-band mix. The CSV has no required-band column, so the script does not invent a wrong-band percentage.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 44.61 seconds, `[4/5] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched, so no summary file was written from a session. `python -m py_compile Tools/analyze_telemetry.py` succeeded.
+

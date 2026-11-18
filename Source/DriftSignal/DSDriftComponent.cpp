@@ -2,7 +2,9 @@
 
 #include "DSDriftComponent.h"
 #include "DSDriftAssistComponent.h"
+#include "DSSignalData.h"
 #include "DSSignalSubsystem.h"
+#include "DSSignalZone.h"
 #include "DSVehiclePawn.h"
 #include "DSVehicleTuning.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
@@ -12,6 +14,7 @@
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/DateTime.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/Archive.h"
 
@@ -84,6 +87,7 @@ void UDSDriftComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	{
 		ClearState();
 		NoteSessionState();
+		NoteSignalTime(DeltaTime);
 		DrawDebug();
 		DrawSessionSummary();
 		UpdateTelemetry(DeltaTime);
@@ -172,6 +176,7 @@ void UDSDriftComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 
 	DrawDebug();
 	NoteSessionState();
+	NoteSignalTime(DeltaTime);
 	DrawSessionSummary();
 	UpdateTelemetry(DeltaTime);
 }
@@ -305,6 +310,7 @@ void UDSDriftComponent::NoteSessionState()
 		LongestCompletedDrift = FMath::Max(LongestCompletedDrift, Duration);
 		DriftMaxAbsSlipDegrees = FMath::Max(DriftMaxAbsSlipDegrees, FMath::Abs(SlipAngleDegrees));
 		bDriftOpen = false;
+		CompletedDriftDurations.Add(Duration);
 		const TCHAR* EndState = bIsSpinning ? TEXT("SPIN") : TEXT("grip");
 		if (bIsSpinning)
 		{
@@ -455,10 +461,12 @@ void UDSDriftComponent::OpenTelemetry()
 
 	const FString Stamp = FDateTime::Now().ToString(TEXT("%Y%m%d_%H%M%S"));
 	const FString Path = Directory / FString::Printf(TEXT("drift_%s.csv"), *Stamp);
+	TelemetryCsvPath = Path;
 	TelemetryWriter = IFileManager::Get().CreateFileWriter(*Path);
 	TelemetryAccumulator = 0.0f;
 	if (!TelemetryWriter)
 	{
+		TelemetryCsvPath.Empty();
 		UE_LOG(LogDriftSignal, Warning, TEXT("Could not open drift telemetry file %s"), *Path);
 		return;
 	}
@@ -477,6 +485,171 @@ void UDSDriftComponent::CloseTelemetry()
 	TelemetryWriter->Flush();
 	delete TelemetryWriter;
 	TelemetryWriter = nullptr;
+
+	if (!TelemetryCsvPath.IsEmpty())
+	{
+		const FString CsvPath = TelemetryCsvPath;
+		TelemetryCsvPath.Empty();
+		WriteSessionSummary(CsvPath);
+	}
+}
+
+UDSDriftComponent::FDSSignalVisit& UDSDriftComponent::FindSignalVisit(FName Id)
+{
+	for (FDSSignalVisit& Visit : SignalVisits)
+	{
+		if (Visit.Id == Id)
+		{
+			return Visit;
+		}
+	}
+
+	FDSSignalVisit& Added = SignalVisits.AddDefaulted_GetRef();
+	Added.Id = Id;
+	Added.Name = Id.ToString();
+	Added.RequiredBand = TEXT("None");
+	return Added;
+}
+
+void UDSDriftComponent::NoteSignalTime(float DeltaTime)
+{
+	if (DeltaTime <= 0.0f)
+	{
+		return;
+	}
+
+	if (bIsDrifting)
+	{
+		const int32 BandIndex = FMath::Clamp(static_cast<int32>(CurrentBand), 0, 3);
+		DriftBandSeconds[BandIndex] += DeltaTime;
+	}
+
+	UDSSignalSubsystem* Signals = GetWorld() != nullptr ? GetWorld()->GetSubsystem<UDSSignalSubsystem>() : nullptr;
+	if (Signals == nullptr)
+	{
+		return;
+	}
+
+	for (int32 Index = 0; Index < Signals->GetRegisteredZoneCount(); ++Index)
+	{
+		const ADSSignalZone* Zone = Signals->GetRegisteredZone(Index);
+		if (Zone == nullptr || Zone->GetSignalId().IsNone())
+		{
+			continue;
+		}
+
+		FDSSignalVisit& Visit = FindSignalVisit(Zone->GetSignalId());
+		if (Zone->SignalData != nullptr)
+		{
+			const FString Display = Zone->SignalData->DisplayName.ToString();
+			Visit.Name = Display.IsEmpty() ? Zone->GetSignalId().ToString() : Display;
+			Visit.RequiredBand = DSDrift::BandName(Zone->SignalData->RequiredBand);
+		}
+
+		if (Zone->IsLocked())
+		{
+			if (!Visit.bLocked)
+			{
+				Visit.bLocked = true;
+				Visit.LockSessionTime = Visit.bSeenUnlocked ? SessionTime : -1.0f;
+			}
+		}
+		else
+		{
+			Visit.bSeenUnlocked = true;
+		}
+	}
+
+	const ADSSignalZone* Observed = Signals->GetObservedZone();
+	if (Observed == nullptr || Observed->GetSignalId().IsNone())
+	{
+		return;
+	}
+
+	FDSSignalVisit& Visit = FindSignalVisit(Observed->GetSignalId());
+	Visit.InsideSeconds += DeltaTime;
+	Visit.MaxClarity = FMath::Max(Visit.MaxClarity, Observed->GetClarity());
+	if (bIsDrifting)
+	{
+		Visit.DriftingSeconds += DeltaTime;
+		const EDSDriftBand Required = Observed->SignalData != nullptr ? Observed->SignalData->RequiredBand : EDSDriftBand::None;
+		if (CurrentBand != Required)
+		{
+			Visit.WrongBandSeconds += DeltaTime;
+		}
+	}
+}
+
+void UDSDriftComponent::WriteSessionSummary(const FString& CsvPath)
+{
+	TArray<float> Durations = CompletedDriftDurations;
+	if (bDriftOpen)
+	{
+		Durations.Add(FMath::Max(0.0f, SessionTime - DriftStartTime));
+	}
+	Durations.Sort();
+	float Median = 0.0f;
+	if (Durations.Num() > 0)
+	{
+		const int32 Mid = Durations.Num() / 2;
+		Median = (Durations.Num() % 2) == 1 ? Durations[Mid] : 0.5f * (Durations[Mid - 1] + Durations[Mid]);
+	}
+
+	TArray<FString> Lines;
+	Lines.Add(TEXT("DRIFT//SIGNAL session"));
+	Lines.Add(FString::Printf(TEXT("length %.1fs"), SessionTime));
+	Lines.Add(FString::Printf(TEXT("drifts %d  clean %d  spins %d"), DriftsStarted, DriftsEndedClean, Spins));
+	Lines.Add(FString::Printf(TEXT("drift duration  median %.2fs  max %.2fs"), Median, LongestDriftSeconds()));
+	Lines.Add(FString::Printf(
+		TEXT("drifting  SHALLOW %.1fs  MID %.1fs  DEEP %.1fs  other %.1fs"),
+		DriftBandSeconds[static_cast<int32>(EDSDriftBand::Shallow)],
+		DriftBandSeconds[static_cast<int32>(EDSDriftBand::Mid)],
+		DriftBandSeconds[static_cast<int32>(EDSDriftBand::Deep)],
+		DriftBandSeconds[static_cast<int32>(EDSDriftBand::None)]));
+
+	if (SignalVisits.Num() == 0)
+	{
+		Lines.Add(TEXT("signals  none registered"));
+	}
+	for (const FDSSignalVisit& Visit : SignalVisits)
+	{
+		const float WrongShare = Visit.DriftingSeconds > 0.0f ? Visit.WrongBandSeconds / Visit.DriftingSeconds : 0.0f;
+		FString LockText = TEXT("locked no");
+		if (Visit.bLocked && Visit.LockSessionTime < 0.0f)
+		{
+			LockText = TEXT("locked yes (already saved)");
+		}
+		else if (Visit.bLocked)
+		{
+			LockText = FString::Printf(TEXT("locked yes at %.1fs"), Visit.LockSessionTime);
+		}
+		Lines.Add(FString::Printf(TEXT("%s  need %s"), *Visit.Name, *Visit.RequiredBand));
+		Lines.Add(FString::Printf(
+			TEXT("  inside %.1fs  drifting %.1fs  max clarity %.0f%%  %s  wrong-band %.0f%%"),
+			Visit.InsideSeconds,
+			Visit.DriftingSeconds,
+			Visit.MaxClarity * 100.0f,
+			*LockText,
+			WrongShare * 100.0f));
+	}
+
+	const FString SummaryPath = FPaths::GetPath(CsvPath) / (FPaths::GetBaseFilename(CsvPath).Replace(TEXT("drift_"), TEXT("summary_")) + TEXT(".txt"));
+	FString Block;
+	for (const FString& Line : Lines)
+	{
+		Block += Line;
+		Block += TEXT("\n");
+	}
+	if (!FFileHelper::SaveStringToFile(Block, *SummaryPath, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("Could not write session summary %s"), *SummaryPath);
+	}
+
+	UE_LOG(LogDriftSignal, Log, TEXT("Session summary: %s"), *SummaryPath);
+	for (const FString& Line : Lines)
+	{
+		UE_LOG(LogDriftSignal, Log, TEXT("%s"), *Line);
+	}
 }
 
 void UDSDriftComponent::WriteTelemetryLine(const FString& Line)
