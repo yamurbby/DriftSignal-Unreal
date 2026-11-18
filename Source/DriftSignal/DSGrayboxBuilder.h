@@ -146,6 +146,10 @@ struct FDSGrayboxSignal
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Signal")
 	bool bIsLastTransmission = false;
+
+	/** Shown on the ending screen. Only the last transmission uses it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Signal", meta=(MultiLine=true))
+	FText TransmissionText;
 };
 
 /**

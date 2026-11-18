@@ -9,7 +9,9 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "InputCoreTypes.h"
 
 static TAutoConsoleVariable<int32> CVarDSHUD(
 	TEXT("ds.HUD"),
@@ -68,7 +70,7 @@ void ADSHUD::DrawHUD()
 	const EDSDriftBand CurrentBand = Drift != nullptr ? Drift->CurrentBand : EDSDriftBand::None;
 
 	UWorld* World = GetWorld();
-	const UDSSignalSubsystem* Signals = World != nullptr ? World->GetSubsystem<UDSSignalSubsystem>() : nullptr;
+	UDSSignalSubsystem* Signals = World != nullptr ? World->GetSubsystem<UDSSignalSubsystem>() : nullptr;
 	const ADSSignalZone* Zone = Signals != nullptr ? Signals->GetObservedZone() : nullptr;
 	const UDSSignalData* SignalData = Zone != nullptr ? Zone->SignalData.Get() : nullptr;
 	const float Clarity = Zone != nullptr ? Zone->GetClarity() : 0.0f;
@@ -184,5 +186,127 @@ void ADSHUD::DrawHUD()
 		float TextH = 0.0f;
 		GetTextSize(LockedText, TextW, TextH, Font, 1.4f);
 		DrawText(LockedText, DSHUDColors::Orange, (Canvas->SizeX - TextW) * 0.5f, PanelY - TextH - 12.0f, Font, 1.4f, false);
+	}
+
+	DrawFrequencyCount(Font, Signals);
+	DrawSignalTooWeak(Font, Zone, Signals);
+	DrawLastTransmission(Font, Signals, Now);
+}
+
+void ADSHUD::DrawFrequencyCount(UFont* Font, const UDSSignalSubsystem* Signals)
+{
+	if (Signals == nullptr || Font == nullptr)
+	{
+		return;
+	}
+
+	const FString Line = FString::Printf(TEXT("FREQUENCIES %d/%d"), Signals->GetLockedCount(), Signals->GetSignalCount());
+	float TextW = 0.0f;
+	float TextH = 0.0f;
+	GetTextSize(Line, TextW, TextH, Font, 1.15f);
+	DrawText(Line, DSHUDColors::Orange, Canvas->SizeX - TextW - 28.0f, 24.0f, Font, 1.15f, false);
+}
+
+void ADSHUD::DrawSignalTooWeak(UFont* Font, const ADSSignalZone* Zone, const UDSSignalSubsystem* Signals)
+{
+	if (Font == nullptr || Zone == nullptr || Signals == nullptr || Zone->SignalData == nullptr)
+	{
+		return;
+	}
+	if (!Zone->SignalData->bIsLastTransmission || Zone->IsLocked() || Signals->CanLockZone(Zone))
+	{
+		return;
+	}
+
+	const FVector Screen = Project(Zone->GetActorLocation() + FVector(0.0f, 0.0f, 400.0f), false);
+	if (Screen.Z <= 0.0f)
+	{
+		return;
+	}
+
+	const FString Line = TEXT("SIGNAL TOO WEAK");
+	float TextW = 0.0f;
+	float TextH = 0.0f;
+	GetTextSize(Line, TextW, TextH, Font, 1.2f);
+	DrawText(Line, DSHUDColors::Orange, Screen.X - TextW * 0.5f, Screen.Y - TextH - 8.0f, Font, 1.2f, false);
+}
+
+void ADSHUD::DrawLastTransmission(UFont* Font, UDSSignalSubsystem* Signals, float Now)
+{
+	if (Font == nullptr || Signals == nullptr || bEndingDismissed || !Signals->IsEndingReady())
+	{
+		return;
+	}
+
+	if (EndingShownAt < 0.0f)
+	{
+		EndingShownAt = Now;
+	}
+
+	const float Elapsed = FMath::Max(0.0f, Now - EndingShownAt);
+	const float Fade = FMath::Clamp(Elapsed / 2.0f, 0.0f, 1.0f);
+	DrawRect(FLinearColor(0.0f, 0.0f, 0.0f, 0.92f * Fade), 0.0f, 0.0f, Canvas->SizeX, Canvas->SizeY);
+
+	const FString Full = Signals->GetEndingText().ToString();
+	const int32 Revealed = FMath::Clamp(FMath::FloorToInt(Elapsed * 25.0f), 0, Full.Len());
+
+	TArray<FString> Lines;
+	FString Line;
+	for (int32 Index = 0; Index < Full.Len(); ++Index)
+	{
+		const TCHAR Char = Full[Index];
+		if (Char == '\n' || (Line.Len() >= 46 && Char == ' '))
+		{
+			Lines.Add(Line);
+			Line.Reset();
+			continue;
+		}
+		Line.AppendChar(Char);
+	}
+	Lines.Add(Line);
+
+	const float LineH = 28.0f;
+	float BlockH = Lines.Num() * LineH;
+	const bool bDone = Fade >= 1.0f && Revealed >= Full.Len();
+	if (bDone)
+	{
+		BlockH += LineH * 2.0f;
+	}
+	float CursorY = (Canvas->SizeY - BlockH) * 0.5f;
+	int32 Used = 0;
+	for (const FString& Wrapped : Lines)
+	{
+		if (Used >= Revealed)
+		{
+			break;
+		}
+		const int32 Take = FMath::Min(Wrapped.Len(), Revealed - Used);
+		const FString Shown = Wrapped.Left(Take);
+		float TextW = 0.0f;
+		float TextH = 0.0f;
+		GetTextSize(Shown, TextW, TextH, Font, 1.35f);
+		DrawText(Shown, DSHUDColors::Text, (Canvas->SizeX - TextW) * 0.5f, CursorY, Font, 1.35f, false);
+		Used += Wrapped.Len();
+		CursorY += LineH;
+	}
+
+	if (!bDone)
+	{
+		return;
+	}
+
+	const FString Prompt = TEXT("Press Enter to continue");
+	float PromptW = 0.0f;
+	float PromptH = 0.0f;
+	GetTextSize(Prompt, PromptW, PromptH, Font, 1.0f);
+	DrawText(Prompt, DSHUDColors::Blue, (Canvas->SizeX - PromptW) * 0.5f, CursorY + 12.0f, Font, 1.0f, false);
+
+	if (APlayerController* Controller = GetOwningPlayerController())
+	{
+		if (Controller->WasInputKeyJustPressed(EKeys::Enter))
+		{
+			bEndingDismissed = true;
+			Signals->DismissEnding();
+		}
 	}
 }

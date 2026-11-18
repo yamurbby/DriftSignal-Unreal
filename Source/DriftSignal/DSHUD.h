@@ -23,6 +23,12 @@ private:
 
 	float LockMessageEndsAt = -1.0f;
 	float DriftFlashEndsAt = -1.0f;
+	float EndingShownAt = -1.0f;
 	bool bSawLocked = false;
 	bool bSawDrifting = false;
+	bool bEndingDismissed = false;
+
+	void DrawFrequencyCount(UFont* Font, const class UDSSignalSubsystem* Signals);
+	void DrawSignalTooWeak(UFont* Font, const class ADSSignalZone* Zone, const class UDSSignalSubsystem* Signals);
+	void DrawLastTransmission(UFont* Font, class UDSSignalSubsystem* Signals, float Now);
 };

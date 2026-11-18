@@ -65,7 +65,9 @@ Signals (spawned at play, labels visible on the builder):
 | Switchback | Hairpin 2 (-40, 100, 12) | DEEP | 30 m | no |
 | LAST TRANSMISSION | Summit (-260, 180, 31) | MID | 25 m | yes |
 
-Lock time on each default is 2 seconds. Sounds are empty; the zone does not call `Play` without a sound.
+Lock time on each default is 2 seconds. Sounds are empty, so each zone plays the procedural radio. A 60 m orange beam and a point light stand on every spot. The light and the beam turn blue when that signal locks and stay blue.
+
+LAST TRANSMISSION cannot lock until the other four are locked. Near it, the HUD says `SIGNAL TOO WEAK` until then. The top-right counter reads `FREQUENCIES n/5`.
 
 ## Editor steps
 
@@ -88,7 +90,7 @@ Select the graybox actor. Everything you should edit is on it. Changing a value 
 - **Boxes** — ground, water, parking slab, curbs, warehouses, pier barrier, summit, start marker. `Center Meters` is the middle of the cube. `Size Meters` is the full size, not the half-extent. `Part` picks the color and, for Water, turns collision off.
 - **Roads** — each entry is a straight segment, including the hill slopes. `Start Meters` and `End Meters` are points on the driving surface. Z is the surface, not the cube center. `Width Meters` is the drivable width. `Guard Rails` adds the 0.8 m rails on both edges. A corner is two segments that meet. It is not a curved mesh.
 - **Yards** — container recipes. One entry fills rows inside `Size Meters` around `Origin Meters`. `Alley Meters` is the gap between rows. `Gap Along Row Meters` is the gap along a row. `Min Stack` and `Max Stack` are how many boxes sit on one spot. Do not add a box per container.
-- **Signals** — name, location, radius in meters, required band, lock seconds, last transmission. The floating label updates immediately. The `ADSSignalZone` is spawned when you press Play, from a transient data object, so it is not an asset in the Content Browser.
+- **Signals** — name, location, radius in meters, required band, lock seconds, last transmission, and **Transmission Text**. The floating label updates immediately. The zone is spawned when you press Play, so the text is copied then. Edit Transmission Text on the LAST TRANSMISSION row. It is a multi-line field. The default is `LAST TRANSMISSION — message goes here`. When that signal locks, the HUD fades to near-black and types the text. Enter closes it after the line is finished. The other four rows can leave Transmission Text empty.
 - **Look** — the nine colors. They tint `/Engine/BasicShapes/BasicShapeMaterial` through its `BaseColor` parameter.
 
 Ground stays 700 x 500 unless you change that box. The water strip is the box labeled Water, centered at y = -230. Move that center, or its Y size, to shift the shore.

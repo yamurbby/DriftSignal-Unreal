@@ -152,7 +152,8 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 	}
 
 	const UDSDriftComponent* Drift = Player->Drift.Get();
-	if (!bLocked && Drift != nullptr)
+	const bool bLastBlocked = SignalData->bIsLastTransmission && (Signals == nullptr || !Signals->CanLockZone(this));
+	if (!bLocked && Drift != nullptr && !bLastBlocked)
 	{
 		FDSClarityInput Input;
 		Input.DeltaTime = DeltaSeconds;

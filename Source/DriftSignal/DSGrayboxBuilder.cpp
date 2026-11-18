@@ -160,7 +160,7 @@ void ADSGrayboxBuilder::ApplyDefaultLayout()
 	Yard.BottomZMeters = 0.0f;
 	Yards.Add(Yard);
 
-	auto Signal = [this](const TCHAR* Name, const FVector& Location, float RadiusMeters, EDSDriftBand Band, bool bLast)
+	auto Signal = [this](const TCHAR* Name, const FVector& Location, float RadiusMeters, EDSDriftBand Band, bool bLast, const TCHAR* Transmission)
 	{
 		FDSGrayboxSignal Spot;
 		Spot.Name = Name;
@@ -169,14 +169,15 @@ void ADSGrayboxBuilder::ApplyDefaultLayout()
 		Spot.RequiredBand = Band;
 		Spot.LockSeconds = 2.0f;
 		Spot.bIsLastTransmission = bLast;
+		Spot.TransmissionText = FText::FromString(Transmission);
 		Signals.Add(Spot);
 	};
 
-	Signal(TEXT("First Contact"), FVector(0.0f, 0.0f, 1.0f), 40.0f, EDSDriftBand::Deep, false);
-	Signal(TEXT("Harbor Static"), FVector(140.0f, -20.0f, 1.0f), 35.0f, EDSDriftBand::Mid, false);
-	Signal(TEXT("Concrete Echo"), FVector(90.0f, -100.0f, 1.0f), 30.0f, EDSDriftBand::Shallow, false);
-	Signal(TEXT("Switchback"), FVector(-40.0f, 100.0f, 12.0f), 30.0f, EDSDriftBand::Deep, false);
-	Signal(TEXT("LAST TRANSMISSION"), FVector(-260.0f, 180.0f, 31.0f), 25.0f, EDSDriftBand::Mid, true);
+	Signal(TEXT("First Contact"), FVector(0.0f, 0.0f, 1.0f), 40.0f, EDSDriftBand::Deep, false, TEXT(""));
+	Signal(TEXT("Harbor Static"), FVector(140.0f, -20.0f, 1.0f), 35.0f, EDSDriftBand::Mid, false, TEXT(""));
+	Signal(TEXT("Concrete Echo"), FVector(90.0f, -100.0f, 1.0f), 30.0f, EDSDriftBand::Shallow, false, TEXT(""));
+	Signal(TEXT("Switchback"), FVector(-40.0f, 100.0f, 12.0f), 30.0f, EDSDriftBand::Deep, false, TEXT(""));
+	Signal(TEXT("LAST TRANSMISSION"), FVector(-260.0f, 180.0f, 31.0f), 25.0f, EDSDriftBand::Mid, true, TEXT("LAST TRANSMISSION — message goes here"));
 }
 
 void ADSGrayboxBuilder::RebuildGeometry()
@@ -272,6 +273,7 @@ void ADSGrayboxBuilder::SpawnSignals()
 		Data->RequiredBand = Spot.RequiredBand;
 		Data->LockSeconds = Spot.LockSeconds;
 		Data->bIsLastTransmission = Spot.bIsLastTransmission;
+		Data->TransmissionText = Spot.TransmissionText;
 		Zone->SignalData = Data;
 		Zone->Radius = Spot.RadiusMeters * DSGraybox::CentimetersPerMeter;
 		Zone->FinishSpawning(Transform);

@@ -41,6 +41,17 @@ public:
 	FName GetObservedSignalId() const { return ObservedSignalId; }
 	float GetObservedClarity() const { return ObservedClarity; }
 
+	/** Registered zones in this level, and how many of those are locked. */
+	int32 GetSignalCount() const;
+	int32 GetLockedCount() const;
+
+	/** A last transmission stays locked out until every other registered signal is locked. */
+	bool CanLockZone(const ADSSignalZone* Zone) const;
+
+	bool IsEndingReady() const { return bEndingReady && !bEndingDismissed; }
+	FText GetEndingText() const { return EndingText; }
+	void DismissEnding() { bEndingDismissed = true; }
+
 	UPROPERTY(BlueprintAssignable, Category="Signal")
 	FDSAnySignalLockedSignature OnAnySignalLocked;
 
@@ -61,4 +72,7 @@ private:
 
 	FName ObservedSignalId = NAME_None;
 	float ObservedClarity = 0.0f;
+	bool bEndingReady = false;
+	bool bEndingDismissed = false;
+	FText EndingText;
 };

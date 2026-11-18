@@ -41,8 +41,71 @@ void UDSSignalSubsystem::NotifyLocked(FName SignalId)
 
 	LockedIds.Add(SignalId);
 	SaveLockedIds();
+	for (const ADSSignalZone* Zone : Zones)
+	{
+		if (Zone == nullptr || Zone->GetSignalId() != SignalId || Zone->SignalData == nullptr)
+		{
+			continue;
+		}
+		if (Zone->SignalData->bIsLastTransmission)
+		{
+			bEndingReady = true;
+			EndingText = Zone->SignalData->TransmissionText;
+			if (EndingText.IsEmpty())
+			{
+				EndingText = FText::FromString(TEXT("LAST TRANSMISSION — message goes here"));
+			}
+		}
+	}
 	OnAnySignalLocked.Broadcast(SignalId);
 	BroadcastIfAllLocked();
+}
+
+int32 UDSSignalSubsystem::GetSignalCount() const
+{
+	int32 Count = 0;
+	for (const ADSSignalZone* Zone : Zones)
+	{
+		if (Zone != nullptr && !Zone->GetSignalId().IsNone())
+		{
+			++Count;
+		}
+	}
+	return Count;
+}
+
+int32 UDSSignalSubsystem::GetLockedCount() const
+{
+	int32 Count = 0;
+	for (const ADSSignalZone* Zone : Zones)
+	{
+		if (Zone != nullptr && IsLocked(Zone->GetSignalId()))
+		{
+			++Count;
+		}
+	}
+	return Count;
+}
+
+bool UDSSignalSubsystem::CanLockZone(const ADSSignalZone* Zone) const
+{
+	if (Zone == nullptr || Zone->SignalData == nullptr || !Zone->SignalData->bIsLastTransmission)
+	{
+		return true;
+	}
+
+	for (const ADSSignalZone* Other : Zones)
+	{
+		if (Other == nullptr || Other == Zone || Other->GetSignalId().IsNone())
+		{
+			continue;
+		}
+		if (!IsLocked(Other->GetSignalId()))
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 bool UDSSignalSubsystem::IsLocked(FName SignalId) const

@@ -377,3 +377,15 @@ The mesh is `/Engine/BasicShapes/Cube`, scaled `(1, 1, 60)` and lifted 30 m so t
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 48.34 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched, so the beam was not seen.
 
+## 2026-11-18 — Frequencies and the last transmission
+
+`UDSSignalSubsystem::GetLockedCount` and `GetSignalCount` count registered zones. The HUD formats that as `FREQUENCIES %d/%d` at the top right. On the graybox that denominator is 5.
+
+`CanLockZone` returns false for `bIsLastTransmission` while any other registered zone is unlocked. The zone then skips the clarity step. `AHUD::Project` places `SIGNAL TOO WEAK` above that beacon when it is in front of the camera.
+
+`NotifyLocked` stores `TransmissionText` when the locked zone is the last transmission. Empty text falls back to `LAST TRANSMISSION — message goes here`. The HUD fades a full-screen rect to alpha 0.92 over 2 seconds and reveals characters at 25 per second, wrapped near 46 columns. `APlayerController::WasInputKeyJustPressed(EKeys::Enter)` dismisses it only after the fade and the text are done. A lock loaded from the save slot does not start this, because `bEndingReady` is set only in `NotifyLocked`.
+
+`FDSGrayboxSignal::TransmissionText` is copied onto the transient `UDSSignalData` at spawn. `Documentation/M3_GRAYBOX.md` says to edit that field on the LAST TRANSMISSION row.
+
+The first link of this step failed (`DSHUD.cpp` `error C2662`, `DrawText` cannot be called from a const method). The retry after dropping `const` succeeded: `Result: Succeeded`, 15.71 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched, so the fade and the counter were not seen.
+

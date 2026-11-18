@@ -58,4 +58,8 @@ public:
 	/** Gift build uses this for the personal ending. The public build swaps the asset. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
 	bool bIsLastTransmission = false;
+
+	/** Drawn on the ending screen when this signal is the last transmission. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
+	FText TransmissionText;
 };

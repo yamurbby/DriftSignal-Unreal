@@ -140,3 +140,11 @@
 - Each `ADSSignalZone` gets a 1 x 1 x 60 m cube with no collision and one point light at the base. Unlocked is signal orange. Locked stays electric blue.
 - The cube uses a dynamic instance of `/Engine/EngineMaterials/EmissiveMeshMaterial` (unlit, parameter `Color`). The same color is sent to `SetLightColor`. The light does not cast shadows.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 48.34 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. Not seen in the editor.
+
+## 2026-11-18 — Frequencies and the last transmission
+
+- The HUD draws `FREQUENCIES n/n` at the top right from the signal subsystem's registered zones.
+- `TransmissionText` is on `UDSSignalData` and on each graybox signal. The summit default is `LAST TRANSMISSION — message goes here`.
+- That signal does not gain clarity until the other registered signals are locked. While you are near it early, the HUD draws `SIGNAL TOO WEAK` on the beacon.
+- When it locks, the HUD fades to near-black over 2 seconds and types the text at about 25 characters per second. Enter closes it after the fade and the text are finished.
+- The first link failed: `DrawText` is non-const (`error C2662`). After removing `const` from those HUD methods, `Build.bat -NoHotReloadFromIDE` reported `Result: Succeeded`, 15.71 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. Not played.
