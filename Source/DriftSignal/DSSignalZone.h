@@ -46,6 +46,21 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal", meta=(ClampMin="100.0"))
 	float Radius = 2000.0f;
 
+	/** Beacon point light, candelas. The night look uses fixed exposure +3, so small numbers already read bright. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal|Look", meta=(ClampMin="0.0"))
+	float BeaconLightCandelas = 250.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal|Look", meta=(ClampMin="1.0"))
+	float BeaconLightRadiusMeters = 35.0f;
+
+	/** Multiplies the beacon column glow. 1 is the old full-strength look. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal|Look", meta=(ClampMin="0.0"))
+	float BeaconEmissiveScale = 0.45f;
+
+	/** Multiplies the ground ring glow. The inner ring is a further 35% of this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal|Look", meta=(ClampMin="0.0"))
+	float RingEmissiveScale = 0.35f;
+
 	UPROPERTY(BlueprintAssignable, Category="Signal")
 	FDSSignalLockedSignature OnSignalLocked;
 

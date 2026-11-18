@@ -524,3 +524,15 @@ Owner screenshot of the title over the Graybox with `ADSNightLook` placed: sky, 
 New defaults aim for about 0.1 on screen at the horizon: fog color 0.016/0.009/0.032, density 0.02, start 25 m, max opacity 0.85, second layer 0.0015 with falloff 0.01. A `DA_NightLook` asset, if one exists, keeps its own saved values and needs the same edit.
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 35.68 seconds, after the owner closed the editor. Not seen on screen.
+
+## 2026-11-18 — Darker ambient, softer beacons
+
+Owner screenshots after the fog fix: sky dark purple, ground near the car still around 0.4-0.5 on screen. The ground albedo is about 0.045, so that light was not diffuse. The sky light lights a flat gray cubemap tinted 0.3/0.2/0.5 at intensity 0.6, which at +3 exposure is roughly 0.6-1.0 on screen. Wet asphalt (roughness 0.12) reflects that uniform environment, and at the low chase-camera angle Fresnel is high, so the road shows most of it. The car showed the same flat light on all sides.
+
+Sky light intensity is now 0.08. The moon goes to 2 lux so the car and walls get a lit and a dark side.
+
+The beacon point light was `SetIntensity(12000)` with a 50 m radius from before the night look, in whatever units the CDO had (the project sets `r.DefaultFeature.LightUnits=2`). It now sets `ELightUnits::Candelas` and reads `BeaconLightCandelas` (250) and `BeaconLightRadiusMeters` (35), both in the constructor and in `RefreshBeacon`. Ring and column emissive multiply the signal color by `RingEmissiveScale` (0.35, inner ring another 0.35) and `BeaconEmissiveScale` (0.45). Graybox zones are spawned transient, so the new defaults reach them without a map edit.
+
+`DA_NightLook` had no saved overrides when last checked, so it follows the new class defaults.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 29.23 seconds. Not seen on screen.

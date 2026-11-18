@@ -223,3 +223,10 @@
 - First editor look: the whole world was washed light purple. Fog color is added as luminance and the +3 exposure brightened it about 8x; wet asphalt then reflected that bright sky.
 - `UDSNightLookSettings` defaults: fog color 0.10/0.06/0.20 -> 0.016/0.009/0.032, density 0.035 -> 0.02, start 15 -> 25 m, max opacity 0.92 -> 0.85, high layer density 0.004 -> 0.0015 and falloff 0.002 -> 0.01.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 35.68 seconds. Not seen in the editor yet.
+
+## 2026-11-18 — Darker ambient, softer beacons
+
+- Second editor look (fog fix in, stamp `d404dff`): sky darker, but the ground was still pale lilac, the car evenly lit from every side, containers near a beacon white, rings blown out to white-cyan.
+- Sky light intensity 0.6 -> 0.08; moon 1.5 -> 2.0 lux so shapes come from the moon instead of flat ambient.
+- `ADSSignalZone` beacon light is now candelas and editable: `BeaconLightCandelas` 250 (was a hard-coded 12000 in project default units), `BeaconLightRadiusMeters` 35 (was 50). `BeaconEmissiveScale` 0.45 and `RingEmissiveScale` 0.35 scale the glow.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 29.23 seconds. Not seen on screen yet.

@@ -63,8 +63,9 @@ ADSSignalZone::ADSSignalZone()
 	BeaconLight->SetupAttachment(Trigger);
 	BeaconLight->SetMobility(EComponentMobility::Movable);
 	BeaconLight->SetCastShadows(false);
-	BeaconLight->SetIntensity(12000.0f);
-	BeaconLight->SetAttenuationRadius(5000.0f);
+	BeaconLight->SetIntensityUnits(ELightUnits::Candelas);
+	BeaconLight->SetIntensity(BeaconLightCandelas);
+	BeaconLight->SetAttenuationRadius(BeaconLightRadiusMeters * 100.0f);
 	BeaconLight->SetRelativeLocation(FVector(0.0f, 0.0f, 80.0f));
 
 	StaticAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("StaticAudio"));
@@ -325,19 +326,22 @@ void ADSSignalZone::RefreshBeacon()
 		: FLinearColor(1.0f, 0.42f, 0.08f);
 	if (BeaconMaterial != nullptr)
 	{
-		BeaconMaterial->SetVectorParameterValue(TEXT("Color"), Color);
+		BeaconMaterial->SetVectorParameterValue(TEXT("Color"), Color * BeaconEmissiveScale);
 	}
 	if (BeaconLight != nullptr)
 	{
 		BeaconLight->SetLightColor(Color);
+		BeaconLight->SetIntensityUnits(ELightUnits::Candelas);
+		BeaconLight->SetIntensity(BeaconLightCandelas);
+		BeaconLight->SetAttenuationRadius(BeaconLightRadiusMeters * 100.0f);
 	}
 	if (BoundaryMaterial != nullptr)
 	{
-		BoundaryMaterial->SetVectorParameterValue(TEXT("Color"), Color);
+		BoundaryMaterial->SetVectorParameterValue(TEXT("Color"), Color * RingEmissiveScale);
 	}
 	if (InnerMaterial != nullptr)
 	{
-		InnerMaterial->SetVectorParameterValue(TEXT("Color"), Color * 0.35f);
+		InnerMaterial->SetVectorParameterValue(TEXT("Color"), Color * (RingEmissiveScale * 0.35f));
 	}
 }
 

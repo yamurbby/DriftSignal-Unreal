@@ -58,15 +58,16 @@ public:
 
 	/** Lux. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Moon", meta=(ClampMin="0.0"))
-	float MoonIntensityLux = 1.5f;
+	float MoonIntensityLux = 2.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Moon")
 	FLinearColor MoonColor = FLinearColor(0.62f, 0.66f, 1.0f);
 
 	// Sky light (ambient). Lights a flat gray cubemap, so this color is the whole ambient tint.
+	// It is also what wet roads reflect at low angles, and the +3 exposure multiplies it about x8. Keep it low.
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Sky Light", meta=(ClampMin="0.0"))
-	float SkyLightIntensity = 0.6f;
+	float SkyLightIntensity = 0.08f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Sky Light")
 	FLinearColor SkyLightColor = FLinearColor(0.30f, 0.20f, 0.50f);
