@@ -56,9 +56,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Moon")
 	FRotator MoonRotation = FRotator(-38.0f, 35.0f, 0.0f);
 
-	/** Lux. */
+	/** Lux. The +3 exposure multiplies it about x8 and the screen is sRGB, so 0.3 already reads as moonlight. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Moon", meta=(ClampMin="0.0"))
-	float MoonIntensityLux = 2.0f;
+	float MoonIntensityLux = 0.3f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Moon")
 	FLinearColor MoonColor = FLinearColor(0.62f, 0.66f, 1.0f);

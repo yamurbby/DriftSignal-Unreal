@@ -12,6 +12,7 @@ namespace DSLook
 	const TCHAR* ConcretePath = TEXT("/Game/DriftSignal/Materials/M_DS_Concrete.M_DS_Concrete");
 	const TCHAR* EmissiveColorParam = TEXT("Color");
 	const TCHAR* BaseColorParam = TEXT("BaseColor");
+	const TCHAR* RoughnessParam = TEXT("Roughness");
 
 	namespace
 	{

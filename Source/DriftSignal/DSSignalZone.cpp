@@ -17,6 +17,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "CollisionQueryParams.h"
 #include "Engine/Engine.h"
+#include "HAL/IConsoleManager.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -494,6 +495,13 @@ void ADSSignalZone::ApplyAudio()
 void ADSSignalZone::DrawSignalDebug() const
 {
 	if (GEngine == nullptr || SignalData == nullptr)
+	{
+		return;
+	}
+
+	// The radio HUD already shows the band and clarity. This green line is for ds.DriftDebug 1 only.
+	static IConsoleVariable* DriftDebug = IConsoleManager::Get().FindConsoleVariable(TEXT("ds.DriftDebug"));
+	if (DriftDebug == nullptr || DriftDebug->GetInt() == 0)
 	{
 		return;
 	}

@@ -260,6 +260,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
 	FLinearColor SummitColor = FLinearColor(0.085f, 0.070f, 0.100f);
 
+	/** Sets the "Roughness" scalar on M_DS_WetAsphalt for the big ground plane. Higher is drier, less mirror. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float GroundRoughness = 0.6f;
+
+	/** Sets the "Roughness" scalar on M_DS_WetAsphalt for roads and pads. Low reads wet. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float RoadRoughness = 0.18f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
 	FLinearColor LampPoleColor = FLinearColor(0.09f, 0.09f, 0.11f);
 
@@ -327,7 +335,9 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category="Layout")
 	TObjectPtr<USceneComponent> Root;
 
-	UPROPERTY(VisibleAnywhere, Category="Layout")
+	// Rebuilt from the components by name. A map saved before a new part existed kept a shorter list,
+	// which silently dropped that part, so this list is not saved and not trusted.
+	UPROPERTY(VisibleAnywhere, Transient, Category="Layout")
 	TArray<TObjectPtr<UInstancedStaticMeshComponent>> PartMeshes;
 
 	UPROPERTY()
@@ -352,6 +362,7 @@ protected:
 	void AddYard(const FDSGrayboxYard& Yard);
 	void AddPad(const FDSGrayboxPad& Pad);
 	void WarnSignalsOffPads() const;
+	void RefreshPartMeshList();
 	void ComputeLamps(TArray<FLampPlacement>& OutLamps) const;
 	bool IsLampBlocked(const FVector& PointMeters, int32 OwnRoadIndex) const;
 	void AddLamps();

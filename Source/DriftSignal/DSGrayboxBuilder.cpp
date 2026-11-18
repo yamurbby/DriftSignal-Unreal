@@ -346,8 +346,34 @@ void ADSGrayboxBuilder::SpawnSignals()
 	}
 }
 
+void ADSGrayboxBuilder::RefreshPartMeshList()
+{
+	TInlineComponentArray<UInstancedStaticMeshComponent*> Found(this);
+	PartMeshes.SetNum(PartCount);
+	for (int32 Index = 0; Index < PartCount; ++Index)
+	{
+		const FName Wanted(DSGraybox::PartName(static_cast<EDSGrayboxPart>(Index)));
+		UInstancedStaticMeshComponent* Match = nullptr;
+		for (UInstancedStaticMeshComponent* Mesh : Found)
+		{
+			if (Mesh != nullptr && Mesh->GetFName() == Wanted)
+			{
+				Match = Mesh;
+				break;
+			}
+		}
+		if (Match == nullptr)
+		{
+			UE_LOG(LogDriftSignal, Warning, TEXT("Graybox builder has no %s mesh component"), *Wanted.ToString());
+		}
+		PartMeshes[Index] = Match;
+	}
+}
+
 bool ADSGrayboxBuilder::EnsureMeshAndMaterials()
 {
+	RefreshPartMeshList();
+
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, DSGraybox::CubePath);
 	if (Cube == nullptr)
 	{
@@ -426,7 +452,18 @@ bool ADSGrayboxBuilder::EnsureMeshAndMaterials()
 			}
 			else
 			{
+				// Project materials name it BaseColor. The engine BasicShapeMaterial names it Color.
+				// Setting a name a material lacks does nothing, so both are set.
 				Material->SetVectorParameterValue(DSLook::BaseColorParam, Color);
+				Material->SetVectorParameterValue(DSLook::EmissiveColorParam, Color);
+			}
+			if (Part == EDSGrayboxPart::Ground)
+			{
+				Material->SetScalarParameterValue(DSLook::RoughnessParam, GroundRoughness);
+			}
+			else if (Part == EDSGrayboxPart::Road)
+			{
+				Material->SetScalarParameterValue(DSLook::RoughnessParam, RoadRoughness);
 			}
 		}
 	}

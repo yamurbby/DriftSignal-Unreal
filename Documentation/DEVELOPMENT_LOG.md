@@ -536,3 +536,13 @@ The beacon point light was `SetIntensity(12000)` with a 50 m radius from before 
 `DA_NightLook` had no saved overrides when last checked, so it follows the new class defaults.
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 29.23 seconds. Not seen on screen.
+
+## 2026-11-18 — Lamps and neon actually built, darker moon
+
+Frames every 3 s from the owner's 37 s recording (ffmpeg, 1280 wide). None showed a lamp pole or a roof strip. `Graybox.umap` contains the string `PartMeshes` and none of `LampPole`, `LampHead`, `Neon`. The builder's `PartMeshes` was a saved `UPROPERTY`, so loading replaced the constructor's twelve-entry list with the saved nine. `AddPart` checks `IsValidIndex`, so lamps and neon were dropped without a message. `RefreshPartMeshList` now runs at the top of `EnsureMeshAndMaterials`, matching each `EDSGrayboxPart` to the component named by `DSGraybox::PartName`, and the property is `Transient`.
+
+Containers rendered white on the moon side. `BasicShapeMaterial.uasset` has one `MaterialExpressionVectorParameter`, and the strings in it include both `Color` and `BaseColor`. The white result means the parameter is `Color`; the builder had always set `BaseColor`, so BasicShape parts never took their colors, before the night look too. Both names are set now.
+
+Ground near the car read around 0.4-0.5 on screen. At +3 exposure, 2 lux on 0.04 albedo is about 0.17 linear, which the sRGB output shows near 45%. That is daylight-dark, not night. The moon is now 0.3 lux, about 0.03 linear on the ground. Lamps (220 cd at 7.5 m) give about 0.3 linear under each head, so pools should stand out.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 28.75 seconds. Not seen on screen.

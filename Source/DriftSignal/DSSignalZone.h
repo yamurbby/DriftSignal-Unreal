@@ -55,11 +55,11 @@ public:
 
 	/** Multiplies the beacon column glow. 1 is the old full-strength look. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal|Look", meta=(ClampMin="0.0"))
-	float BeaconEmissiveScale = 0.45f;
+	float BeaconEmissiveScale = 0.3f;
 
 	/** Multiplies the ground ring glow. The inner ring is a further 35% of this. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal|Look", meta=(ClampMin="0.0"))
-	float RingEmissiveScale = 0.35f;
+	float RingEmissiveScale = 0.15f;
 
 	UPROPERTY(BlueprintAssignable, Category="Signal")
 	FDSSignalLockedSignature OnSignalLocked;

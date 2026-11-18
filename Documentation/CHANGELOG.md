@@ -230,3 +230,13 @@
 - Sky light intensity 0.6 -> 0.08; moon 1.5 -> 2.0 lux so shapes come from the moon instead of flat ambient.
 - `ADSSignalZone` beacon light is now candelas and editable: `BeaconLightCandelas` 250 (was a hard-coded 12000 in project default units), `BeaconLightRadiusMeters` 35 (was 50). `BeaconEmissiveScale` 0.45 and `RingEmissiveScale` 0.35 scale the glow.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 29.23 seconds. Not seen on screen yet.
+
+## 2026-11-18 — Lamps and neon actually built, darker moon
+
+- Owner screen recording (20:06, 37 s): no street lamps and no neon anywhere, containers pure white, ground pale lilac, rings and beacons blown out, green debug line over the play view.
+- Lamps and neon were never drawn in the saved Graybox level. `PartMeshes` was saved with the old nine parts, so the three new parts had no mesh slot and `AddPart` skipped them. The list is now transient and rebuilt from the components by name; a missing component logs a warning.
+- Containers, water, and the start marker use the engine `BasicShapeMaterial`, whose color parameter is `Color`, not `BaseColor`. The builder now sets both, so those parts take their night colors instead of white.
+- Ground plane roughness 0.6 and roads/pads 0.18 through the `Roughness` scalar on `M_DS_WetAsphalt`, so the big floor stops mirroring the sky.
+- Moon 2 -> 0.3 lux. Ring glow 0.35 -> 0.15, beacon glow 0.45 -> 0.3.
+- The green `DS v11 SIGNAL ...` line only shows with `ds.DriftDebug 1`.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 28.75 seconds. Not seen on screen.
