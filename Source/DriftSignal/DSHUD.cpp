@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DSHUD.h"
+#include "DriftSignal.h"
 #include "DriftSignalPlayerController.h"
 #include "DSDriftComponent.h"
 #include "DSSignalData.h"
@@ -306,6 +307,13 @@ void ADSHUD::DrawMenuOverlay(UFont* Font, ADriftSignalPlayerController* Controll
 		DrawLine(TEXT("YES"), 1.35f, DSHUDColors::Text, Selected == 0);
 		DrawLine(TEXT("NO"), 1.35f, DSHUDColors::Text, Selected == 1);
 	}
+
+	const FString Stamp = FString::Printf(TEXT("%s \u00B7 %s"), DSDrift::DebugBuildTag, TEXT(DS_GIT_HASH));
+	float StampW = 0.0f;
+	float StampH = 0.0f;
+	GetTextSize(Stamp, StampW, StampH, Font, 0.85f);
+	const FLinearColor StampColor(DSHUDColors::Text.R, DSHUDColors::Text.G, DSHUDColors::Text.B, 0.45f);
+	DrawText(Stamp, StampColor, 18.0f, Canvas->SizeY - StampH - 16.0f, Font, 0.85f, false);
 }
 
 void ADSHUD::DrawFrequencyCount(UFont* Font, const UDSSignalSubsystem* Signals)

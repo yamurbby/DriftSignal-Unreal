@@ -473,3 +473,13 @@ The attach warning was a static instanced mesh attached to a movable root, then 
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 44.61 seconds, `[4/5] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched, so no summary file was written from a session. `python -m py_compile Tools/analyze_telemetry.py` succeeded.
 
+## 2026-11-18 — Playtest log and build stamp
+
+`DriftSignal.Build.cs` runs `git rev-parse --short=7 HEAD` from the project directory and adds `DS_GIT_HASH`. A missing git, a failed exit, or a non-hex answer becomes `unknown`. `DriftSignal.h` defines the same fallback if the module is built without that entry.
+
+`WriteSessionSummary` appends to `Documentation/PLAYTEST_LOG.md` only when `UE_BUILD_SHIPPING` is off. The heading is the local date and time, `DSDrift::DebugBuildTag` (`v11`), and `DS_GIT_HASH`. The file is created with a short header when it is missing. The hash baked into a binary is HEAD at compile time, so it matches the previous commit until the next build.
+
+`ADSHUD::DrawMenuOverlay` draws that stamp at the bottom left, scale 0.85, text color at alpha 0.45.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 94.29 seconds, `[5/7] Link [x64] UnrealEditor-DriftSignal.dll`. The other editor was left running. This session was not played, so `PLAYTEST_LOG.md` has only its header.
+

@@ -192,3 +192,9 @@
 - When a telemetry CSV closes, the same timestamp is written to `Saved/Telemetry/summary_<timestamp>.txt` and to `LogDriftSignal`. It records session length, drift counts, median and max duration, time in each band, and one block per signal.
 - `Tools/analyze_telemetry.py --latest` reads the newest `drift_*.csv` and prints per-signal time, drift time, max clarity, and drift-band mix from `signal_id` and `clarity`.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 44.61 seconds, `[4/5] Link [x64] UnrealEditor-DriftSignal.dll`. The summary was not generated in a play session.
+
+## 2026-11-18 — Playtest log and build stamp
+
+- Editor and Development sessions append the session summary to `Documentation/PLAYTEST_LOG.md`, headed with the date, `v11`, and the git short hash. Shipping does not.
+- `DriftSignal.Build.cs` defines `DS_GIT_HASH` from `git rev-parse --short=7 HEAD`, or `unknown` if git fails. The title and pause screens draw `v11 · hash` at the bottom left.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 94.29 seconds, `[5/7] Link [x64] UnrealEditor-DriftSignal.dll`. Not played.

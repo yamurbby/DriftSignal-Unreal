@@ -10,6 +10,12 @@ class FArchive;
 
 class UDSVehicleTuning;
 
+namespace DSDrift
+{
+	/** Bump the definition in DSDriftComponent.cpp when drift behavior changes. */
+	extern const TCHAR* DebugBuildTag;
+}
+
 UENUM(BlueprintType)
 enum class EDSDriftBand : uint8
 {

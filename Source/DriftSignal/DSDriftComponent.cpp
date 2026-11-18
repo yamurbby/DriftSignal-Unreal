@@ -36,7 +36,7 @@ namespace DSDrift
 	constexpr float CmPerSecPerKmh = 100000.0f / 3600.0f;
 
 	/** Bump this whenever UDSDriftComponent behavior changes, so the on-screen line shows which build is running. */
-	const TCHAR* DebugBuildTag = TEXT("v11");
+	extern const TCHAR* DebugBuildTag = TEXT("v11");
 
 	/** One sample each 1/20 second. */
 	constexpr float TelemetryIntervalSeconds = 1.0f / 20.0f;
@@ -650,6 +650,31 @@ void UDSDriftComponent::WriteSessionSummary(const FString& CsvPath)
 	{
 		UE_LOG(LogDriftSignal, Log, TEXT("%s"), *Line);
 	}
+
+#if !UE_BUILD_SHIPPING
+	const FString PlaytestPath = FPaths::ProjectDir() / TEXT("Documentation/PLAYTEST_LOG.md");
+	FString Existing;
+	const bool bHadLog = FFileHelper::LoadFileToString(Existing, *PlaytestPath) && !Existing.IsEmpty();
+	FString Playtest = bHadLog ? Existing : FString(TEXT("# Playtest log\n\nEach entry is appended when an Editor or Development session ends.\n\n"));
+	if (!Playtest.EndsWith(TEXT("\n")))
+	{
+		Playtest += TEXT("\n");
+	}
+	Playtest += FString::Printf(TEXT("## %s  %s  %s\n\n"),
+		*FDateTime::Now().ToString(TEXT("%Y-%m-%d %H:%M")),
+		DSDrift::DebugBuildTag,
+		TEXT(DS_GIT_HASH));
+	Playtest += Block;
+	Playtest += TEXT("\n");
+	if (FFileHelper::SaveStringToFile(Playtest, *PlaytestPath, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+	{
+		UE_LOG(LogDriftSignal, Log, TEXT("Playtest log: %s"), *PlaytestPath);
+	}
+	else
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("Could not append the playtest log %s"), *PlaytestPath);
+	}
+#endif
 }
 
 void UDSDriftComponent::WriteTelemetryLine(const FString& Line)
