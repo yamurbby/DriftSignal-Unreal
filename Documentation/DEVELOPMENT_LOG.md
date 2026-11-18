@@ -389,3 +389,15 @@ The mesh is `/Engine/BasicShapes/Cube`, scaled `(1, 1, 60)` and lifted 30 m so t
 
 The first link of this step failed (`DSHUD.cpp` `error C2662`, `DrawText` cannot be called from a const method). The retry after dropping `const` succeeded: `Result: Succeeded`, 15.71 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched, so the fade and the counter were not seen.
 
+## 2026-11-18 — Title and pause overlay
+
+The menu is canvas text on `ADSHUD`, using the same font and the radio colors (panel purple, blue selection, orange titles). No UMG widget was added.
+
+`ADriftSignalPlayerController` creates four boolean `UInputAction`s and two `UInputMappingContext`s at runtime. `InputMappingContext.h` `MapKey` binds Up, Down, and Enter on the menu context, and Escape on a context that stays mapped. `UEnhancedInputComponent::BindAction` uses `ETriggerEvent::Started`. While a menu is open, the vehicle contexts are removed instead of calling `DisableInput`, because the car and the menu share the controller's Enhanced Input component. `bShouldPerformFullTickWhenPaused` stays true so pause input still ticks. Title does not call `SetPause`. Pause does.
+
+`UGameUserSettings::SetOverallScalabilityLevel` is 0 Low, 1 Medium, 2 High. `ApplySettings(false)` keeps a command line from wiping the choice, then `SaveSettings`. `GGameUserSettingsIni` stores `DriftSignal.Menu` / `bGraphicsChosen`. Missing means the first run applies Low. `UKismetSystemLibrary::QuitGame` with `EQuitPreference::Quit` exits.
+
+`ResetAllSignals` clears locked ids, ending flags, and the save slot `DriftSignalSignals`, then `ADSSignalZone::SetLockedState(false)` so beacons go orange. `GetLockedDisplayNames` feeds the frequencies page. If the ending is no longer ready, the HUD clears its typewriter clock so the next lock can play it again.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 106.39 seconds, `[6/8] Link [x64] UnrealEditor-DriftSignal.dll`. The ending-clock follow-up: `Result: Succeeded`, 10.04 seconds, `[2/4] Link [x64] UnrealEditor-DriftSignal.dll`. The editor was not launched.
+

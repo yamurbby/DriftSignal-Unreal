@@ -51,6 +51,9 @@ public:
 	float GetClarity() const { return Clarity; }
 	bool IsLocked() const { return bLocked; }
 
+	/** Sets the lock flag, clarity, and beacon color. Does not write the save. */
+	void SetLockedState(bool bNowLocked);
+
 private:
 
 	UPROPERTY(VisibleAnywhere, Category="Signal")

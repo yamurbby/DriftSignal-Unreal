@@ -28,6 +28,7 @@ private:
 	bool bSawDrifting = false;
 	bool bEndingDismissed = false;
 
+	void DrawMenuOverlay(UFont* Font, class ADriftSignalPlayerController* Controller);
 	void DrawFrequencyCount(UFont* Font, const class UDSSignalSubsystem* Signals);
 	void DrawSignalTooWeak(UFont* Font, const class ADSSignalZone* Zone, const class UDSSignalSubsystem* Signals);
 	void DrawLastTransmission(UFont* Font, class UDSSignalSubsystem* Signals, float Now);

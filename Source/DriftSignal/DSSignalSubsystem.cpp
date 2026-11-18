@@ -145,6 +145,39 @@ ADSSignalZone* UDSSignalSubsystem::GetObservedZone() const
 	return nullptr;
 }
 
+void UDSSignalSubsystem::ResetAllSignals()
+{
+	LockedIds.Reset();
+	bEndingReady = false;
+	bEndingDismissed = false;
+	EndingText = FText::GetEmpty();
+	ObservedSignalId = NAME_None;
+	ObservedClarity = 0.0f;
+	UGameplayStatics::DeleteGameInSlot(DSSignal::SaveSlot, DSSignal::SaveUserIndex);
+
+	for (ADSSignalZone* Zone : Zones)
+	{
+		if (Zone != nullptr)
+		{
+			Zone->SetLockedState(false);
+		}
+	}
+}
+
+void UDSSignalSubsystem::GetLockedDisplayNames(TArray<FString>& OutNames) const
+{
+	OutNames.Reset();
+	for (const ADSSignalZone* Zone : Zones)
+	{
+		if (Zone == nullptr || Zone->SignalData == nullptr || !IsLocked(Zone->GetSignalId()))
+		{
+			continue;
+		}
+		const FString Name = Zone->SignalData->DisplayName.ToString();
+		OutNames.Add(Name.IsEmpty() ? Zone->GetSignalId().ToString() : Name);
+	}
+}
+
 void UDSSignalSubsystem::LoadLockedIds()
 {
 	LockedIds.Reset();

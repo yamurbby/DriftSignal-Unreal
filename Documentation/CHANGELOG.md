@@ -148,3 +148,10 @@
 - That signal does not gain clarity until the other registered signals are locked. While you are near it early, the HUD draws `SIGNAL TOO WEAK` on the beacon.
 - When it locks, the HUD fades to near-black over 2 seconds and types the text at about 25 characters per second. Enter closes it after the fade and the text are finished.
 - The first link failed: `DrawText` is non-const (`error C2662`). After removing `const` from those HUD methods, `Build.bat -NoHotReloadFromIDE` reported `Result: Succeeded`, 15.71 seconds, `[3/5] Link [x64] UnrealEditor-DriftSignal.dll`. Not played.
+
+## 2026-11-18 — Title and pause overlay
+
+- Play starts on a title drawn by `ADSHUD` over the live world: `DRIFT//SIGNAL`, the tagline, `TUNE IN`, `FREQUENCIES`, and `QUIT`. Arrow keys and Enter move the selection. The car's mapping contexts are removed until `TUNE IN`.
+- Escape pauses with `SetPause`. The pause list is `RESUME`, `GRAPHICS`, `RESET SIGNALS`, `QUIT TO TITLE`, and `QUIT`. Graphics is Low / Medium / High through `UGameUserSettings::SetOverallScalabilityLevel` (0 / 1 / 2), applied and saved. The first run with no `bGraphicsChosen` flag forces Low.
+- Reset asks YES / NO (NO is selected first) and then calls `ResetAllSignals`, which deletes the save slot and turns beacons orange. No widget assets.
+- First link: `Result: Succeeded`, 106.39 seconds, `[6/8] Link [x64] UnrealEditor-DriftSignal.dll`. A follow-up so a cleared ending can play again: `Result: Succeeded`, 10.04 seconds, `[2/4] Link [x64] UnrealEditor-DriftSignal.dll`. Not played.

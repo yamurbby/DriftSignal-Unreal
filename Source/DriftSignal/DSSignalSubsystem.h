@@ -52,6 +52,11 @@ public:
 	FText GetEndingText() const { return EndingText; }
 	void DismissEnding() { bEndingDismissed = true; }
 
+	/** Empties the save and turns every beacon back to orange. */
+	void ResetAllSignals();
+
+	void GetLockedDisplayNames(TArray<FString>& OutNames) const;
+
 	UPROPERTY(BlueprintAssignable, Category="Signal")
 	FDSAnySignalLockedSignature OnAnySignalLocked;
 

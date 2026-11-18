@@ -7,8 +7,21 @@
 #include "DriftSignalPlayerController.generated.h"
 
 class UInputMappingContext;
+class UInputAction;
 class ADriftSignalPawn;
 class UDriftSignalUI;
+
+/** Title and pause screens. Playing means the car receives its normal mappings. */
+UENUM()
+enum class EDSMenuMode : uint8
+{
+	Playing,
+	Title,
+	Frequencies,
+	Pause,
+	Graphics,
+	ResetConfirm
+};
 
 /**
  *  Vehicle Player Controller class
@@ -79,6 +92,10 @@ public:
 	/** Update vehicle UI on tick */
 	virtual void Tick(float Delta) override;
 
+	EDSMenuMode GetMenuMode() const { return MenuMode; }
+	int32 GetMenuSelection() const { return MenuSelection; }
+	int32 GetMenuOptionCount() const;
+
 protected:
 
 	/** Pawn setup */
@@ -90,4 +107,39 @@ protected:
 
 	/** Returns true if the player should use UMG touch controls */
 	bool ShouldUseTouchControls() const;
+
+	void EnsureMenuInput();
+	void SetDrivingEnabled(bool bEnabled);
+	void OpenTitle();
+	void OpenPause();
+	void CloseMenuToDriving();
+	void MenuUp();
+	void MenuDown();
+	void MenuAccept();
+	void MenuBack();
+	void ApplyGraphicsLevel(int32 Level);
+	void EnsureLowGraphicsOnFirstRun();
+
+	EDSMenuMode MenuMode = EDSMenuMode::Title;
+	int32 MenuSelection = 0;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> MenuUpAction;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> MenuDownAction;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> MenuAcceptAction;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> MenuBackAction;
+
+	UPROPERTY()
+	TObjectPtr<UInputMappingContext> MenuContext;
+
+	UPROPERTY()
+	TObjectPtr<UInputMappingContext> PauseContext;
+
+	bool bMenuContextApplied = false;
 };

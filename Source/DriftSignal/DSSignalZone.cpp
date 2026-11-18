@@ -321,6 +321,13 @@ void ADSSignalZone::DrawSignalDebug() const
 	GEngine->AddOnScreenDebugMessage(0xD51F9, 0.0f, FColor::Green, Message);
 }
 
+void ADSSignalZone::SetLockedState(bool bNowLocked)
+{
+	bLocked = bNowLocked;
+	Clarity = bNowLocked ? 1.0f : 0.0f;
+	RefreshBeacon();
+}
+
 void ADSSignalZone::Lock()
 {
 	if (bLocked)

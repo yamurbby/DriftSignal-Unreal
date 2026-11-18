@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DSHUD.h"
+#include "DriftSignalPlayerController.h"
 #include "DSDriftComponent.h"
 #include "DSSignalData.h"
 #include "DSSignalSubsystem.h"
@@ -9,6 +10,7 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
@@ -57,6 +59,15 @@ void ADSHUD::DrawHUD()
 	if (Font == nullptr)
 	{
 		return;
+	}
+
+	if (ADriftSignalPlayerController* MenuController = Cast<ADriftSignalPlayerController>(GetOwningPlayerController()))
+	{
+		if (MenuController->GetMenuMode() != EDSMenuMode::Playing)
+		{
+			DrawMenuOverlay(Font, MenuController);
+			return;
+		}
 	}
 
 	const float PanelW = FMath::Min(720.0f, Canvas->SizeX * 0.72f);
@@ -193,6 +204,110 @@ void ADSHUD::DrawHUD()
 	DrawLastTransmission(Font, Signals, Now);
 }
 
+void ADSHUD::DrawMenuOverlay(UFont* Font, ADriftSignalPlayerController* Controller)
+{
+	if (Font == nullptr || Controller == nullptr || Canvas == nullptr)
+	{
+		return;
+	}
+
+	const EDSMenuMode Mode = Controller->GetMenuMode();
+	const float Dim = Mode == EDSMenuMode::Title || Mode == EDSMenuMode::Frequencies ? 0.55f : 0.72f;
+	DrawRect(FLinearColor(0.02f, 0.01f, 0.05f, Dim), 0.0f, 0.0f, Canvas->SizeX, Canvas->SizeY);
+
+	const float CenterX = Canvas->SizeX * 0.5f;
+	float CursorY = Canvas->SizeY * 0.22f;
+	auto DrawLine = [&](const FString& Text, float Scale, const FLinearColor& Color, bool bSelected)
+	{
+		float TextW = 0.0f;
+		float TextH = 0.0f;
+		GetTextSize(Text, TextW, TextH, Font, Scale);
+		const float X = CenterX - TextW * 0.5f;
+		if (bSelected)
+		{
+			DrawRect(DSHUDColors::BlueDim, X - 18.0f, CursorY - 6.0f, TextW + 36.0f, TextH + 12.0f);
+			DrawText(Text, DSHUDColors::Blue, X, CursorY, Font, Scale, false);
+		}
+		else
+		{
+			DrawText(Text, Color, X, CursorY, Font, Scale, false);
+		}
+		CursorY += TextH + 16.0f;
+	};
+
+	const int32 Selected = Controller->GetMenuSelection();
+	if (Mode == EDSMenuMode::Title || Mode == EDSMenuMode::Frequencies)
+	{
+		DrawLine(TEXT("DRIFT//SIGNAL"), 2.6f, DSHUDColors::Orange, false);
+		DrawLine(TEXT("Every turn leaves a signal."), 1.15f, DSHUDColors::Text, false);
+		CursorY += 18.0f;
+	}
+	else if (Mode == EDSMenuMode::Pause || Mode == EDSMenuMode::Graphics || Mode == EDSMenuMode::ResetConfirm)
+	{
+		DrawLine(TEXT("PAUSED"), 2.2f, DSHUDColors::Orange, false);
+		CursorY += 12.0f;
+	}
+
+	if (Mode == EDSMenuMode::Title)
+	{
+		DrawLine(TEXT("TUNE IN"), 1.35f, DSHUDColors::Text, Selected == 0);
+		DrawLine(TEXT("FREQUENCIES"), 1.35f, DSHUDColors::Text, Selected == 1);
+		DrawLine(TEXT("QUIT"), 1.35f, DSHUDColors::Text, Selected == 2);
+	}
+	else if (Mode == EDSMenuMode::Frequencies)
+	{
+		TArray<FString> Names;
+		if (const UWorld* World = GetWorld())
+		{
+			if (const UDSSignalSubsystem* Signals = World->GetSubsystem<UDSSignalSubsystem>())
+			{
+				Signals->GetLockedDisplayNames(Names);
+				DrawLine(FString::Printf(TEXT("%d / %d"), Signals->GetLockedCount(), Signals->GetSignalCount()), 1.2f, DSHUDColors::Orange, false);
+			}
+		}
+		if (Names.Num() == 0)
+		{
+			DrawLine(TEXT("No frequencies locked."), 1.15f, DSHUDColors::Text, false);
+		}
+		for (const FString& Name : Names)
+		{
+			DrawLine(Name, 1.15f, DSHUDColors::Text, false);
+		}
+		CursorY += 8.0f;
+		DrawLine(TEXT("BACK"), 1.35f, DSHUDColors::Text, true);
+	}
+	else if (Mode == EDSMenuMode::Pause)
+	{
+		DrawLine(TEXT("RESUME"), 1.35f, DSHUDColors::Text, Selected == 0);
+		DrawLine(TEXT("GRAPHICS"), 1.35f, DSHUDColors::Text, Selected == 1);
+		DrawLine(TEXT("RESET SIGNALS"), 1.35f, DSHUDColors::Text, Selected == 2);
+		DrawLine(TEXT("QUIT TO TITLE"), 1.35f, DSHUDColors::Text, Selected == 3);
+		DrawLine(TEXT("QUIT"), 1.35f, DSHUDColors::Text, Selected == 4);
+	}
+	else if (Mode == EDSMenuMode::Graphics)
+	{
+		int32 Current = 0;
+		if (const UGameUserSettings* Settings = UGameUserSettings::GetGameUserSettings())
+		{
+			Current = Settings->GetOverallScalabilityLevel();
+		}
+		const TCHAR* Labels[3] = { TEXT("LOW"), TEXT("MEDIUM"), TEXT("HIGH") };
+		for (int32 Index = 0; Index < 3; ++Index)
+		{
+			const FString Label = Index == Current
+				? FString::Printf(TEXT("%s   current"), Labels[Index])
+				: FString(Labels[Index]);
+			DrawLine(Label, 1.35f, DSHUDColors::Text, Selected == Index);
+		}
+	}
+	else if (Mode == EDSMenuMode::ResetConfirm)
+	{
+		DrawLine(TEXT("Clear every locked signal?"), 1.2f, DSHUDColors::Text, false);
+		DrawLine(TEXT("YES"), 1.35f, DSHUDColors::Text, Selected == 0);
+		DrawLine(TEXT("NO"), 1.35f, DSHUDColors::Text, Selected == 1);
+	}
+}
+
 void ADSHUD::DrawFrequencyCount(UFont* Font, const UDSSignalSubsystem* Signals)
 {
 	if (Signals == nullptr || Font == nullptr)
@@ -233,7 +348,17 @@ void ADSHUD::DrawSignalTooWeak(UFont* Font, const ADSSignalZone* Zone, const UDS
 
 void ADSHUD::DrawLastTransmission(UFont* Font, UDSSignalSubsystem* Signals, float Now)
 {
-	if (Font == nullptr || Signals == nullptr || bEndingDismissed || !Signals->IsEndingReady())
+	if (Font == nullptr || Signals == nullptr)
+	{
+		return;
+	}
+	if (!Signals->IsEndingReady())
+	{
+		EndingShownAt = -1.0f;
+		bEndingDismissed = false;
+		return;
+	}
+	if (bEndingDismissed)
 	{
 		return;
 	}
