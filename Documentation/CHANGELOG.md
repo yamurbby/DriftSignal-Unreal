@@ -108,3 +108,7 @@
 - Below `SpinReportMinSpeedKmh` (default 10) the state is grip, never SPIN. Debug tag is `v11`.
 - Normal full link succeeded (`Result: Succeeded`, 51.70 seconds) and linked `UnrealEditor-DriftSignal.dll`.
 - Headless `Automation RunTests DriftSignal.Clarity` found 4 tests. `Result={Success}` for Clamps, CorrectBand, SpinPenalty, and WrongBand. `TEST COMPLETE. EXIT CODE: 0`. Process exit code 0.
+
+## 2026-11-18 — Test signal asset
+
+- `Content/DriftSignal/DA_Signal_Test.uasset` and the `ADSSignalZone` placed in `VehicleBasic` (external actor) are now in the repo. No code change.

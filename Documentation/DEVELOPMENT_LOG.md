@@ -333,3 +333,7 @@ LogAutomationController: Display: Test Completed. Result={Success} Name={WrongBa
 LogAutomationCommandLine: Display: **** TEST COMPLETE. EXIT CODE: 0 ****
 ```
 
+## 2026-11-18 — Test signal asset
+
+`DA_Signal_Test.uasset` was created in the editor and left untracked, along with a new external actor under `Content/__ExternalActors__/VehicleTemplate/Maps/VehicleBasic/A/H7/` and a change to `D/ON/30UZRS345MWZ1YXXD70PUR.uasset`. Those are the M2 test signal and the zone placed in `VehicleBasic`. They are committed as LFS assets. No code, and the editor was not opened from here.
+
