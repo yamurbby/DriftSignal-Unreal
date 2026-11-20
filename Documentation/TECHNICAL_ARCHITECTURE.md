@@ -55,6 +55,17 @@ Values come from `UDSNightLookSettings` (a `UPrimaryDataAsset`; with none assign
 
 `DefaultEngine.ini`: `r.DynamicGlobalIlluminationMethod=0`, `r.ReflectionMethod=2`, `r.RayTracing=False`, `r.Shadow.Virtual.Enable=0`, `r.GenerateMeshDistanceFields=False`.
 
+## District dressing
+
+`ADSGrayboxBuilder` records every box it places per part (`GetPartBoxes`). After the boxes are built, `UDSDistrictDresser` (a component on the builder) reads them, the pads, roads, signals, and lamp spots, and adds one transient instanced mesh per imported asset. Which asset does which job is `UDSDistrictDressing`, a `UPrimaryDataAsset` of soft object paths with defaults pointing at the Fab imports. A path whose package is missing is skipped, so a clean clone without the packs still shows the graybox.
+
+- Roads, pads, and the ground get flat tiles about 10 / 10 / 25 m wide carrying the Megascans surface with its `Tiling` and `Max Roughness` scalars set. The boxes stay visible under them for their sides and collision.
+- Building boxes become `SM_full_hall` tiles stretched to fit; facade boxes are skipped while the hall mesh loads. Container slots get a container mesh fitted to the slot. Rails become guardrail pieces along their long axis, the pier barrier becomes concrete barriers with a bollard every sixth slot, pillars take the rock material, and lamp poles become the street light mesh scaled to the lamp height.
+- Ground pads of at least 60 m get barrel and pallet clusters in two corners and five puddle decals, all kept out of the signal rings.
+- A replaced part's instanced mesh is hidden with `SetVisibility(false)` and still blocks. Props without trusted collision get hidden cubes in `PropCollision`.
+
+`Config/DefaultDeviceProfiles.ini` caps `TEXTUREGROUP_World`, `WorldNormalMap`, and `WorldSpecular` at 2048 for the Windows profile.
+
 ## HUD and menus
 
 `ADSHUD` draws the radio panel, `FREQUENCIES n/n`, `SIGNAL TOO WEAK`, and the last-transmission fade. While `ADriftSignalPlayerController` is not in `EDSMenuMode::Playing`, the HUD draws the title or pause instead and returns.

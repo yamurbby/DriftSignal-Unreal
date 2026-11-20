@@ -40,6 +40,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
   - `UDSSignalSubsystem` — world subsystem. Save slot `DriftSignalSignals`. One load per world.
   - `UDSProceduralRadio` — game-thread PCM into `USoundWaveProcedural`.
   - `ADSGrayboxBuilder` — district meshes, pads, street lamp meshes, blue neon strips, plus five runtime signals. Place it at the origin.
+  - `UDSDistrictDresser` / `UDSDistrictDressing` — component on the builder plus a data asset of soft model and surface paths. Replaces the builder's boxes with imported meshes and tiled Megascans surfaces; a missing asset keeps the box. Replaced boxes are hidden but keep collision.
   - `ADSNightLook` — moon, sky light, height fog (also the sky), unbound post process with fixed exposure. Reads `UDSNightLookSettings` (data asset, optional) and the menu graphics level. Owns `UDSLampLightPool` (nearest-lamp spot lights). Place it at the origin.
   - `DSLook` (`DSLookMaterials.h`) — loads the editor-made `M_DS_Neon`, `M_DS_WetAsphalt`, `M_DS_Concrete` from `/Game/DriftSignal/Materials`, with engine fallbacks.
   - `ADSHUD` — canvas radio, frequencies, ending, title, and pause. No widget assets for those screens.

@@ -248,3 +248,14 @@
 - Concrete pillars under raised roads and pads, under Supports.
 - Sky light 0.08 -> 0.15 so shaded walls are not pure black. Beacon column glow 0.3 -> 0.2.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 27.18 seconds. Not seen on screen.
+
+## 2026-11-20 — Imported models over the graybox
+
+- New `UDSDistrictDressing` data asset and `UDSDistrictDresser` component. Roads use Megascans Asphalt Fresh, pads Airfield Concrete Floor, the ground Concrete Floor, all as ~10 m tiles so the texture repeats at a fixed size. Warehouses use Factory Pack `SM_full_hall`, containers `SM__Container`, hill and raised-pad rails Megascans guardrail, the pier Megascans concrete barrier with granite and metal bollards, pillars Rock Cliff, street lamps `Street_Light_A_01`. Barrel and pallet clusters and puddle decals sit in pad corners and outside every signal ring.
+- Every slot is optional. A missing asset keeps the gray box. Replaced boxes are hidden but keep their collision.
+- New builder parts `Barrier` (pier edge) and `Pillar` (supports).
+- `Config/DefaultDeviceProfiles.ini`: world textures capped at 2048 on Windows (Megascans imported at 8K, Factory Pack at 4K).
+- `Documentation/ASSET_REGISTRY.md` lists all 20 imported packs and the 5 that are not in the project yet (Hall Shell, three container packs, Rusty Metal Barrel).
+- Not placed yet: neon signs, the LED sign, and the vending machine (text and logos not checked), the chain link fence (347,680 triangles), the low-poly barrel set (one merged mesh), Jersey Barrier, guardrail end piece, dirty concrete wall.
+- Third-party packs are not in git.
+- `Build.bat -NoHotReloadFromIDE`: first attempt failed (format string, a local named `Bounds` hiding the component member, `Max3` on mixed types); after the fix `Result: Succeeded`, 6.34 seconds. Not opened in the editor.

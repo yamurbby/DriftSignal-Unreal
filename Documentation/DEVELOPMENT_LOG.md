@@ -558,3 +558,19 @@ Frames every 4 s from the owner's 20:55 recording. Lamps stand along the roads a
 Sky light 0.15 and beacon glow 0.2 are guesses from the last frames, not measured. Window and pillar counts were not computed.
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 27.18 seconds. Not seen on screen.
+
+## 2026-11-20 — Imported models over the graybox
+
+Owner added 19 Fab packs. On 2026-11-18 most of them existed only under `Saved/Autosaves/Game/Fab`, Megascans at 8K (about 800 MB each); the owner saved everything on 2026-11-20. Content now holds Factory Pack (2.1 GB, mostly 4K), Megascans (3.2 GB, 8K), and the smaller packs. Not in the project: Modular Industrial Hall Shell, Shipping Container PBR, Containers, Freight shipping container - Rusted, Rusty Metal Barrel.
+
+Python scripting is off in this project (`PythonScriptPlugin` is `EnabledByDefault: false`), so numbers came from the asset-registry tags stored in each .uasset header: `Triangles`, `ApproxSize`, `Dimensions`, `LODGroup`. A stdlib script read them for 588 assets. Examples: `SM_full_hall` 7,362 triangles, 30.1 x 30.2 x 8 m; `SM__Container` 429 triangles, 5 x 12.1 x 4 m; chain link fence 347,680 triangles; Megascans 3D meshes are Nanite. Megascans surface instances parent `/Game/Fab/Materials/Standard/M_MS_Srf`, whose name table has `Tiling` and `Max Roughness`; those names were not seen working in the editor.
+
+Logo and text check: images embedded in the texture assets were pulled out where present (256 px). Factory Pack decals read HALL 01 to HALL 05 and OIL, no brands. The Neon Signs texture carries Chinese or Japanese characters that are unreadable at that size. The LED sign and vending machine textures had no embedded image to check. Those three are not placed.
+
+Texture cap: `UDeviceProfile::ValidateTextureLODGroups` sorts the profile's own list by group and inserts every missing group from the parent, so a duplicate entry would shift every later group. `[Windows DeviceProfile]` in Base has no texture groups, so listing only World, WorldNormalMap, and WorldSpecular there (enum values 0 to 2) at `MaxLODSize=2048` leaves the rest to GlobalDefaults. WindowsEditor inherits Windows. Megascans and Factory textures report `TEXTUREGROUP_World`.
+
+Collision does not depend on any third-party mesh: the dresser hides replaced part meshes with `SetVisibility(false)`, which keeps their boxes blocking. Bollards, barrels, and pallets get hidden cubes from their bounds.
+
+Street light pivot is taken as the foot of the pole and the arm as the mesh's +Y; `StreetLightYawOffset` turns it if that is wrong. Neither was seen.
+
+`Build.bat -NoHotReloadFromIDE`: first `Result: Failed` (C2664 on a non-literal `FString::Printf` format, C4458 `Bounds` hides `USceneComponent::Bounds`, C2672 `FMath::Max3` with double and float). After the fix, `Result: Succeeded`, 6.34 seconds. Not opened in the editor and not played.

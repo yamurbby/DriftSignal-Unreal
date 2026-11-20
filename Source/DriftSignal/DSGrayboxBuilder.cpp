@@ -1,6 +1,8 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DSGrayboxBuilder.h"
+#include "DSDistrictDresser.h"
+#include "DSDistrictDressing.h"
 #include "DSLookMaterials.h"
 #include "DSSignalData.h"
 #include "DSSignalZone.h"
@@ -35,6 +37,8 @@ namespace DSGraybox
 		case EDSGrayboxPart::LampPole: return TEXT("LampPole");
 		case EDSGrayboxPart::LampHead: return TEXT("LampHead");
 		case EDSGrayboxPart::Window: return TEXT("Window");
+		case EDSGrayboxPart::Barrier: return TEXT("Barrier");
+		case EDSGrayboxPart::Pillar: return TEXT("Pillar");
 		default: return TEXT("Part");
 		}
 	}
@@ -69,6 +73,9 @@ ADSGrayboxBuilder::ADSGrayboxBuilder()
 		}
 		PartMeshes.Add(Mesh);
 	}
+
+	Dresser = CreateDefaultSubobject<UDSDistrictDresser>(TEXT("Dresser"));
+	Dresser->SetupAttachment(Root);
 
 	// The class default fills the arrays. An instance already received that copy, so do not append again.
 	if (Boxes.Num() == 0)
@@ -172,7 +179,7 @@ void ADSGrayboxBuilder::ApplyDefaultLayout()
 	Box(TEXT("Warehouse east"), FVector(111.0f, -75.5f, 6.0f), FVector(68.0f, 35.0f, 12.0f), EDSGrayboxPart::Building);
 	Box(TEXT("Warehouse south"), FVector(89.0f, -148.5f, 6.0f), FVector(118.0f, 43.0f, 12.0f), EDSGrayboxPart::Building);
 	Box(TEXT("Warehouse C"), FVector(291.0f, -100.0f, 6.0f), FVector(58.0f, 100.0f, 12.0f), EDSGrayboxPart::Building);
-	Box(TEXT("Pier barrier"), FVector(0.0f, -207.25f, 0.4f), FVector(500.0f, 0.5f, 0.8f), EDSGrayboxPart::Curb);
+	Box(TEXT("Pier barrier"), FVector(0.0f, -207.25f, 0.4f), FVector(500.0f, 0.5f, 0.8f), EDSGrayboxPart::Barrier);
 
 	constexpr float GroundPadSurface = 0.02f;
 	constexpr float GroundPadThickness = 0.02f;
@@ -250,8 +257,14 @@ void ADSGrayboxBuilder::RebuildGeometry()
 		if (Mesh != nullptr)
 		{
 			Mesh->ClearInstances();
+			Mesh->SetVisibility(true);
 		}
 	}
+	PartBoxes.Reset();
+	PartBoxes.SetNum(PartCount);
+
+	const UDSDistrictDressing& DressingToUse = ResolveDressing();
+	const bool bHallMeshes = bUseDressing && UDSDistrictDresser::WillReplaceBuildings(DressingToUse);
 
 	for (const FDSGrayboxBox& Box : Boxes)
 	{
@@ -271,8 +284,24 @@ void ADSGrayboxBuilder::RebuildGeometry()
 	}
 	AddLamps();
 	AddNeon();
-	AddFacades();
+	if (!bHallMeshes)
+	{
+		// The hall mesh carries its own doors and cladding.
+		AddFacades();
+	}
 	AddSupports();
+
+	if (Dresser != nullptr)
+	{
+		if (bUseDressing)
+		{
+			Dresser->Rebuild(*this, DressingToUse);
+		}
+		else
+		{
+			Dresser->Clear();
+		}
+	}
 
 	RefreshLabels();
 }
@@ -428,6 +457,8 @@ bool ADSGrayboxBuilder::EnsureMeshAndMaterials()
 		case EDSGrayboxPart::Rail:
 		case EDSGrayboxPart::Summit:
 		case EDSGrayboxPart::LampPole:
+		case EDSGrayboxPart::Barrier:
+		case EDSGrayboxPart::Pillar:
 			Base = Concrete != nullptr ? Concrete : Basic;
 			break;
 		case EDSGrayboxPart::Neon:
@@ -443,8 +474,9 @@ bool ADSGrayboxBuilder::EnsureMeshAndMaterials()
 		if (Material == nullptr || Material->Parent != Base)
 		{
 			Material = UMaterialInstanceDynamic::Create(Base, this);
-			Mesh->SetMaterial(0, Material);
 		}
+		// Every rebuild, so a material the dresser put on a part does not outlive the dressing.
+		Mesh->SetMaterial(0, Material);
 		if (Material != nullptr)
 		{
 			const bool bGlow = Neon != nullptr && Base == Neon;
@@ -491,6 +523,14 @@ void ADSGrayboxBuilder::AddPart(EDSGrayboxPart Part, const FVector& CenterMeters
 	const FVector CenterCm = CenterMeters * DSGraybox::CentimetersPerMeter;
 	const FTransform Instance(Rotation, CenterCm, SizeMeters);
 	PartMeshes[Index]->AddInstance(Instance, false);
+
+	if (PartBoxes.IsValidIndex(Index))
+	{
+		FDSPartBox& Placed = PartBoxes[Index].AddDefaulted_GetRef();
+		Placed.CenterMeters = CenterMeters;
+		Placed.SizeMeters = SizeMeters;
+		Placed.Rotation = Rotation;
+	}
 }
 
 void ADSGrayboxBuilder::AddRoad(const FDSGrayboxRoad& Road)
@@ -740,7 +780,7 @@ bool ADSGrayboxBuilder::IsLampBlocked(const FVector& PointMeters, int32 OwnRoadI
 	return false;
 }
 
-void ADSGrayboxBuilder::ComputeLamps(TArray<FLampPlacement>& OutLamps) const
+void ADSGrayboxBuilder::ComputeLamps(TArray<FDSLampPlacement>& OutLamps) const
 {
 	OutLamps.Reset();
 	if (!bStreetLamps || LampSpacingMeters <= 0.0f)
@@ -774,7 +814,7 @@ void ADSGrayboxBuilder::ComputeLamps(TArray<FLampPlacement>& OutLamps) const
 				continue;
 			}
 
-			FLampPlacement Lamp;
+			FDSLampPlacement Lamp;
 			Lamp.BaseMeters = Base;
 			Lamp.HeadMeters = Base + FVector(0.0f, 0.0f, LampHeightMeters) - Right * (Side * LampReachMeters);
 			Lamp.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Right.Y, Right.X));
@@ -785,12 +825,12 @@ void ADSGrayboxBuilder::ComputeLamps(TArray<FLampPlacement>& OutLamps) const
 
 void ADSGrayboxBuilder::AddLamps()
 {
-	TArray<FLampPlacement> Lamps;
+	TArray<FDSLampPlacement> Lamps;
 	ComputeLamps(Lamps);
 
 	constexpr float HeadThickness = 0.18f;
 	constexpr float HeadWidth = 0.5f;
-	for (const FLampPlacement& Lamp : Lamps)
+	for (const FDSLampPlacement& Lamp : Lamps)
 	{
 		const FVector PoleCenter = Lamp.BaseMeters + FVector(0.0f, 0.0f, LampHeightMeters * 0.5f);
 		AddPart(EDSGrayboxPart::LampPole, PoleCenter, FVector(LampPoleWidthMeters, LampPoleWidthMeters, LampHeightMeters), FRotator::ZeroRotator);
@@ -805,11 +845,11 @@ void ADSGrayboxBuilder::AddLamps()
 
 void ADSGrayboxBuilder::AppendLampLightWorldPoints(TArray<FVector>& OutWorldPoints) const
 {
-	TArray<FLampPlacement> Lamps;
+	TArray<FDSLampPlacement> Lamps;
 	ComputeLamps(Lamps);
 
 	const FTransform& ToWorld = GetActorTransform();
-	for (const FLampPlacement& Lamp : Lamps)
+	for (const FDSLampPlacement& Lamp : Lamps)
 	{
 		// Just under the head, so the spot light is not inside the mesh.
 		const FVector LocalMeters = Lamp.HeadMeters - FVector(0.0f, 0.0f, 0.3f);
@@ -977,7 +1017,7 @@ void ADSGrayboxBuilder::AddSupports()
 		{
 			return;
 		}
-		AddPart(EDSGrayboxPart::Curb, FVector(TopMeters.X, TopMeters.Y, Height * 0.5f), FVector(Width, Width, Height), FRotator::ZeroRotator);
+		AddPart(EDSGrayboxPart::Pillar, FVector(TopMeters.X, TopMeters.Y, Height * 0.5f), FVector(Width, Width, Height), FRotator::ZeroRotator);
 	};
 
 	for (int32 RoadIndex = 0; RoadIndex < Roads.Num(); ++RoadIndex)
@@ -1016,6 +1056,29 @@ void ADSGrayboxBuilder::AddSupports()
 	}
 }
 
+const UDSDistrictDressing& ADSGrayboxBuilder::ResolveDressing() const
+{
+	return Dressing != nullptr ? *Dressing : *GetDefault<UDSDistrictDressing>();
+}
+
+const TArray<FDSPartBox>& ADSGrayboxBuilder::GetPartBoxes(EDSGrayboxPart Part) const
+{
+	static const TArray<FDSPartBox> Empty;
+	const int32 Index = PartIndex(Part);
+	return PartBoxes.IsValidIndex(Index) ? PartBoxes[Index] : Empty;
+}
+
+UInstancedStaticMeshComponent* ADSGrayboxBuilder::GetPartMesh(EDSGrayboxPart Part) const
+{
+	const int32 Index = PartIndex(Part);
+	return PartMeshes.IsValidIndex(Index) ? PartMeshes[Index].Get() : nullptr;
+}
+
+void ADSGrayboxBuilder::GetLampPlacements(TArray<FDSLampPlacement>& OutLamps) const
+{
+	ComputeLamps(OutLamps);
+}
+
 FLinearColor ADSGrayboxBuilder::ColorFor(EDSGrayboxPart Part) const
 {
 	switch (Part)
@@ -1033,6 +1096,8 @@ FLinearColor ADSGrayboxBuilder::ColorFor(EDSGrayboxPart Part) const
 	case EDSGrayboxPart::LampPole: return LampPoleColor;
 	case EDSGrayboxPart::LampHead: return LampHeadColor;
 	case EDSGrayboxPart::Window: return WindowColor;
+	case EDSGrayboxPart::Barrier: return CurbColor;
+	case EDSGrayboxPart::Pillar: return CurbColor;
 	default: return RoadColor;
 	}
 }

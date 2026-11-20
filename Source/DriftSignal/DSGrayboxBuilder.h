@@ -8,12 +8,15 @@
 #include "DSGrayboxBuilder.generated.h"
 
 class ADSSignalZone;
+class UDSDistrictDresser;
+class UDSDistrictDressing;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UStaticMesh;
 class UTextRenderComponent;
 
-/** Which instanced mesh a box uses. Water, Neon, LampHead, and Window have no collision. Everything else blocks. */
+/** Which instanced mesh a box uses. Water, Neon, LampHead, and Window have no collision. Everything else blocks.
+ * Barrier is the pier edge and Pillar the hill supports, so the dresser can replace them on their own. */
 UENUM(BlueprintType)
 enum class EDSGrayboxPart : uint8
 {
@@ -29,7 +32,9 @@ enum class EDSGrayboxPart : uint8
 	Neon,
 	LampPole,
 	LampHead,
-	Window
+	Window,
+	Barrier,
+	Pillar
 };
 
 /** One box. Center is the middle of the cube. Sizes are full extents, in meters. */
@@ -190,6 +195,22 @@ struct FDSGrayboxSignal
 	/** Shown on the ending screen. Only the last transmission uses it. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Signal", meta=(MultiLine=true))
 	FText TransmissionText;
+};
+
+/** One box the builder placed, in builder-local meters. The dresser reads these. */
+struct FDSPartBox
+{
+	FVector CenterMeters = FVector::ZeroVector;
+	FVector SizeMeters = FVector::OneVector;
+	FRotator Rotation = FRotator::ZeroRotator;
+};
+
+/** One street lamp: foot of the pole and the point under the head, builder-local meters. */
+struct FDSLampPlacement
+{
+	FVector BaseMeters = FVector::ZeroVector;
+	FVector HeadMeters = FVector::ZeroVector;
+	float Yaw = 0.0f;
 };
 
 /**
@@ -389,16 +410,31 @@ public:
 	/** World positions just under each lamp head, for ADSNightLook's light pool. Computed from the arrays, so it works before BeginPlay. */
 	void AppendLampLightWorldPoints(TArray<FVector>& OutWorldPoints) const;
 
+	/** Imported models and surfaces over the boxes. Empty uses UDSDistrictDressing class defaults. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dressing")
+	TObjectPtr<UDSDistrictDressing> Dressing;
+
+	/** Off shows the plain graybox. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dressing")
+	bool bUseDressing = true;
+
+	/** Boxes placed for one part during the last rebuild. */
+	const TArray<FDSPartBox>& GetPartBoxes(EDSGrayboxPart Part) const;
+
+	UInstancedStaticMeshComponent* GetPartMesh(EDSGrayboxPart Part) const;
+
+	void GetLampPlacements(TArray<FDSLampPlacement>& OutLamps) const;
+
 protected:
 
-	static constexpr int32 PartCount = 13;
+	static constexpr int32 PartCount = 15;
 
-	struct FLampPlacement
-	{
-		FVector BaseMeters;
-		FVector HeadMeters;
-		float Yaw = 0.0f;
-	};
+	UPROPERTY(VisibleAnywhere, Category="Dressing")
+	TObjectPtr<UDSDistrictDresser> Dresser;
+
+	TArray<TArray<FDSPartBox>> PartBoxes;
+
+	const UDSDistrictDressing& ResolveDressing() const;
 
 	UPROPERTY(VisibleAnywhere, Category="Layout")
 	TObjectPtr<USceneComponent> Root;
@@ -431,7 +467,7 @@ protected:
 	void AddPad(const FDSGrayboxPad& Pad);
 	void WarnSignalsOffPads() const;
 	void RefreshPartMeshList();
-	void ComputeLamps(TArray<FLampPlacement>& OutLamps) const;
+	void ComputeLamps(TArray<FDSLampPlacement>& OutLamps) const;
 	bool IsLampBlocked(const FVector& PointMeters, int32 OwnRoadIndex) const;
 	void AddLamps();
 	void AddNeon();
