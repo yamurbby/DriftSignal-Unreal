@@ -6,6 +6,8 @@ This script was written and not run. There is no measured size or duration yet.
 
 ## Before you run it
 
+- The third-party Fab packs are not in git. Package on the machine that has them (see "Setting up the project on a new computer" in `ASSET_REGISTRY.md`), or the build ships the plain graybox.
+
 1. Save the district as `Content/DriftSignal/Graybox` (see `M3_GRAYBOX.md`). The script also accepts `Content/DriftSignal/Maps/Graybox` if that file is the one on disk. It cooks whichever of those two exists, and prefers `Content/DriftSignal/Graybox` when both exist.
 2. Close the Unreal editor. The cook launches `UnrealEditor-Cmd`, and a second editor on this machine will fight it for memory.
 3. Confirm `D:\UE_5.8\Engine\Build\BatchFiles\RunUAT.bat` is the 5.8 install.

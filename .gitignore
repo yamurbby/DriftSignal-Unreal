@@ -27,3 +27,14 @@ Windows/
 # OS
 Thumbs.db
 .DS_Store
+
+# Third-party Fab packs stay on this machine only (owner decision 2026-11-20).
+# The game builds and runs without them: UDSDistrictDressing skips missing assets and keeps the graybox.
+# Back these folders up separately; see Documentation/ASSET_REGISTRY.md for the list.
+/Content/Fab/
+/Content/Factory_Pack_V1/
+/Content/JVAD3D_SimpleWaterPuddles/
+/Content/Wooden_Pallet/
+
+# Local Python cache
+Tools/__pycache__/

@@ -4,7 +4,7 @@ Every external asset used by DRIFT//SIGNAL is listed here before it is imported.
 
 Source for every row is Fab (fab.com), added through the Fab plugin on 2026-11-18. No pack ships a license file inside its folder; "kontrol edilmeli" means the license on the Fab listing page still has to be read and noted here before a public build. Megascans are under the Fab Standard License as of the November 2026 free-again announcement.
 
-Triangle counts and texture sizes are read from each .uasset header (asset registry tags `Triangles`, `Dimensions`), not from the editor. Megascans 3D meshes are Nanite, so their count is the fallback mesh. Textures larger than 2048 are capped to 2048 on Windows by `Config/DefaultDeviceProfiles.ini`; the source files keep their size. Third-party packs are not committed to git yet.
+Triangle counts and texture sizes are read from each .uasset header (asset registry tags `Triangles`, `Dimensions`), not from the editor. Megascans 3D meshes are Nanite, so their count is the fallback mesh. Textures larger than 2048 are capped to 2048 on Windows by `Config/DefaultDeviceProfiles.ini`; the source files keep their size. Third-party packs stay on the owner's machine only: `.gitignore` excludes `Content/Fab/`, `Content/Factory_Pack_V1/`, `Content/JVAD3D_SimpleWaterPuddles/`, and `Content/Wooden_Pallet/` (decision 2026-11-20). They need their own backup. A clone without them builds and shows the graybox. A packaged build has to be made on a machine that has them. A new pack that lands outside these folders must be added to `.gitignore` before the next commit.
 
 | Name | Author | License | Folder (Content/) | Meshes, triangles (LOD0) | Textures | Use | Import status |
 |---|---|---|---|---|---|---|---|
@@ -33,3 +33,42 @@ Triangle counts and texture sizes are read from each .uasset header (asset regis
 | Containers | Lucas Leme Presoto | kontrol edilmeli | - | - | - | Planned | Not in the project |
 | Freight shipping container - Rusted | Sousinho Games | kontrol edilmeli | - | - | - | Planned | Not in the project |
 | Rusty Metal Barrel | Quixel Megascans | kontrol edilmeli | - | - | - | Planned | Not in the project |
+
+## Setting up the project on a new computer
+
+The packs are not in git. After cloning, the game builds and runs as a plain graybox. To get the models back, add these packs from Fab into the project. Folders must match exactly: `UDSDistrictDressing` looks for the assets by path, and an asset in a different folder is treated as missing.
+
+1. Clone the repo, build `DriftSignalEditor` (see `CLAUDE.md`), open `DriftSignal.uproject`.
+2. Open **Window → Fab**, sign in with the same Epic account (the packs are already in that account's Fab library).
+3. Add each pack below with **Add to Project**. For Megascans pick the 2K quality if the plugin offers it (8K works too; the Windows profile caps it at 2048 at runtime, but it takes about 800 MB of disk per asset).
+4. When everything is in: Content Browser → right-click `Content` → **Save All**. Unsaved imports only live in `Saved/Autosaves` and are lost on close.
+5. Check: `git status` should show none of these folders. If a pack landed somewhere else, move it in the editor (right-click → Move) to the folder below, or add its folder to `.gitignore` and to the dressing asset.
+
+| Pack on Fab | Author | Must end up in (Content/) | Used for |
+|---|---|---|---|
+| Factory Pack Vol.1 | MeikWModels | `Factory_Pack_V1/` | Halls, container, barrel |
+| Simple Water Puddles (Free) | JVAD3D Models | `JVAD3D_SimpleWaterPuddles/` | Puddle decals |
+| Free - Warehouse Wooden Pallet | AshenCut | `Wooden_Pallet/` | Pallet stacks |
+| Asphalt Fresh (Megascans) | Quixel | `Fab/Megascans/Surfaces/Asphalt_Fresh_sfrofg0a/` | Roads |
+| Airfield Concrete Floor (Megascans) | Quixel | `Fab/Megascans/Surfaces/Airfield_Concrete_Floor_tlpmfakl/` | Drift pads |
+| Concrete Floor (Megascans) | Quixel | `Fab/Megascans/Surfaces/Concrete_Floor_ucenbgdg/` | Ground |
+| Rock Cliff (Megascans) | Quixel | `Fab/Megascans/Surfaces/Rock_Cliff_xccibbi/` | Hill pillars |
+| Modular Metal Guardrail (Megascans) | Quixel | `Fab/Megascans/3D/Modular_Metal_Guardrail_uh1kbcxga/` | Hill rails |
+| Modular Metal Guardrail End - Piece (Megascans) | Quixel | `Fab/Megascans/3D/Modular_Metal_Guardrail_End_-_Piece_uh1kbgxga/` | Not placed yet |
+| Concrete Barrier (Megascans) | Quixel | `Fab/Megascans/3D/Concrete_Barrier_ubitfhtfa/` | Pier |
+| Granite Bollard (Megascans) | Quixel | `Fab/Megascans/3D/Granite_Bollard_tkkgfaxhx/` | Pier |
+| Metal Bollard (Megascans) | Quixel | `Fab/Megascans/3D/Metal_Bollard_uioiajafa/` | Pier |
+| Free Street Lights Pack 01 | Sat Productions | `Fab/Free_Street_Lights_Pack_01/` | Street lights |
+| Jersey Barrier | ValentinB | `Fab/Jersey_Barrier/` | Not placed yet |
+| Chain Link Fence | ashton3ddesigns | `Fab/Chain_Link_Fence/` | Not placed (too heavy) |
+| FREE Lowpoly Barrels Set | Gamefruit | `Fab/FREE_Lowpoly_Barrels_Set/` | Not placed |
+| Dirty leaking concrete wall | SKRUNDA | `Fab/Dirty_leaking_concrete_wall/` | Not placed yet |
+| Neon Signs | Aroba | `Fab/Neon_Signs/` | Not placed (text to check) |
+| Cyberpunk animated japanese LED neon sign | YD Visual | `Fab/Cyberpunk_animated_japanese_LED_neon_sign/` | Not placed (text to check) |
+| Vending Machine 2 LOWPOLY | sixonetwo | `Fab/Vending_Machine_2_LOWPOLY/` | Not placed (logos to check) |
+
+The Fab plugin also creates `Fab/Materials/`, `Fab/MaterialFunctions/`, `Fab/MaterialParameterCollection/`, and `Fab/Textures/`. The Megascans materials need them; they come back with the first Megascans import.
+
+Only the first 13 rows are needed for the current look. The rest can be skipped on a new machine until they are placed.
+
+Planned, not in the project yet (add the rows above when imported): Modular Industrial Hall Shell (Spec3D), Shipping Container PBR (UE5 SAMPLE) (Sayantan Biswas), Containers (Lucas Leme Presoto), Freight shipping container - Rusted (Sousinho Games), Rusty Metal Barrel (Megascans).
