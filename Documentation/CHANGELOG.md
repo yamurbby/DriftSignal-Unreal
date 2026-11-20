@@ -268,3 +268,14 @@
 - The Lucas row (six 20 ft containers in one mesh) and two Freight Rusted containers stand at their own size between Warehouse C and the pier. Neither fits one yard slot.
 - Pad barrels are Rusty Metal Barrel.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 64.93 seconds. Not opened in the editor.
+
+## 2026-11-20 — Unreal MCP bridge and night look pass
+
+- The editor runs Epic's Unreal MCP server (`ModelContextProtocol` + `AllToolsets`) at `http://127.0.0.1:8000/mcp`. Both plugins are limited to the Editor target in the `.uproject`. `.mcp.json` is committed. Auto start is on in this machine's editor preferences (per user, not in git). `CLAUDE.md` has the MCP working rules.
+- First look at the Graybox night in PIE through MCP. Before: exposure +3 made it read as dusk. The sky was a flat mid purple, the ground pale lavender, containers and the car lit as if in daylight, and no lamp pools were visible.
+- `DA_NightLook` is now assigned to `DSNightLook_1`. It was not assigned before, so class defaults were in use. New values: exposure 1.3, moon 0.25 lux with a bluer color, sky light 0.12, fog color (0.020, 0.010, 0.042), fog density 0.012, max opacity 0.8, contrast 1.15, cooler scene tint, bloom 1.0, lamps 450 cd colored (0.32, 0.58, 1.0).
+- New `DA_DistrictDressing`, assigned to the builder, sets road and pad `Max Roughness` to 0.2 (was 0.4). Everything else stays at class defaults.
+- After: dark purple sky, dark ground, electric-blue roof neon, orange only on unlocked signal rings and beacons. Seen in PIE at the start, at all five signals, and on Warehouse street B.
+- Not solved: at Low quality the engine sets `r.SSR.Quality 0`, so the road shows no reflections and the wet look is weak. The car body reads orange under lamp light.
+- PIE FPS chart in the editor viewport (about 1175x472, not 1080p), Low quality, on an RTX 5050 Laptop GPU, not the RTX 3050 target: before 59.1 FPS (GPU 2.36 ms, render 3.86 ms, game 8.21 ms); after 59.3 FPS (GPU 2.44 ms, render 4.06 ms, game 8.40 ms). Capped at 60 by the editor.
+- No C++ changed. Not built.

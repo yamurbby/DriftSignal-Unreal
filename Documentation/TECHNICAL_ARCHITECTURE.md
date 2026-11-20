@@ -10,7 +10,7 @@ One runtime module, `DriftSignal`. Editor and game targets use `BuildSettingsVer
 
 `DriftSignal.Build.cs` public modules: Core, CoreUObject, Engine, InputCore, EnhancedInput, ChaosVehicles, PhysicsCore, UMG, Slate.
 
-Enabled plugins: `ChaosVehiclesPlugin`, `ModelingToolsEditorMode` (editor only), `GameInputWindows` (Win64). Enhanced Input is a module dependency. The `.uproject` does not list a separate Enhanced Input plugin entry.
+Enabled plugins: `ChaosVehiclesPlugin`, `ModelingToolsEditorMode` (editor only), `GameInputWindows` (Win64), `ModelContextProtocol` and `AllToolsets` (editor only, the Unreal MCP bridge). Enhanced Input is a module dependency. The `.uproject` does not list a separate Enhanced Input plugin entry.
 
 Default map and game mode are still the template until the Graybox level exists:
 

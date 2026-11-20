@@ -66,7 +66,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
 ## Tested vs not tested
 - Compiled and previously run, before the graybox: `DriftSignal.Clarity.Clamps`, `CorrectBand`, `SpinPenalty`, `WrongBand`. Do not launch `UnrealEditor-Cmd` to rerun them unless asked.
 - Compiled on 2026-11-18 and not run: `DriftSignal.Signals.LastTransmissionOpen`, `DriftSignal.Signals.Count`, `DriftSignal.Signals.Ending`.
-- Not seen in the editor from the coding sessions: night look, street lamps, neon, the three project materials (owner steps in `Documentation/EDITOR_STEPS_NIGHT.md`), graybox district, procedural radio, beacons, frequency counter, ending, title, pause, graphics, and the dev commands. The owner checklist is `Documentation/TEST_PLAN_M3.md`.
+- Seen in PIE through MCP on 2026-11-20, Low quality: night look, street lamps, neon, graybox district with Fab dressing, beacons and rings (locked and unlocked), title screen, `ds.Goto`, `ds.ResetSignals`. Not seen from the coding sessions: procedural radio audio, frequency counter, ending, pause, the graphics menu, Medium and High quality. The owner checklist is `Documentation/TEST_PLAN_M3.md`.
 - `DA_Tuning_Default` may still store Handbrake Drift Min Speed 30 (C++ default 25). `DA_Signal_Test` may still store Lock Seconds 3 and decay 0.5. The graybox signals are transient data, not that asset.
 
 ## Unreal API honesty

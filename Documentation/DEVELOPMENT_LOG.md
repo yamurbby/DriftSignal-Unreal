@@ -584,3 +584,17 @@ The Hall Shell's three ready-made halls are Blueprints (`BP_Showcase_Shell_Hall_
 Texture check on the new packs (embedded images, 256 px): Sayantan has small ID-plate markings and no logo; Lucas's six color sheets show no text; Freight Rusted has large white characters on the side that cannot be read at that size.
 
 `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 64.93 seconds, `[6/7] Link [x64] UnrealEditor-DriftSignal.dll`. Not opened in the editor.
+
+## 2026-11-20 — MCP bridge and night look tuning
+
+Setup. The connected editor was checked to be DriftSignal: `/Game/DriftSignal/Materials/M_DS_*` and `BP_DS_SportsCar` exist. `bAutoStartServer` is `UModelContextProtocolSettings` (`config=EditorPerProjectUserSettings`), written through the Config Settings toolset to `Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini`. `ModelContextProtocol` declares Runtime modules, so it needs `TargetAllowList: Editor`. `AllToolsets` is already `EditorOnly` and got the same entry anyway.
+
+Graybox state. `DSGrayboxBuilder_1` and `DSNightLook_1` are in the saved map. The log says "Night look found 73 street lamps." `DSNightLook_1.Settings` was None. `DA_NightLook` held exactly the class defaults. `Dressing` was None, and there was no dressing asset. Fab meshes (Hall Shell walls, containers, street lights, barrels) and the Megascans surfaces showed in the captures. Map check warns that `M_Wooden_Pallet` (third-party, git-ignored) is missing the Instanced Static Meshes usage flag; it was not changed.
+
+The save slot had all six ids locked, so every ring and beacon was blue. The slot was copied to `Saved/MCPShots/savebackup`, `ds.ResetSignals` was run in PIE to see the orange state, and the copy was put back afterwards (byte-identical).
+
+How the pictures were made. In the editor viewport, `stat fps` and `stat unit` typed in the Output Log console did not draw in the PIE viewport capture. FPS came from `startfpschart` / `stopfpschart` instead. Frames are `HighResShot 1920x1080` after `ShowHUD`, one per `ds.Goto N`, plus a PIE start on Warehouse street B (50, -110 m). PIE first started at "max tick rate 3" because the editor was in the background. `bThrottleCPUWhenNotForeground` was turned off for the measurements and back on afterwards. Shots are in `Saved/MCPShots/before` and `Saved/MCPShots/after` (not in git).
+
+Findings. The engine scalability level is Low (`sg.ShadowQuality 0`). That gives `r.SSR.Quality 0`, so `FDSNightQuality::bScreenSpaceReflections` on Low does nothing; a trial with it on was reverted. `MI_sfrofg0a` exposes `Max Roughness`, so the dressing value reaches the road. Lamps at 700 cd and at 450 cd both left the car body orange. The cause is the paint under any bright light, not the lamp color. Warehouse walls facing the moon still read light grey.
+
+Not checked: Medium and High quality, a driving run, the packaged game, and the target RTX 3050 laptop.
