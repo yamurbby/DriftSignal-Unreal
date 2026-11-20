@@ -83,7 +83,7 @@ UDSDistrictDresser::UDSDistrictDresser()
 
 bool UDSDistrictDresser::WillReplaceBuildings(const UDSDistrictDressing& Dressing)
 {
-	return DSDress::LoadIfPresent(Dressing.HallMesh) != nullptr;
+	return DSDress::LoadIfPresent(Dressing.HallWallMesh) != nullptr || DSDress::LoadIfPresent(Dressing.HallMesh) != nullptr;
 }
 
 void UDSDistrictDresser::Clear()
@@ -139,6 +139,7 @@ void UDSDistrictDresser::Rebuild(ADSGrayboxBuilder& Builder, const UDSDistrictDr
 	DressPillars(Builder, Dressing);
 	DressStreetLights(Builder, Dressing);
 	DressPads(Builder, Dressing);
+	DressPlacedProps(Dressing);
 }
 
 UInstancedStaticMeshComponent* UDSDistrictDresser::GetComponent(UStaticMesh* Mesh, UMaterialInterface* Material, bool bCastShadow)
@@ -295,8 +296,167 @@ void UDSDistrictDresser::DressSurfaces(ADSGrayboxBuilder& Builder, const UDSDist
 	}
 }
 
+bool UDSDistrictDresser::DressHallShell(ADSGrayboxBuilder& Builder, const UDSDistrictDressing& Dressing)
+{
+	UStaticMesh* Wall = DSDress::LoadIfPresent(Dressing.HallWallMesh);
+	if (Wall == nullptr)
+	{
+		return false;
+	}
+	UStaticMesh* Plinth = DSDress::LoadIfPresent(Dressing.HallPlinthMesh);
+	UStaticMesh* Corner = DSDress::LoadIfPresent(Dressing.HallCornerMesh);
+	UStaticMesh* Eaves = DSDress::LoadIfPresent(Dressing.HallEavesMesh);
+	UStaticMesh* Door = DSDress::LoadIfPresent(Dressing.HallDoorMesh);
+	UStaticMesh* Roof = DSDress::LoadIfPresent(Dressing.HallRoofMesh);
+
+	auto SizeOf = [](const UStaticMesh* Mesh) { return Mesh->GetBoundingBox().GetSize() / DSDress::Cm; };
+	const FVector WallSize = SizeOf(Wall);
+	const float WallThick = FMath::Max(static_cast<float>(FMath::Min(WallSize.X, WallSize.Y)), 0.05f);
+	const float Panel = FMath::Max(Dressing.HallPanelMeters, 1.0f);
+
+	for (const FDSPartBox& Box : Builder.GetPartBoxes(EDSGrayboxPart::Building))
+	{
+		const FVector Half = Box.SizeMeters * 0.5f;
+		const float Height = Box.SizeMeters.Z;
+		const float PlinthHeight = Plinth != nullptr ? FMath::Min(Dressing.HallPlinthMeters, Height * 0.5f) : 0.0f;
+		const FQuat BoxFrame(Box.Rotation);
+		const FVector Bottom = Box.CenterMeters - BoxFrame.RotateVector(FVector(0.0f, 0.0f, Half.Z));
+
+		// Places a piece in the box frame. LocalCenter is from the middle of the box floor, Size is in the piece's own frame.
+		auto Put = [&](UStaticMesh* Mesh, const FVector& LocalCenter, const FVector& Size, float Yaw)
+		{
+			FDSPartBox Piece;
+			Piece.Rotation = (BoxFrame * FQuat(FRotator(0.0f, Yaw, 0.0f))).Rotator();
+			Piece.SizeMeters = Size;
+			Piece.CenterMeters = Bottom + BoxFrame.RotateVector(LocalCenter);
+			AddInstance(Mesh, nullptr, FitToBox(*Mesh, Piece, false), true);
+		};
+
+		// Faces in the box frame: 0 +Y and 1 -Y run along X; 2 +X and 3 -X run along Y.
+		for (int32 Face = 0; Face < 4; ++Face)
+		{
+			const bool bAlongX = Face < 2;
+			const float Sign = (Face % 2 == 0) ? 1.0f : -1.0f;
+			const float Length = bAlongX ? Box.SizeMeters.X : Box.SizeMeters.Y;
+			const float HalfDepth = bAlongX ? Half.Y : Half.X;
+			// Turns a piece's +Y to face out of the building.
+			float Yaw = bAlongX ? (Sign > 0.0f ? 0.0f : 180.0f) : (Sign > 0.0f ? -90.0f : 90.0f);
+			if (Dressing.bFlipHallWalls)
+			{
+				Yaw += 180.0f;
+			}
+			auto At = [bAlongX, Sign](float Along, float Out, float Up)
+			{
+				return bAlongX ? FVector(Along, Sign * Out, Up) : FVector(Sign * Out, Along, Up);
+			};
+
+			const int32 Panels = FMath::Max(1, FMath::RoundToInt(Length / Panel));
+			const float Width = Length / static_cast<float>(Panels);
+			const float Inset = HalfDepth - WallThick * 0.5f;
+			for (int32 Index = 0; Index < Panels; ++Index)
+			{
+				const float Along = -Length * 0.5f + (static_cast<float>(Index) + 0.5f) * Width;
+				if (Plinth != nullptr)
+				{
+					Put(Plinth, At(Along, Inset, PlinthHeight * 0.5f), FVector(Width, WallThick, PlinthHeight), Yaw);
+				}
+				const float WallHeight = Height - PlinthHeight;
+				Put(Wall, At(Along, Inset, PlinthHeight + WallHeight * 0.5f), FVector(Width, WallThick, WallHeight), Yaw);
+			}
+
+			if (Door != nullptr && Length >= Dressing.HallDoorSpacingMeters)
+			{
+				const FVector DoorSize = SizeOf(Door);
+				const float DoorWidth = static_cast<float>(FMath::Max(DoorSize.X, DoorSize.Y));
+				const float DoorDepth = static_cast<float>(FMath::Min(DoorSize.X, DoorSize.Y));
+				const float DoorHeight = FMath::Min(static_cast<float>(DoorSize.Z), Height - 1.0f);
+				const int32 Doors = FMath::Max(1, FMath::FloorToInt(Length / Dressing.HallDoorSpacingMeters));
+				for (int32 Index = 0; Index < Doors; ++Index)
+				{
+					const float Along = -Length * 0.5f + (static_cast<float>(Index) + 0.5f) * Length / static_cast<float>(Doors);
+					Put(Door, At(Along, HalfDepth + DoorDepth * 0.5f - 0.05f, DoorHeight * 0.5f), FVector(DoorWidth, DoorDepth, DoorHeight), Yaw);
+				}
+			}
+
+			if (Eaves != nullptr)
+			{
+				const FVector EavesSize = SizeOf(Eaves);
+				const float PieceLength = FMath::Max(static_cast<float>(FMath::Max(EavesSize.X, EavesSize.Y)), 0.5f);
+				const float EavesDepth = static_cast<float>(FMath::Min(EavesSize.X, EavesSize.Y));
+				const int32 Pieces = FMath::Max(1, FMath::RoundToInt(Length / PieceLength));
+				const float Step = Length / static_cast<float>(Pieces);
+				for (int32 Index = 0; Index < Pieces; ++Index)
+				{
+					const float Along = -Length * 0.5f + (static_cast<float>(Index) + 0.5f) * Step;
+					Put(Eaves, At(Along, HalfDepth + EavesDepth * 0.5f, Height - EavesSize.Z * 0.5f), FVector(Step, EavesDepth, EavesSize.Z), Yaw);
+				}
+			}
+		}
+
+		if (Corner != nullptr)
+		{
+			const FVector CornerSize = SizeOf(Corner);
+			const float Side = static_cast<float>(FMath::Max(CornerSize.X, CornerSize.Y));
+			for (int32 Index = 0; Index < 4; ++Index)
+			{
+				const float SignX = (Index & 1) ? 1.0f : -1.0f;
+				const float SignY = (Index & 2) ? 1.0f : -1.0f;
+				Put(Corner, FVector(SignX * Half.X, SignY * Half.Y, Half.Z), FVector(Side, Side, Height), 0.0f);
+			}
+		}
+
+		if (Roof != nullptr)
+		{
+			const float Plate = FMath::Max(Dressing.HallRoofTileMeters, 1.0f);
+			const float Thick = FMath::Max(static_cast<float>(SizeOf(Roof).Z), 0.02f);
+			const int32 CountX = FMath::Max(1, FMath::RoundToInt(Box.SizeMeters.X / Plate));
+			const int32 CountY = FMath::Max(1, FMath::RoundToInt(Box.SizeMeters.Y / Plate));
+			const float StepX = Box.SizeMeters.X / static_cast<float>(CountX);
+			const float StepY = Box.SizeMeters.Y / static_cast<float>(CountY);
+			for (int32 X = 0; X < CountX; ++X)
+			{
+				for (int32 Y = 0; Y < CountY; ++Y)
+				{
+					const FVector Local(
+						-Half.X + (static_cast<float>(X) + 0.5f) * StepX,
+						-Half.Y + (static_cast<float>(Y) + 0.5f) * StepY,
+						Height - Thick * 0.5f + 0.02f);
+					Put(Roof, Local, FVector(StepX, StepY, Thick), 0.0f);
+				}
+			}
+		}
+	}
+
+	DSDress::Hide(Builder, EDSGrayboxPart::Building);
+	return true;
+}
+
+void UDSDistrictDresser::DressPlacedProps(const UDSDistrictDressing& Dressing)
+{
+	for (const FDSDressingProp& Prop : Dressing.PlacedProps)
+	{
+		UStaticMesh* Mesh = DSDress::LoadIfPresent(Prop.Mesh);
+		if (Mesh == nullptr)
+		{
+			continue;
+		}
+		const FBox MeshBounds = Mesh->GetBoundingBox();
+		const FQuat Rotation(FRotator(0.0f, Prop.Yaw, 0.0f));
+		const FVector Pivot(MeshBounds.GetCenter().X, MeshBounds.GetCenter().Y, MeshBounds.Min.Z);
+		const FVector Floor = (Prop.LocationMeters + FVector(0.0f, 0.0f, DSDress::GroundLift)) * DSDress::Cm;
+		const FTransform Placed(Rotation, Floor - Rotation.RotateVector(Pivot), FVector::OneVector);
+		AddInstance(Mesh, nullptr, Placed, true);
+		AddCollisionBox(Mesh, Placed);
+	}
+}
+
 void UDSDistrictDresser::DressBuildings(ADSGrayboxBuilder& Builder, const UDSDistrictDressing& Dressing)
 {
+	if (DressHallShell(Builder, Dressing))
+	{
+		return;
+	}
+
 	UStaticMesh* Hall = DSDress::LoadIfPresent(Dressing.HallMesh);
 	if (Hall == nullptr)
 	{
@@ -337,8 +497,10 @@ void UDSDistrictDresser::DressBuildings(ADSGrayboxBuilder& Builder, const UDSDis
 
 void UDSDistrictDresser::DressContainers(ADSGrayboxBuilder& Builder, const UDSDistrictDressing& Dressing)
 {
-	const TArray<UStaticMesh*> Meshes = DSDress::LoadAll(Dressing.ContainerMeshes);
-	if (Meshes.Num() == 0)
+	const TArray<UStaticMesh*> Full = DSDress::LoadAll(Dressing.ContainerMeshes);
+	UStaticMesh* HalfMesh = DSDress::LoadIfPresent(Dressing.HalfContainerMesh);
+	const TArray<UMaterialInterface*> Paints = DSDress::LoadAll(Dressing.ContainerMaterials);
+	if (Full.Num() == 0 && HalfMesh == nullptr)
 	{
 		return;
 	}
@@ -346,14 +508,42 @@ void UDSDistrictDresser::DressContainers(ADSGrayboxBuilder& Builder, const UDSDi
 	const TArray<FDSPartBox>& Boxes = Builder.GetPartBoxes(EDSGrayboxPart::Container);
 	for (int32 Index = 0; Index < Boxes.Num(); ++Index)
 	{
-		UStaticMesh* Mesh = Meshes[DSDress::Hash(Index, 17, 3) % static_cast<uint32>(Meshes.Num())];
+		const uint32 Seed = DSDress::Hash(Index, 17, 3);
 		FDSPartBox Box = Boxes[Index];
 		// Half the stacks face the other way, so doors are not all on one side.
 		if (DSDress::Hash(Index, 5, 11) % 2u == 0u)
 		{
 			Box.Rotation.Yaw += 180.0f;
 		}
-		AddInstance(Mesh, nullptr, FitToBox(*Mesh, Box, true), true);
+		auto PaintFor = [&Paints](uint32 Pick) { return Paints.Num() > 0 ? Paints[Pick % static_cast<uint32>(Paints.Num())] : nullptr; };
+
+		const bool bPair = HalfMesh != nullptr && (Full.Num() == 0 || DSDress::Unit(Seed) < Dressing.HalfContainerShare);
+		if (!bPair)
+		{
+			UStaticMesh* Mesh = Full[Seed % static_cast<uint32>(Full.Num())];
+			AddInstance(Mesh, PaintFor(Seed / 3u), FitToBox(*Mesh, Box, true), true);
+			continue;
+		}
+
+		// Two short containers end to end in one slot, each painted on its own.
+		const bool bLongX = Box.SizeMeters.X >= Box.SizeMeters.Y;
+		const float Length = bLongX ? Box.SizeMeters.X : Box.SizeMeters.Y;
+		constexpr float GapMeters = 0.15f;
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			const float Offset = (Side == 0 ? -0.25f : 0.25f) * Length;
+			FDSPartBox Piece = Box;
+			Piece.CenterMeters = Box.CenterMeters + FQuat(Box.Rotation).RotateVector(bLongX ? FVector(Offset, 0.0f, 0.0f) : FVector(0.0f, Offset, 0.0f));
+			if (bLongX)
+			{
+				Piece.SizeMeters.X = Length * 0.5f - GapMeters;
+			}
+			else
+			{
+				Piece.SizeMeters.Y = Length * 0.5f - GapMeters;
+			}
+			AddInstance(HalfMesh, PaintFor(Seed / 7u + static_cast<uint32>(Side)), FitToBox(*HalfMesh, Piece, true), true);
+		}
 	}
 	DSDress::Hide(Builder, EDSGrayboxPart::Container);
 }

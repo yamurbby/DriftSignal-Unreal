@@ -65,6 +65,9 @@ protected:
 
 	void DressSurfaces(ADSGrayboxBuilder& Builder, const UDSDistrictDressing& Dressing);
 	void DressBuildings(ADSGrayboxBuilder& Builder, const UDSDistrictDressing& Dressing);
+	/** Clads one warehouse box from the Hall Shell pieces. Returns false when the wall piece is missing. */
+	bool DressHallShell(ADSGrayboxBuilder& Builder, const UDSDistrictDressing& Dressing);
+	void DressPlacedProps(const UDSDistrictDressing& Dressing);
 	void DressContainers(ADSGrayboxBuilder& Builder, const UDSDistrictDressing& Dressing);
 	void DressRails(ADSGrayboxBuilder& Builder, const UDSDistrictDressing& Dressing);
 	void DressPier(ADSGrayboxBuilder& Builder, const UDSDistrictDressing& Dressing);

@@ -259,3 +259,12 @@
 - Not placed yet: neon signs, the LED sign, and the vending machine (text and logos not checked), the chain link fence (347,680 triangles), the low-poly barrel set (one merged mesh), Jersey Barrier, guardrail end piece, dirty concrete wall.
 - Third-party packs are not in git.
 - `Build.bat -NoHotReloadFromIDE`: first attempt failed (format string, a local named `Bounds` hiding the component member, `Max3` on mixed types); after the fix `Result: Succeeded`, 6.34 seconds. Not opened in the editor.
+
+## 2026-11-20 — Hall Shell warehouses, mixed containers, rusty barrels
+
+- All five missing packs are in: Modular Industrial Hall Shell (`Content/Spec3d_IndustrialHall`), Shipping Container PBR (`Content/Sayantan`), Containers and Freight Rusted (`Content/Fab/...`), Rusty Metal Barrel (Megascans). The two new top-level folders are git-ignored.
+- Warehouses are clad from Hall Shell pieces: 4 m ribbed panels stretched up from a 2 m plinth, corner trim, eaves trim, roller doors about every 24 m on long walls, roof plates. Factory Pack's `SM_full_hall` stays as the fallback.
+- Container yard: Sayantan 40 ft per slot, or two 20 ft end to end in about 30% of slots, blue and beige paint mixed with a fixed pattern.
+- The Lucas row (six 20 ft containers in one mesh) and two Freight Rusted containers stand at their own size between Warehouse C and the pier. Neither fits one yard slot.
+- Pad barrels are Rusty Metal Barrel.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 64.93 seconds. Not opened in the editor.

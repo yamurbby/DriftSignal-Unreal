@@ -83,7 +83,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
 ## Source control
 - Git + Git LFS. LFS tracks: `*.uasset *.umap *.fbx *.glb *.png *.jpg *.tga *.exr *.wav *.mp3 *.ogg *.blend`.
 - Never commit: `Binaries/ Intermediate/ Saved/ DerivedDataCache/ .vs/ *.sln` (regenerated), packaged builds.
-- Third-party Fab packs stay local and are git-ignored (`Content/Fab/`, `Content/Factory_Pack_V1/`, `Content/JVAD3D_SimpleWaterPuddles/`, `Content/Wooden_Pallet/`). A new pack folder gets an ignore line before any commit. Code must keep working without them.
+- Third-party Fab packs stay local and are git-ignored (`Content/Fab/`, `Content/Factory_Pack_V1/`, `Content/JVAD3D_SimpleWaterPuddles/`, `Content/Wooden_Pallet/`, `Content/Sayantan/`, `Content/Spec3d_IndustrialHall/`). A new pack folder gets an ignore line before any commit. Code must keep working without them.
 
 ## Assets & licensing
 - Every external asset goes in `Documentation/ASSET_REGISTRY.md`: name, source URL, author, license, format, prep status, import status.

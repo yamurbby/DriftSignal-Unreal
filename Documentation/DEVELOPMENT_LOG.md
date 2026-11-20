@@ -574,3 +574,13 @@ Collision does not depend on any third-party mesh: the dresser hides replaced pa
 Street light pivot is taken as the foot of the pole and the arm as the mesh's +Y; `StreetLightYawOffset` turns it if that is wrong. Neither was seen.
 
 `Build.bat -NoHotReloadFromIDE`: first `Result: Failed` (C2664 on a non-literal `FString::Printf` format, C4458 `Bounds` hides `USceneComponent::Bounds`, C2672 `FMath::Max3` with double and float). After the fix, `Result: Succeeded`, 6.34 seconds. Not opened in the editor and not played.
+
+## 2026-11-20 — Hall Shell warehouses, mixed containers, rusty barrels
+
+Header tags: `SM_Container40F` 2.43 x 12.22 x 2.63 m and 12,344 triangles, `SM_Container20F` 2.45 x 6.09 x 2.63 m. The yard slot is 12 x 2.5 x 2.6 m, so a 40 ft fits at almost scale 1 and two 20 ft fit end to end with a 0.15 m gap. Lucas's `containers` is one 37,248-triangle mesh, 17.44 x 6.05 x 2.59 m, with six colored materials: six 20 ft containers side by side. Freight Rusted is 12.85 x 6.70 x 5.93 m, not a single standard container. Both are `PlacedProps` at native scale on open ground at (295, -163), (322, -172), and (274, -182) m, clear of Warehouse C (y >= -150) and the pier roads (x 243-257, y <= -193).
+
+The Hall Shell's three ready-made halls are Blueprints (`BP_Showcase_Shell_Hall_*`), not static meshes, so the dresser assembles each warehouse box from pieces instead: `SM_ShellWallRibbed400x600_01`, `SM_ShellWallGroundPlinth400x200_01`, `SM_ShellTrimCornerFlashing_400_01`, `SM_ShellRoofEavesCladding_800_01`, `SM_ShellDoorRoller600x600_01`, `SM_ShellFloor400x400_01`. Each piece is fitted to its slot by bounds, so the meshes' pivots do not matter. Which side of the wall panel is the ribbed outside was not checked; `bFlipHallWalls` turns all of them.
+
+Texture check on the new packs (embedded images, 256 px): Sayantan has small ID-plate markings and no logo; Lucas's six color sheets show no text; Freight Rusted has large white characters on the side that cannot be read at that size.
+
+`Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 64.93 seconds, `[6/7] Link [x64] UnrealEditor-DriftSignal.dll`. Not opened in the editor.

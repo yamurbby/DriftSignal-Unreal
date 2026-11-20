@@ -4,11 +4,11 @@ Every external asset used by DRIFT//SIGNAL is listed here before it is imported.
 
 Source for every row is Fab (fab.com), added through the Fab plugin on 2026-11-18. No pack ships a license file inside its folder; "kontrol edilmeli" means the license on the Fab listing page still has to be read and noted here before a public build. Megascans are under the Fab Standard License as of the November 2026 free-again announcement.
 
-Triangle counts and texture sizes are read from each .uasset header (asset registry tags `Triangles`, `Dimensions`), not from the editor. Megascans 3D meshes are Nanite, so their count is the fallback mesh. Textures larger than 2048 are capped to 2048 on Windows by `Config/DefaultDeviceProfiles.ini`; the source files keep their size. Third-party packs stay on the owner's machine only: `.gitignore` excludes `Content/Fab/`, `Content/Factory_Pack_V1/`, `Content/JVAD3D_SimpleWaterPuddles/`, and `Content/Wooden_Pallet/` (decision 2026-11-20). They need their own backup. A clone without them builds and shows the graybox. A packaged build has to be made on a machine that has them. A new pack that lands outside these folders must be added to `.gitignore` before the next commit.
+Triangle counts and texture sizes are read from each .uasset header (asset registry tags `Triangles`, `Dimensions`), not from the editor. Megascans 3D meshes are Nanite, so their count is the fallback mesh. Textures larger than 2048 are capped to 2048 on Windows by `Config/DefaultDeviceProfiles.ini`; the source files keep their size. Third-party packs stay on the owner's machine only: `.gitignore` excludes `Content/Fab/`, `Content/Factory_Pack_V1/`, `Content/JVAD3D_SimpleWaterPuddles/`, `Content/Wooden_Pallet/`, `Content/Sayantan/`, and `Content/Spec3d_IndustrialHall/` (decision 2026-11-20). They need their own backup. A clone without them builds and shows the graybox. A packaged build has to be made on a machine that has them. A new pack that lands outside these folders must be added to `.gitignore` before the next commit.
 
 | Name | Author | License | Folder (Content/) | Meshes, triangles (LOD0) | Textures | Use | Import status |
 |---|---|---|---|---|---|---|---|
-| Factory Pack Vol.1 | MeikWModels | Fab listing license, kontrol edilmeli | `Factory_Pack_V1` | 151 meshes, max 17,128, total 211,328 | 97x 4096x4096, 19x 2048x2048, 9x 4096x2048, 8x 1619x1619, 4x 4096x3142, 2x 2725x1598 | Hall (SM_full_hall), container (SM__Container), barrel (SM_barrel_1) | Saved in Content, not in git |
+| Factory Pack Vol.1 | MeikWModels | Fab listing license, kontrol edilmeli | `Factory_Pack_V1` | 151 meshes, max 17,128, total 211,328 | 97x 4096x4096, 19x 2048x2048, 9x 4096x2048, 8x 1619x1619, 4x 4096x3142, 2x 2725x1598 | Fallback hall (SM_full_hall) when the Hall Shell is missing; container and barrel no longer used | Saved in Content, not in git |
 | Simple Water Puddles (Free) | JVAD3D Models | Fab listing license, kontrol edilmeli | `JVAD3D_SimpleWaterPuddles` | none | 8x 4096x4096, 1x 1920x1920 | Puddle decals MI_..._A to H | Saved in Content, not in git |
 | Free - Warehouse Wooden Pallet | AshenCut | Fab listing license, kontrol edilmeli | `Wooden_Pallet` | 1 meshes, max 2,156, total 2,156 | 4x 2048x2048 | Pallet stacks | Saved in Content, not in git |
 | Asphalt Fresh | Quixel Megascans | Fab Standard License (Megascans) | `Fab/Megascans/Surfaces/Asphalt_Fresh_sfrofg0a` | none | 3x 8192x8192 | Road surface | Saved in Content, not in git |
@@ -28,11 +28,11 @@ Triangle counts and texture sizes are read from each .uasset header (asset regis
 | Neon Signs | Aroba | Fab listing license, kontrol edilmeli | `Fab/Neon_Signs` | 1 meshes, max 46,994, total 46,994 | 12x 4096x4096 | Not placed: text in the texture needs checking | Saved in Content, not in git |
 | Cyberpunk animated japanese LED neon sign | YD Visual | Fab listing license, kontrol edilmeli | `Fab/Cyberpunk_animated_japanese_LED_neon_sign` | 2 meshes, max 296, total 328 | 16x 256x512 | Not placed: Japanese text, skeletal mesh | Saved in Content, not in git |
 | Vending Machine 2 LOWPOLY | sixonetwo | Fab listing license, kontrol edilmeli | `Fab/Vending_Machine_2_LOWPOLY` | 1 meshes, max 163, total 163 | 4x 2048x2048 | Not placed: texture not checked for logos | Saved in Content, not in git |
-| Modular Industrial Hall Shell | Spec3D | kontrol edilmeli | - | - | - | Planned | Not in the project |
-| Shipping Container PBR (UE5 SAMPLE) | Sayantan Biswas | kontrol edilmeli | - | - | - | Planned | Not in the project |
-| Containers | Lucas Leme Presoto | kontrol edilmeli | - | - | - | Planned | Not in the project |
-| Freight shipping container - Rusted | Sousinho Games | kontrol edilmeli | - | - | - | Planned | Not in the project |
-| Rusty Metal Barrel | Quixel Megascans | kontrol edilmeli | - | - | - | Planned | Not in the project |
+| Modular Industrial Hall Shell | Spec3D | Fab listing license, kontrol edilmeli (listing is flagged "Generated with AI: Yes") | `Spec3d_IndustrialHall` | 55 meshes, max 950, total 13,672 | 138x 512, 135x 1024, 104x 2048 | Warehouse cladding: ribbed wall, plinth, corner trim, eaves, roller door, roof plates | Saved in Content, git-ignored |
+| Shipping Container PBR (UE5 SAMPLE) | Sayantan Biswas | Fab listing license, kontrol edilmeli | `Sayantan` | 2 meshes: SM_Container40F 12,344, SM_Container20F 10,004 | 7x 2048x2048, 3x 256x256 | Yard: 40 ft per slot or two 20 ft, blue and beige paint. Small ID markings only | Saved in Content, git-ignored |
+| Containers | Lucas Leme Presoto | Fab listing license, kontrol edilmeli | `Fab/Containers` | 1 mesh, 37,248 (six 20 ft containers merged, 17.4 x 6.1 x 2.6 m) | 11x 2048x2048 | Dock group near the pier, own size. No logos seen | Saved in Content, git-ignored |
+| Freight shipping container - Rusted | Sousinho Games | Fab listing license, kontrol edilmeli | `Fab/Freight_shipping_container_-_Rusted` | 1 mesh, 11,098 (12.9 x 6.7 x 5.9 m) | 6x 4096x4096, 3x 2048x2048 | Two at the dock, own size. Large white markings on the side, not readable at thumbnail size: check | Saved in Content, git-ignored |
+| Rusty Metal Barrel | Quixel Megascans | Fab Standard License (Megascans) | `Fab/Megascans/3D/Rusty_Metal_Barrel_teraccgda` | 1 mesh, 3,348 (Nanite) | 3x 8192x8192 | Barrels in pad corners | Saved in Content, git-ignored |
 
 ## Setting up the project on a new computer
 
@@ -46,9 +46,14 @@ The packs are not in git. After cloning, the game builds and runs as a plain gra
 
 | Pack on Fab | Author | Must end up in (Content/) | Used for |
 |---|---|---|---|
-| Factory Pack Vol.1 | MeikWModels | `Factory_Pack_V1/` | Halls, container, barrel |
+| Factory Pack Vol.1 | MeikWModels | `Factory_Pack_V1/` | Fallback hall only |
 | Simple Water Puddles (Free) | JVAD3D Models | `JVAD3D_SimpleWaterPuddles/` | Puddle decals |
 | Free - Warehouse Wooden Pallet | AshenCut | `Wooden_Pallet/` | Pallet stacks |
+| Modular Industrial Hall Shell | Spec3D | `Spec3d_IndustrialHall/` | Warehouses |
+| Shipping Container PBR (UE5 SAMPLE) | Sayantan Biswas | `Sayantan/` | Container yard |
+| Containers | Lucas Leme Presoto | `Fab/Containers/` | Dock container group |
+| Freight shipping container - Rusted | Sousinho Games | `Fab/Freight_shipping_container_-_Rusted/` | Dock containers |
+| Rusty Metal Barrel (Megascans) | Quixel | `Fab/Megascans/3D/Rusty_Metal_Barrel_teraccgda/` | Pad barrels |
 | Asphalt Fresh (Megascans) | Quixel | `Fab/Megascans/Surfaces/Asphalt_Fresh_sfrofg0a/` | Roads |
 | Airfield Concrete Floor (Megascans) | Quixel | `Fab/Megascans/Surfaces/Airfield_Concrete_Floor_tlpmfakl/` | Drift pads |
 | Concrete Floor (Megascans) | Quixel | `Fab/Megascans/Surfaces/Concrete_Floor_ucenbgdg/` | Ground |
@@ -69,6 +74,5 @@ The packs are not in git. After cloning, the game builds and runs as a plain gra
 
 The Fab plugin also creates `Fab/Materials/`, `Fab/MaterialFunctions/`, `Fab/MaterialParameterCollection/`, and `Fab/Textures/`. The Megascans materials need them; they come back with the first Megascans import.
 
-Only the first 13 rows are needed for the current look. The rest can be skipped on a new machine until they are placed.
+The current look needs the first 18 rows. The rest can be skipped on a new machine until they are placed.
 
-Planned, not in the project yet (add the rows above when imported): Modular Industrial Hall Shell (Spec3D), Shipping Container PBR (UE5 SAMPLE) (Sayantan Biswas), Containers (Lucas Leme Presoto), Freight shipping container - Rusted (Sousinho Games), Rusty Metal Barrel (Megascans).

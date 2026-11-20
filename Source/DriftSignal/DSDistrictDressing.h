@@ -9,6 +9,23 @@
 class UMaterialInterface;
 class UStaticMesh;
 
+/** A model placed at its own size somewhere in the district, builder-local meters. */
+USTRUCT(BlueprintType)
+struct FDSDressingProp
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Prop")
+	TSoftObjectPtr<UStaticMesh> Mesh;
+
+	/** Ground point under the middle of the mesh. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Prop")
+	FVector LocationMeters = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Prop")
+	float Yaw = 0.0f;
+};
+
 /**
  * Which imported models and surfaces replace the graybox boxes. Every slot is optional: an empty slot,
  * or a path whose asset is not in the project, keeps the gray box for that job. Paths are soft, so a
@@ -68,13 +85,74 @@ public:
 
 	// Models
 
-	/** Placed in tiles over every warehouse box. Window bands, pilasters, and doors are skipped while this loads. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models")
+	// Warehouses. When the Hall Shell wall piece loads, every warehouse box is clad from these pieces.
+	// Otherwise HallMesh is stretched over it in tiles. Window bands, pilasters, and doors are skipped either way.
+
+	/** Ribbed wall panel, stretched up from the plinth to the roof. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Warehouses")
+	TSoftObjectPtr<UStaticMesh> HallWallMesh;
+
+	/** Concrete plinth panel along the bottom of every wall. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Warehouses")
+	TSoftObjectPtr<UStaticMesh> HallPlinthMesh;
+
+	/** Corner trim, stretched to the wall height. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Warehouses")
+	TSoftObjectPtr<UStaticMesh> HallCornerMesh;
+
+	/** Eaves trim along the top of every wall. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Warehouses")
+	TSoftObjectPtr<UStaticMesh> HallEavesMesh;
+
+	/** Roller door set on long walls. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Warehouses")
+	TSoftObjectPtr<UStaticMesh> HallDoorMesh;
+
+	/** Flat plates tiled over the roof. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Warehouses")
+	TSoftObjectPtr<UStaticMesh> HallRoofMesh;
+
+	/** Turn every wall piece around if the ribbed face points into the building. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Warehouses")
+	bool bFlipHallWalls = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Warehouses", meta=(ClampMin="1.0"))
+	float HallPanelMeters = 4.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Warehouses", meta=(ClampMin="0.0"))
+	float HallPlinthMeters = 2.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Warehouses", meta=(ClampMin="1.0"))
+	float HallRoofTileMeters = 4.0f;
+
+	/** Walls at least this long get a roller door about every this many meters. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Warehouses", meta=(ClampMin="8.0"))
+	float HallDoorSpacingMeters = 24.0f;
+
+	/** Fallback when the Hall Shell pieces are missing: one hall mesh stretched over each tile. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Warehouses")
 	TSoftObjectPtr<UStaticMesh> HallMesh;
 
-	/** One is picked per container slot with a fixed pattern. */
+	// Containers
+
+	/** Full-length containers, fitted to each yard slot. One is picked per slot with a fixed pattern. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models")
 	TArray<TSoftObjectPtr<UStaticMesh>> ContainerMeshes;
+
+	/** Paint variants put on ContainerMeshes. Empty keeps each mesh's own material. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models")
+	TArray<TSoftObjectPtr<UMaterialInterface>> ContainerMaterials;
+
+	/** Half-length container; a slot can hold two of these instead of one long one. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models")
+	TSoftObjectPtr<UStaticMesh> HalfContainerMesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float HalfContainerShare = 0.3f;
+
+	/** Models at their own size and place, such as container groups that do not fit a yard slot. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models")
+	TArray<FDSDressingProp> PlacedProps;
 
 	/** Tiled along every rail: hill road edges and raised pad edges. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models")
