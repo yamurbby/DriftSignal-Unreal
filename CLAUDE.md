@@ -53,6 +53,12 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
 - Do not edit `.uasset` or `.umap` as text. New `UPROPERTY` defaults do not override values already saved on an asset.
 - Packaging, not part of a normal compile: `Tools/package_win64.bat`. It was written and not run. The Graybox map must exist first. See `Documentation/PACKAGING.md`.
 
+## Unreal MCP (editor bridge)
+- The DriftSignal editor runs Epic's `ModelContextProtocol` server with `AllToolsets` at `http://127.0.0.1:8000/mcp` (`.mcp.json`, server name `unreal-mcp`). Both plugins have `TargetAllowList: Editor` in the `.uproject`, so they are not in a packaged game. Auto start is the per-user editor preference `bAutoStartServer` (`Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini`, not in git).
+- Scene and asset work (placing actors, data asset values, material instances, saving maps, viewport captures, PIE checks) goes through MCP, not editor click-steps for the owner, when the editor is connected. Check with `get_current_level` / `find_assets` that the connected editor is DriftSignal first.
+- Before any C++ change: ask the owner to close the editor, then build with `Build.bat` (command above). Do not rely on Live Coding.
+- Send one MCP call at a time and wait for its result. Split long jobs (many actors, many assets, long PIE runs) into small calls.
+
 ## Console
 - `ds.HUD` (default 1) shows the radio HUD. `ds.DriftDebug` (default 0) shows the drift readout. `ds.Telemetry` (default 1) writes `Saved/Telemetry/drift_<timestamp>.csv`.
 - Development only, registered with `FAutoConsoleCommandWithWorldAndArgs` because `UFUNCTION(Exec)` cannot sit inside `#if`: `ds.Goto N` (1-based), `ds.ResetSignals`, `ds.UnlockAll` (skips the last transmission), `ds.Respawn`. Shipping does not register them.
