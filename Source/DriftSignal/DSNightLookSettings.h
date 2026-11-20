@@ -94,6 +94,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Fog", meta=(ClampMin="0.0", ClampMax="1.0"))
 	float FogMaxOpacity = 0.85f;
 
+	/** Meters from the camera past which nothing is fogged, so the sky sphere keeps its own colors. 0 fogs everything. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Fog", meta=(ClampMin="0.0"))
+	float FogCutoffDistanceMeters = 5000.0f;
+
 	/** A thin high layer so the sky overhead stays dark purple instead of black. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Fog", meta=(ClampMin="0.0"))
 	float HighFogDensity = 0.0015f;

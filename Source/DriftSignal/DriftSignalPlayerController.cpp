@@ -33,7 +33,7 @@ void ADriftSignalPlayerController::BeginPlay()
 	{
 		ClientSetHUD(ADSHUD::StaticClass());
 		bShouldPerformFullTickWhenPaused = true;
-		EnsureLowGraphicsOnFirstRun();
+		EnsureDefaultGraphicsOnFirstRun();
 		OpenTitle();
 	}
 	
@@ -441,13 +441,13 @@ void ADriftSignalPlayerController::ApplyGraphicsLevel(int32 Level)
 	GConfig->Flush(false, GGameUserSettingsIni);
 }
 
-void ADriftSignalPlayerController::EnsureLowGraphicsOnFirstRun()
+void ADriftSignalPlayerController::EnsureDefaultGraphicsOnFirstRun()
 {
 	bool bChosen = false;
 	GConfig->GetBool(TEXT("DriftSignal.Menu"), TEXT("bGraphicsChosen"), bChosen, GGameUserSettingsIni);
 	if (!bChosen)
 	{
-		ApplyGraphicsLevel(0);
+		ApplyGraphicsLevel(FirstRunGraphicsLevel);
 	}
 }
 

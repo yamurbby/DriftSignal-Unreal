@@ -598,3 +598,19 @@ How the pictures were made. In the editor viewport, `stat fps` and `stat unit` t
 Findings. The engine scalability level is Low (`sg.ShadowQuality 0`). That gives `r.SSR.Quality 0`, so `FDSNightQuality::bScreenSpaceReflections` on Low does nothing; a trial with it on was reverted. `MI_sfrofg0a` exposes `Max Roughness`, so the dressing value reaches the road. Lamps at 700 cd and at 450 cd both left the car body orange. The cause is the paint under any bright light, not the lamp color. Warehouse walls facing the moon still read light grey.
 
 Not checked: Medium and High quality, a driving run, the packaged game, and the target RTX 3050 laptop.
+
+## 2026-11-21 — Night sky sphere, fog cutoff, Medium first run
+
+Sky. Before this, the fog inscattering color was the sky, so it read as flat purple. Engine content checked on disk: `/Engine/EngineSky/SM_SkySphere` (about 82 m across per the asset tags, 3,968 triangles), `T_Sky_Stars` (512 px DXT1), `T_Sky_Clouds_M` (2048x1024 grayscale). `UExponentialHeightFogComponent::FogCutoffDistance` ("Scene elements past this distance will not have fog applied") and `SetFogCutoffDistance` are in `ExponentialHeightFogComponent.h` in 5.8. `ADSNightLook` hides only directional lights, sky lights, height fog, and sky atmosphere at BeginPlay, so a static mesh sky is untouched.
+
+`M_DS_NightSky` was built through MCP: unlit, `bIsSky`, two-sided, one `MaterialExpressionCustom` with 12 inputs. The node takes `CameraVectorWS`, six vector parameters (ZenithColor, HorizonColor, CityGlowColor, CloudColor, MoonDirection, MoonColor), two scalars (StarIntensity 0.9, CloudAmount 0.7), two texture objects, and Time. The Custom node's `Inputs` array could not be set in one write ("elements changed alongside the size change"); it was renamed in place, then grown by one each time. Stars use a lat-long UV tiled 16x8. A first pass at 6x3 gave large blobs, and the moon halo was too big; both were reduced. The moon is a disk at about 1.2 degrees, 15 degrees up, at the yaw of the moon light. The light itself is 45 degrees up.
+
+`MoonDirection` is a hand-set copy of `MoonRotation`. Changing the moon yaw in `DA_NightLook` needs the material parameter changed too.
+
+Car. `SKM_SportsCar` only has WorldGrid; the body is `chassis_Main` (`SM_SportsCar`, slot 1 `MI_SportsCarBody`, Paint Tint (1, 0.095, 0)). That tint, not the lamps, was the orange. Tints tried: 0.11 metallic 0.85 (black at night), 0.55 metallic 0.4 (white under lamps), then 0.42.
+
+C++ (editor closed by the owner): `FirstRunGraphicsLevel` on the controller, `FogCutoffDistanceMeters` on the settings asset. Build succeeded. To exercise the first-run path, `[DriftSignal.Menu] bGraphicsChosen` was removed from this machine's `Saved/Config/WindowsEditor/GameUserSettings.ini` while the editor was closed. A backup is in `Saved/MCPShots/savebackup`. PIE then applied the `@1` scalability sections and wrote the flag back. `sg.ShadowQuality 1`, `r.SSR.Quality 2`, `r.ScreenPercentage 71`, `r.AntiAliasingMethod 4`, GI 0, `r.RayTracing 0`. The MCP server answered after the editor restart without a manual start, so auto start works.
+
+Shots (`Saved/MCPShots/sky_before`, `sky_after`): start, Harbor Static, LAST TRANSMISSION, Warehouse street B. Before is the 2026-11-20 Low pass. After is Medium in a 1920x1080 floating PIE window. `stopfpschart` in the floating window reported render thread 0.00 ms, so that number is not used. The signal save slot was reset for the orange state and put back byte-identical afterwards. The PIE window size and the background throttle went back to 1280x720 and on.
+
+Not checked: High quality, Low with the new sky, driving, the packaged game, the RTX 3050 laptop. `FogCutoffDistance` on the `DSNightLook_1.Fog` instance was also set to 500000 in the map during preview. The settings asset now sets the same value at BeginPlay.

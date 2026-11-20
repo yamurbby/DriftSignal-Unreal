@@ -1,3 +1,211 @@
 # Playtest log
 
 Each entry is appended when an Editor or Development session ends. Shipping builds do not write here.
+## 2026-11-18 18:09  v11  e34e285
+
+DRIFT//SIGNAL session
+length 115.1s
+drifts 14  clean 11  spins 2
+drift duration  median 0.99s  max 3.63s
+drifting  SHALLOW 4.7s  MID 5.0s  DEEP 6.9s  other 0.5s
+Test Signal  need SHALLOW
+  inside 86.1s  drifting 12.2s  max clarity 100%  locked yes (already saved)  wrong-band 67%
+
+## 2026-11-18 18:11  v11  e34e285
+
+DRIFT//SIGNAL session
+length 24.6s
+drifts 2  clean 1  spins 1
+drift duration  median 2.14s  max 3.15s
+drifting  SHALLOW 1.0s  MID 0.8s  DEEP 2.5s  other 0.0s
+First Contact  need DEEP
+  inside 2.9s  drifting 1.0s  max clarity 25%  locked no  wrong-band 78%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+
+## 2026-11-18 18:13  v11  e34e285
+
+DRIFT//SIGNAL session
+length 122.9s
+drifts 6  clean 4  spins 2
+drift duration  median 1.08s  max 7.35s
+drifting  SHALLOW 2.0s  MID 2.5s  DEEP 9.7s  other 0.1s
+First Contact  need DEEP
+  inside 8.2s  drifting 4.7s  max clarity 100%  locked yes at 25.0s  wrong-band 34%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 30.7s  drifting 1.3s  max clarity 21%  locked no  wrong-band 95%
+Switchback  need DEEP
+  inside 13.1s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+
+## 2026-11-18 18:57  v11  1c78dc0
+
+DRIFT//SIGNAL session
+length 76.3s
+drifts 6  clean 6  spins 0
+drift duration  median 3.70s  max 15.93s
+drifting  SHALLOW 3.1s  MID 3.1s  DEEP 27.6s  other 0.2s
+First Contact  need DEEP
+  inside 14.2s  drifting 10.7s  max clarity 100%  locked yes (already saved)  wrong-band 24%
+Harbor Static  need MID
+  inside 5.3s  drifting 4.1s  max clarity 100%  locked yes at 52.5s  wrong-band 81%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+
+## 2026-11-18 19:00  v11  1c78dc0
+
+DRIFT//SIGNAL session
+length 157.2s
+drifts 9  clean 7  spins 2
+drift duration  median 1.90s  max 3.68s
+drifting  SHALLOW 5.7s  MID 3.9s  DEEP 8.5s  other 0.0s
+First Contact  need DEEP
+  inside 3.2s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
+Harbor Static  need MID
+  inside 7.8s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 4.7s  drifting 4.2s  max clarity 100%  locked yes at 48.1s  wrong-band 81%
+Switchback  need DEEP
+  inside 17.6s  drifting 5.0s  max clarity 100%  locked yes at 115.3s  wrong-band 49%
+LAST TRANSMISSION  need MID
+  inside 9.4s  drifting 5.8s  max clarity 100%  locked yes at 148.5s  wrong-band 80%
+
+## 2026-11-18 19:54  v11  f0f7eae
+
+DRIFT//SIGNAL session
+length 72.4s
+drifts 4  clean 4  spins 0
+drift duration  median 4.34s  max 6.63s
+drifting  SHALLOW 2.3s  MID 3.7s  DEEP 11.4s  other 0.0s
+First Contact  need DEEP
+  inside 19.9s  drifting 5.6s  max clarity 100%  locked yes (already saved)  wrong-band 42%
+Harbor Static  need MID
+  inside 1.5s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 4.6s  drifting 2.1s  max clarity 100%  locked yes (already saved)  wrong-band 76%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+
+## 2026-11-18 19:55  v11  f0f7eae
+
+DRIFT//SIGNAL session
+length 47.6s
+drifts 2  clean 1  spins 1
+drift duration  median 0.37s  max 0.72s
+drifting  SHALLOW 0.2s  MID 0.5s  DEEP 0.0s  other 0.1s
+First Contact  need DEEP
+  inside 3.2s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
+Harbor Static  need MID
+  inside 1.4s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+
+## 2026-11-18 20:01  v11  d404dff
+
+DRIFT//SIGNAL session
+length 47.7s
+drifts 0  clean 0  spins 0
+drift duration  median 0.00s  max 0.00s
+drifting  SHALLOW 0.0s  MID 0.0s  DEEP 0.0s  other 0.0s
+First Contact  need DEEP
+  inside 28.2s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+
+## 2026-11-18 20:06  v11  a0558f4
+
+DRIFT//SIGNAL session
+length 90.3s
+drifts 0  clean 0  spins 0
+drift duration  median 0.00s  max 0.00s
+drifting  SHALLOW 0.0s  MID 0.0s  DEEP 0.0s  other 0.0s
+First Contact  need DEEP
+  inside 3.2s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
+Harbor Static  need MID
+  inside 20.1s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 1.0s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+
+## 2026-11-18 20:54  v11  547f9fc
+
+DRIFT//SIGNAL session
+length 0.2s
+drifts 0  clean 0  spins 0
+drift duration  median 0.00s  max 0.00s
+drifting  SHALLOW 0.0s  MID 0.0s  DEEP 0.0s  other 0.0s
+First Contact  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+
+## 2026-11-18 20:55  v11  547f9fc
+
+DRIFT//SIGNAL session
+length 90.5s
+drifts 4  clean 3  spins 1
+drift duration  median 2.35s  max 3.68s
+drifting  SHALLOW 2.0s  MID 2.0s  DEEP 6.6s  other 0.0s
+First Contact  need DEEP
+  inside 3.8s  drifting 1.7s  max clarity 100%  locked yes (already saved)  wrong-band 45%
+Harbor Static  need MID
+  inside 3.9s  drifting 1.6s  max clarity 100%  locked yes (already saved)  wrong-band 78%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Switchback  need DEEP
+  inside 6.4s  drifting 1.8s  max clarity 100%  locked yes (already saved)  wrong-band 42%
+LAST TRANSMISSION  need MID
+  inside 2.7s  drifting 2.7s  max clarity 100%  locked yes (already saved)  wrong-band 91%
+
+## 2026-11-18 21:09  v11  547f9fc
+
+DRIFT//SIGNAL session
+length 69.1s
+drifts 1  clean 1  spins 0
+drift duration  median 3.03s  max 3.03s
+drifting  SHALLOW 0.6s  MID 0.5s  DEEP 2.0s  other 0.0s
+First Contact  need DEEP
+  inside 3.8s  drifting 2.2s  max clarity 100%  locked yes (already saved)  wrong-band 36%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 3.8s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+

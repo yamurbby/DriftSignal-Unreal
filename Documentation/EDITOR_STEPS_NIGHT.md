@@ -69,7 +69,7 @@ Bu malzeme kaydedildiğinde sinyal halkaları ve fenerler bunu kullanır. "Emiss
 
 ## D. Kontrol
 
-1. Editör görüntüsü: zemin ve gökyüzü koyu mor, ufukta mor sis. Yollar boyunca direkler, depoların çatı kenarında ince mavi çizgiler, konteyner sahasının etrafında yerde mavi çizgi.
+1. Editör görüntüsü: zemin koyu, gökyüzü tepede neredeyse siyah lacivert, ufukta hafif sıcak parlama, yıldızlar ve ay (2026-11-21 itibarıyla `DS_NightSkySphere`). Yollar boyunca direkler, depoların çatı kenarında ince mavi çizgiler, konteyner sahasının etrafında yerde mavi çizgi.
 2. **Play** → TUNE IN. Araba ilerledikçe yakındaki lambaların altında mavi-beyaz ışık havuzları yanar. Uzaktakiler yumuşakça söner. Bu bilerek böyle (aynı anda en fazla 4 / 8 / 12 ışık).
 3. Turuncu renk sadece sinyal halkalarında ve fenerlerde olmalı. Başka turuncu bir şey görürsen bana söyle.
 4. Esc → **GRAPHICS** → LOW / MEDIUM / HIGH değiştir. Yaklaşık yarım saniye içinde gölgeler, yansımalar ve yanan lamba sayısı değişmeli. (Lambalar oyun devam edince yeniden dağılır.)

@@ -64,3 +64,7 @@ Garage, customization, multiple cars, highway, replay, save system beyond "signa
 2. Exams / school load → keep each work session to one small, buildable feature.
 3. Car mesh → Chaos vehicle setup is a time sink → decision gate, template car fallback.
 4. Audio licensing → only use WeLoveIndies tracks whose license allows it; voice lines can be self-recorded.
+
+## Status log
+- **2026-11-17 (day 1, Cursor):** M0 done (git + LFS, docs). M1 mostly done: `ADSVehiclePawn` (child of template sports car), `UDSVehicleTuning` data asset, `UDSDriftComponent` (slip/bands/SPIN), handbrake drift trigger, speed retention, keyboard drift angle controller (steer selects DEEP/MID/SHALLOW), CSV telemetry (`Saved/Telemetry`). Best drift 5.4 s. Remaining M1: final tuning pass (see TUNING_NOTES.md). Repo pushed: github.com/yamurbby/DriftSignal (private), commit a1efea8.
+- Next: finish M1 tuning → start M2 (Signal Lock prototype).

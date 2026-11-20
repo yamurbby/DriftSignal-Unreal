@@ -43,7 +43,7 @@ The drivable Blueprint is the sports-car pawn wired to `DA_Tuning_Default`.
 
 ## Night look
 
-`ADSNightLook` (one per level, at the origin) owns a movable moon (`UDirectionalLightComponent`), a sky light on the engine `GrayTextureCube` tinted purple, an `UExponentialHeightFogComponent` with a second thin high layer, an unbound `UPostProcessComponent`, and `UDSLampLightPool`. There is no sky atmosphere; the height fog paints the sky. Post process: manual exposure with the physical camera off (EV100 0 plus `ExposureCompensation`), bloom, tint, saturation, contrast, vignette, dynamic GI None, reflections Screen Space or None.
+`ADSNightLook` (one per level, at the origin) owns a movable moon (`UDirectionalLightComponent`), a sky light on the engine `GrayTextureCube` tinted purple, an `UExponentialHeightFogComponent` with a second thin high layer, an unbound `UPostProcessComponent`, and `UDSLampLightPool`. There is no sky atmosphere. The sky is a separate mesh in the map: `DS_NightSkySphere` (engine `SM_SkySphere`, scale 250, about 10 km radius, no collision, no shadow) with `/Game/DriftSignal/Materials/M_DS_NightSky`, an unlit Is Sky material built from one Custom node (zenith and horizon colors, warm city glow near the horizon, `T_Sky_Stars`, slowly panning `T_Sky_Clouds_M`, a moon disk and halo at `MoonDirection`). The fog stops at `FogCutoffDistanceMeters` (5000 m), so it covers distant buildings but not the sphere. `MoonDirection` is not driven by code; keep its yaw matched to `MoonRotation`. Post process: manual exposure with the physical camera off (EV100 0 plus `ExposureCompensation`), bloom, tint, saturation, contrast, vignette, dynamic GI None, reflections Screen Space or None.
 
 Values come from `UDSNightLookSettings` (a `UPrimaryDataAsset`; with none assigned, its class defaults). `FDSNightQuality` Low / Medium / High sets lamp light count (4 / 8 / 12), moon shadows and distance, cascades, SSR, and volumetric fog (High only). The actor polls `UGameUserSettings::GetOverallScalabilityLevel` every 0.5 s, also while paused, and reapplies on a change. At BeginPlay it hides every other directional light, sky light, height fog, and sky atmosphere component in the level.
 
@@ -72,7 +72,7 @@ Values come from `UDSNightLookSettings` (a `UPrimaryDataAsset`; with none assign
 
 The controller creates boolean input actions and two mapping contexts at runtime. The pause context (Escape) stays mapped. The arrow and Enter context exists only while a menu is open. Vehicle contexts are removed rather than calling `DisableInput`, because both sets bind the same Enhanced Input component. Title does not call `SetPause`. Pause does, and `bShouldPerformFullTickWhenPaused` stays true. Opening a menu calls `SilenceZones` so audio stops even though a paused actor does not tick.
 
-Graphics uses `UGameUserSettings::SetOverallScalabilityLevel` 0, 1, and 2. The first run writes Low when `DriftSignal.Menu` / `bGraphicsChosen` is missing from `GGameUserSettingsIni`.
+Graphics uses `UGameUserSettings::SetOverallScalabilityLevel` 0, 1, and 2. The first run writes `FirstRunGraphicsLevel` (default 1, Medium; `EditDefaultsOnly` on the controller) when `DriftSignal.Menu` / `bGraphicsChosen` is missing from `GGameUserSettingsIni`.
 
 ## Dev commands and packaging
 

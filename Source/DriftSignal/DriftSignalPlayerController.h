@@ -75,6 +75,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Vehicle|UI")
 	TSubclassOf<UDriftSignalUI> VehicleUIClass;
 
+	/** Graphics level (0 Low, 1 Medium, 2 High) applied when the player has never picked one in the menu. */
+	UPROPERTY(EditDefaultsOnly, Category="Menu", meta=(ClampMin="0", ClampMax="2"))
+	int32 FirstRunGraphicsLevel = 1;
+
 	/** Pointer to the UI widget */
 	UPROPERTY()
 	TObjectPtr<UDriftSignalUI> VehicleUI;
@@ -123,7 +127,7 @@ protected:
 	void MenuAccept();
 	void MenuBack();
 	void ApplyGraphicsLevel(int32 Level);
-	void EnsureLowGraphicsOnFirstRun();
+	void EnsureDefaultGraphicsOnFirstRun();
 	void PlaceCar(const FVector& Location, const FRotator& Rotation);
 
 	EDSMenuMode MenuMode = EDSMenuMode::Title;

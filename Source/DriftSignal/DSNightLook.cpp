@@ -148,6 +148,7 @@ void ADSNightLook::ApplyLook(int32 QualityLevel)
 		Fog->SetFogHeightFalloff(S.FogHeightFalloff);
 		Fog->SetStartDistance(S.FogStartDistanceMeters * DSNight::CentimetersPerMeter);
 		Fog->SetFogMaxOpacity(S.FogMaxOpacity);
+		Fog->SetFogCutoffDistance(S.FogCutoffDistanceMeters * DSNight::CentimetersPerMeter);
 		Fog->SetVolumetricFog(Q.bVolumetricFog);
 
 		FExponentialHeightFogData HighLayer;

@@ -279,3 +279,14 @@
 - Not solved: at Low quality the engine sets `r.SSR.Quality 0`, so the road shows no reflections and the wet look is weak. The car body reads orange under lamp light.
 - PIE FPS chart in the editor viewport (about 1175x472, not 1080p), Low quality, on an RTX 5050 Laptop GPU, not the RTX 3050 target: before 59.1 FPS (GPU 2.36 ms, render 3.86 ms, game 8.21 ms); after 59.3 FPS (GPU 2.44 ms, render 4.06 ms, game 8.40 ms). Capped at 60 by the editor.
 - No C++ changed. Not built.
+
+## 2026-11-21 — Night sky, Medium by default, gunmetal car
+
+- The sky is now a sky sphere instead of fog. `DS_NightSkySphere` is the engine `SM_SkySphere` at scale 250 with the new `M_DS_NightSky`. Overhead is near-black navy. Near the horizon there is a faint warm city glow. It has stars (`T_Sky_Stars`), faint slow clouds (`T_Sky_Clouds_M`), and a visible moon with a small halo. Purple is down to a trace. Nothing was downloaded.
+- Fog no longer paints the sky. New `FogCutoffDistanceMeters` (5000 m) on `UDSNightLookSettings`, applied with `SetFogCutoffDistance`. Fog still swallows distant buildings.
+- `DA_NightLook`: moon pitch -45 (was -38), yaw 200 (was 35, so the moon is in front of the start view), 0.22 lux (was 0.25). Walls that face the moon are darker; ground light is about the same. Fog color (0.012, 0.010, 0.020), sky light color (0.16, 0.18, 0.35), lower hemisphere (0.02, 0.02, 0.03).
+- First run applies Medium. `ADriftSignalPlayerController::FirstRunGraphicsLevel`, default 1. Low stays in the menu. Medium has `r.SSR.Quality 2`, so the wet road now reflects lamps and beacons.
+- Car paint: `MI_DS_CarBody_Gunmetal`, a child of the template `MI_SportsCarBody` (Paint Tint 0.42 / 0.435 / 0.46, MetalPaintMetallic 0.4). It is set as an override on `chassis_Main` in `BP_DS_SportsCar`. The template assets are unchanged. It reads dark gunmetal in the open and silver under lamps. Orange is now only on signals.
+- `Build.bat -NoHotReloadFromIDE` with the editor closed: `Result: Succeeded`, 53.26 s.
+- PIE in a floating window (about 1920x1080 physical), Medium (TSR, `r.ScreenPercentage 71`), RTX 5050 Laptop, standing still. Start: 59.3 FPS, GPU 4.36 ms, game 7.70 ms. Warehouse street B: 59.1 FPS, GPU 4.66 ms, game 8.64 ms. Capped at 60 by the editor. Not measured on the RTX 3050 target.
+- Removed 11 empty PIE entries (2026-11-20/21, drifts 0) from `PLAYTEST_LOG.md`.
