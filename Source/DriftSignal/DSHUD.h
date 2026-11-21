@@ -10,12 +10,35 @@
  * Canvas radio HUD. No widget asset. Bands stay up while driving.
  * A signal zone adds the required-band outline, the waveform, and the name.
  */
-UCLASS()
+UCLASS(Config=Game)
 class ADSHUD : public AHUD
 {
 	GENERATED_BODY()
 
 public:
+
+	// Radio panel look. Values come from [/Script/DriftSignal.DSHUD] in DefaultGame.ini.
+
+	UPROPERTY(Config, EditDefaultsOnly, Category="Radio Panel")
+	float PanelWidth = 420.0f;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category="Radio Panel")
+	float PanelHeight = 96.0f;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category="Radio Panel")
+	float PanelBottomMargin = 24.0f;
+
+	/** Panel fill. Alpha is its transparency. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Radio Panel")
+	FLinearColor PanelColor = FLinearColor(0.01f, 0.025f, 0.07f, 0.55f);
+
+	/** Text and band colors. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Radio Panel")
+	FLinearColor AccentColor = FLinearColor(0.20f, 0.62f, 1.0f, 1.0f);
+
+	/** Panel opacity outside a signal zone, 0..1. 0 hides the panel there. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Radio Panel", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float PanelOutsideZoneOpacity = 0.0f;
 
 	virtual void DrawHUD() override;
 

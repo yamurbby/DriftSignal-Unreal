@@ -572,7 +572,25 @@ void ADriftSignalPlayerController::DS_Respawn()
 	UE_LOG(LogDriftSignal, Warning, TEXT("ds.Respawn found no road and no player start."));
 }
 
+void ADriftSignalPlayerController::DS_Play()
+{
+	if (MenuMode != EDSMenuMode::Playing)
+	{
+		CloseMenuToDriving();
+	}
+	UE_LOG(LogDriftSignal, Log, TEXT("ds.Play closed the menu."));
+}
+
 #if !UE_BUILD_SHIPPING
+
+static void DSConsolePlay(const TArray<FString>& Args, UWorld* World)
+{
+	(void)Args;
+	if (ADriftSignalPlayerController* Controller = World != nullptr ? Cast<ADriftSignalPlayerController>(World->GetFirstPlayerController()) : nullptr)
+	{
+		Controller->DS_Play();
+	}
+}
 
 static void DSConsoleGoto(const TArray<FString>& Args, UWorld* World)
 {
@@ -615,6 +633,7 @@ static void DSConsoleRespawn(const TArray<FString>& Args, UWorld* World)
 static FAutoConsoleCommandWithWorldAndArgs GDSGoto(TEXT("ds.Goto"), TEXT("Teleport the car to signal N (1-based) and zero its velocity."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleGoto));
 static FAutoConsoleCommandWithWorldAndArgs GDSReset(TEXT("ds.ResetSignals"), TEXT("Clear the signal save and turn beacons orange."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleReset));
 static FAutoConsoleCommandWithWorldAndArgs GDSUnlock(TEXT("ds.UnlockAll"), TEXT("Lock every signal except the last transmission."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleUnlock));
+static FAutoConsoleCommandWithWorldAndArgs GDSPlay(TEXT("ds.Play"), TEXT("Close the title or pause menu and drive, as if TUNE IN was picked."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsolePlay));
 static FAutoConsoleCommandWithWorldAndArgs GDSRespawn(TEXT("ds.Respawn"), TEXT("Put the car upright on the nearest road, or at the player start."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleRespawn));
 
 #endif

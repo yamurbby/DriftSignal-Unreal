@@ -75,6 +75,7 @@ UDSDistrictDressing::UDSDistrictDressing()
 	BollardMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(GraniteBollard)));
 	BollardMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(MetalBollard)));
 	StreetLightMesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(StreetLight));
+	StreetLightBulbMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/DriftSignal/Materials/MI_DS_LampBulb.MI_DS_LampBulb")));
 
 	BarrelMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(RustyBarrel)));
 	PalletMesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(Pallet));

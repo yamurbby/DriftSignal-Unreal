@@ -326,6 +326,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Lamps", meta=(ClampMin="0.05"))
 	float LampPoleWidthMeters = 0.25f;
 
+	/** True: road lamps switch sides every step. False: every lamp on a road stands on the same side. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Lamps")
+	bool bAlternateLampSides = true;
+
+	/** Lamps along every pad edge, facing in, this far apart. 0 turns pad lamps off. Raised pads put them on the rail. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Lamps", meta=(ClampMin="0.0"))
+	float PadLampSpacingMeters = 0.0f;
+
 	/** Thin blue strips just under each warehouse roof. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Neon")
 	bool bBuildingNeon = true;
@@ -468,7 +476,7 @@ protected:
 	void WarnSignalsOffPads() const;
 	void RefreshPartMeshList();
 	void ComputeLamps(TArray<FDSLampPlacement>& OutLamps) const;
-	bool IsLampBlocked(const FVector& PointMeters, int32 OwnRoadIndex) const;
+	bool IsLampBlocked(const FVector& PointMeters, int32 OwnRoadIndex, int32 OwnPadIndex = INDEX_NONE) const;
 	void AddLamps();
 	void AddNeon();
 	void AddFacades();

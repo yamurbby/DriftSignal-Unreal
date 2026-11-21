@@ -177,6 +177,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models")
 	float StreetLightYawOffset = 0.0f;
 
+	/** Emissive material put on the street light's bulb slot, so every lamp head glows whether or not a spot light is near. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models")
+	TSoftObjectPtr<UMaterialInterface> StreetLightBulbMaterial;
+
+	/** Material slot name of the bulb on StreetLightMesh. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models")
+	FName StreetLightBulbSlot = TEXT("Light");
+
 	// Props on the drift pads, kept to the corners and out of every signal ring.
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Props")

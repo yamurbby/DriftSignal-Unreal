@@ -18,12 +18,14 @@ struct FDSLampLightLook
 	float InnerConeDegrees = 30.0f;
 	float FadeMeters = 15.0f;
 	float UpdateSeconds = 0.1f;
+	float FadeSeconds = 0.8f;
 };
 
 /**
- * A few downward spot lights shared by many street lamps. Every UpdateSeconds the lights move to the
- * lamps nearest the camera. The last few fade out before they are handed over, so lamps do not pop.
- * No light casts shadows.
+ * A few downward spot lights shared by many street lamps. Every UpdateSeconds the pool picks the lamps
+ * nearest the camera. A light whose lamp is no longer wanted fades out over FadeSeconds, then moves to a
+ * wanted lamp and fades in there, so no lamp pops on or off. Lights near the cutoff are also dimmed by
+ * distance. No light casts shadows.
  */
 UCLASS(ClassGroup=(DriftSignal), meta=(BlueprintSpawnableComponent))
 class UDSLampLightPool : public USceneComponent
@@ -55,7 +57,16 @@ protected:
 	FDSLampLightLook Look;
 	float SecondsUntilUpdate = 0.0f;
 
+	/** Per light: lamp index it stands at (INDEX_NONE when free), whether that lamp is still wanted,
+	 *  fade level 0..1, and the distance dimming from the last update. */
+	TArray<int32> SlotLamp;
+	TArray<bool> SlotWanted;
+	TArray<float> SlotLevel;
+	TArray<float> SlotDistanceFade;
+
 	void AssignNearest();
+	void StepFades(float DeltaTime);
+	void ResetSlots();
 	bool GetViewLocation(FVector& OutLocation) const;
 	void ApplyLookTo(USpotLightComponent* Light) const;
 };

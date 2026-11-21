@@ -673,6 +673,13 @@ void UDSDistrictDresser::DressStreetLights(ADSGrayboxBuilder& Builder, const UDS
 		const FVector Foot = Lamp.BaseMeters * DSDress::Cm - Rotation.RotateVector(FVector(0.0f, 0.0f, MeshBounds.Min.Z * Scale));
 		AddInstance(Light, nullptr, FTransform(Rotation, Foot, FVector(Scale)), false);
 	}
+	if (UMaterialInterface* Bulb = DSDress::LoadIfPresent(Dressing.StreetLightBulbMaterial))
+	{
+		if (UInstancedStaticMeshComponent* Lights = GetComponent(Light, nullptr, false))
+		{
+			Lights->SetMaterialByName(Dressing.StreetLightBulbSlot, Bulb);
+		}
+	}
 	DSDress::Hide(Builder, EDSGrayboxPart::LampPole);
 	DSDress::Hide(Builder, EDSGrayboxPart::LampHead);
 }

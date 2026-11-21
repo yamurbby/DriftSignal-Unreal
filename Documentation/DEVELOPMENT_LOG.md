@@ -614,3 +614,23 @@ C++ (editor closed by the owner): `FirstRunGraphicsLevel` on the controller, `Fo
 Shots (`Saved/MCPShots/sky_before`, `sky_after`): start, Harbor Static, LAST TRANSMISSION, Warehouse street B. Before is the 2026-11-20 Low pass. After is Medium in a 1920x1080 floating PIE window. `stopfpschart` in the floating window reported render thread 0.00 ms, so that number is not used. The signal save slot was reset for the orange state and put back byte-identical afterwards. The PIE window size and the background throttle went back to 1280x720 and on.
 
 Not checked: High quality, Low with the new sky, driving, the packaged game, the RTX 3050 laptop. `FogCutoffDistance` on the `DSNightLook_1.Fog` instance was also set to 500000 in the map during preview. The settings asset now sets the same value at BeginPlay.
+
+## 2026-11-21 — Visual pass 2, stage A
+
+Refs `Saved/PlaytestRefs/2026-11-21/ref_01..08` were matched to items in `PLAN_VISUAL_PASS_2.md`. Item 17 has no ref.
+
+Headlights already existed on the BP from the template. They had `bVisible` false, 3000 unitless, shadows on, and were splayed ±30-40°. The IA_Headlights event in the graph has no body. Set through MCP on the `_GEN_VARIABLE` component templates. `M_SportsCarChasis` and `M_SportsCarBase` both expose `EmissivePower`; the chassis instance drives the glass masks, but the tail lights were never framed, so red tail lights are not confirmed.
+
+Sky seams: the cloud UV was `d.xy / (h + 0.12)`, a planar projection that repeats `T_Sky_Clouds_M` in both axes. That texture tiles only horizontally, so every vertical wrap was a straight seam, the diagonal and triangle lines in ref_03/05/07. Now `u = azimuth * 2`, `v = 1 - elevation`, panning in `u` only. Moon disk `smoothstep(0.99993, 0.99996)` (about 0.6°), halo `pow(md, 3000) * 0.05 + pow(md, 200) * 0.004`, MoonColor 0.7.
+
+Lamp pool: the old pool moved lights to the nearest N lamps every 0.1 s and only dimmed by distance to the cutoff. Driving past, lights jumped between lamps. Now each light keeps (lamp, wanted, level). An unwanted light fades to zero over `LampFadeSeconds`, is freed, and only then moves to an uncovered wanted lamp, starting dark. Intensity is `level * distanceFade`, smoothstepped. With 4 lights at Low, a lamp can wait up to `LampFadeSeconds` for a free light.
+
+Lamp heads: the dresser hid the builder's emissive `LampHead` boxes when the street light mesh loaded, so no head ever glowed. `Street_Light_A_05` slots: `Street_Light_A`, `Street_Light_Glass`, `Light`. The `Light` slot is too small to read at distance, so the bulb MI goes on `Street_Light_Glass` (`StreetLightBulbSlot`, a dressing value). A_05's arm runs along X (95 x 16 x 307 cm), so `StreetLightYawOffset` is 90. `LampReachMeters` 2.3 matches the scaled arm, so the spot light sits under the head.
+
+Pad lamps: `ComputeLamps` walks the four edges of every pad with `floor(length / PadLampSpacingMeters)` lamps, half a gap from each corner. Ground pads get the pole 1.3 m outside the edge; raised pads get it on the rail (`IsLampBlocked` got an own-pad index). Road junctions and other pads still block. First try at 55 m roads / 40 m pads gave 81 lamps, more than before; 65 / 70 gives 53.
+
+Radio panel: layout offsets were written for a 148 px panel; they now scale by `PanelHeight / 148`. Outside a zone everything in the panel is multiplied by `PanelOutsideZoneOpacity` (0 = hidden). DRIFT/SPIN and SIGNAL LOCKED text still draw.
+
+Tooling: the PIE floating window can come up while the main editor window is not listed by SlateInspector. Then `PressKey Tilde` opens the game console in the PIE window. One ProgrammaticToolset script used `time.sleep`; that stalls the game thread and was dropped. While clicking to focus PIE, one click landed in the level viewport and selected `DS_NightSkySphere`. Nothing moved; the map was dirty only from the builder edits.
+
+Not checked: Low and High quality, driving past lamps (the fade was seen only standing still), the tail lights, the pause/graphics menus with the new panel.

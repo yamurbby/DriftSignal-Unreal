@@ -6,6 +6,8 @@
 #include "DriftSignalSportsCar.h"
 #include "DSVehiclePawn.generated.h"
 
+class UPointLightComponent;
+
 class UDSVehicleTuning;
 class UDSDriftComponent;
 class UDSDriftAssistComponent;
@@ -40,6 +42,11 @@ public:
 	/** Yaw damping and counter-steer while drifting. Created in the constructor. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
 	TObjectPtr<UDSDriftAssistComponent> DriftAssist;
+
+	/** Weak shadowless light at the chase camera so the car never goes fully black at night.
+	 *  Lighting channel 1 only: give the car's meshes channel 1 so it lights nothing else. Off (0) until the Blueprint sets it. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
+	TObjectPtr<UPointLightComponent> CarFillLight;
 
 private:
 

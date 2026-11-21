@@ -32,7 +32,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
 - Base vehicle: Chaos Vehicles (`ChaosVehicles` plugin/module). Extend the template's wheeled vehicle pawn rather than rewriting physics.
 - Prefix: `DS` for all project C++ types.
 - Current gameplay classes (details in `Documentation/TECHNICAL_ARCHITECTURE.md`):
-  - `ADSVehiclePawn` — sports-car subclass. Owns tuning, `UDSDriftComponent`, and `UDSDriftAssistComponent`.
+  - `ADSVehiclePawn` — sports-car subclass. Owns tuning, `UDSDriftComponent`, `UDSDriftAssistComponent`, and `CarFillLight` (point light on the chase camera arm, lighting channel 1 only; values on `BP_DS_SportsCar`).
   - `UDSVehicleTuning` — data asset. Do not change saved tuning numbers unless the owner asks.
   - `UDSDriftComponent` / `UDSDriftAssistComponent` — per-tick drift state and assist. The angle controller is the v7 behavior, with later keyboard sustain on top.
   - `FDSClarityMath` — pure clarity step. `FDSSignalRules` — pure last-transmission gating, counts, and ending state.
@@ -44,7 +44,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
   - `ADSNightLook` — moon, sky light, height fog (cut off at `FogCutoffDistanceMeters` so it does not tint the sky), unbound post process with fixed exposure. Reads `UDSNightLookSettings` (data asset, optional) and the menu graphics level. Owns `UDSLampLightPool` (nearest-lamp spot lights). Place it at the origin.
   - Sky: the Graybox map has `DS_NightSkySphere`, the engine `SM_SkySphere` at scale 250 with `M_DS_NightSky` (unlit, Is Sky, one Custom node: zenith/horizon gradient, warm city glow, `T_Sky_Stars`, `T_Sky_Clouds_M`, moon disk). Its `MoonDirection` parameter is set by hand to match the `MoonRotation` yaw in `DA_NightLook`.
   - `DSLook` (`DSLookMaterials.h`) — loads the editor-made `M_DS_Neon`, `M_DS_WetAsphalt`, `M_DS_Concrete` from `/Game/DriftSignal/Materials`, with engine fallbacks.
-  - `ADSHUD` — canvas radio, frequencies, ending, title, and pause. No widget assets for those screens.
+  - `ADSHUD` — canvas radio, frequencies, ending, title, and pause. No widget assets for those screens. Radio panel size, colors, and outside-zone opacity are `Config` properties in `DefaultGame.ini` `[/Script/DriftSignal.DSHUD]`.
   - `ADriftSignalPlayerController` — vehicle input plus runtime menu actions. Title does not pause. Pause calls `SetPause`. First run applies `FirstRunGraphicsLevel` (default 1, Medium).
 
 ## Build
@@ -59,10 +59,12 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
 - Scene and asset work (placing actors, data asset values, material instances, saving maps, viewport captures, PIE checks) goes through MCP, not editor click-steps for the owner, when the editor is connected. Check with `get_current_level` / `find_assets` that the connected editor is DriftSignal first.
 - Before any C++ change: ask the owner to close the editor, then build with `Build.bat` (command above). Do not rely on Live Coding.
 - Send one MCP call at a time and wait for its result. Split long jobs (many actors, many assets, long PIE runs) into small calls.
+- Console during PIE: the editor status-bar Cmd box, found with SlateInspector `Snapshot` (its `tb` ref changes per session). If the main window is not listed, press `Tilde` in the PIE window and type into the focused textbox. Never `sleep` inside a ProgrammaticToolset script: it blocks the game thread.
+- Measuring: `bThrottleCPUWhenNotForeground` off and PIE window 1920x1080 (`PlayIn` section) while measuring, then restore both. `startfpschart`/`stopfpschart` give GPU and game-thread ms; `stat unit` does not draw in captures.
 
 ## Console
 - `ds.HUD` (default 1) shows the radio HUD. `ds.DriftDebug` (default 0) shows the drift readout. `ds.Telemetry` (default 1) writes `Saved/Telemetry/drift_<timestamp>.csv`.
-- Development only, registered with `FAutoConsoleCommandWithWorldAndArgs` because `UFUNCTION(Exec)` cannot sit inside `#if`: `ds.Goto N` (1-based), `ds.ResetSignals`, `ds.UnlockAll` (skips the last transmission), `ds.Respawn`. Shipping does not register them.
+- Development only, registered with `FAutoConsoleCommandWithWorldAndArgs` because `UFUNCTION(Exec)` cannot sit inside `#if`: `ds.Goto N` (1-based), `ds.ResetSignals`, `ds.UnlockAll` (skips the last transmission), `ds.Respawn`, `ds.Play` (closes the title or pause menu). Shipping does not register them.
 
 ## Tested vs not tested
 - Compiled and previously run, before the graybox: `DriftSignal.Clarity.Clamps`, `CorrectBand`, `SpinPenalty`, `WrongBand`. Do not launch `UnrealEditor-Cmd` to rerun them unless asked.

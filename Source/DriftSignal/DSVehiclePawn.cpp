@@ -7,11 +7,23 @@
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "ChaosVehicleWheel.h"
 #include "DriftSignal.h"
+#include "Components/PointLightComponent.h"
+#include "GameFramework/SpringArmComponent.h"
 
 ADSVehiclePawn::ADSVehiclePawn()
 {
 	Drift = CreateDefaultSubobject<UDSDriftComponent>(TEXT("Drift"));
 	DriftAssist = CreateDefaultSubobject<UDSDriftAssistComponent>(TEXT("DriftAssist"));
+
+	CarFillLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("CarFillLight"));
+	if (USpringArmComponent* Arm = GetBackSpringArm())
+	{
+		CarFillLight->SetupAttachment(Arm, USpringArmComponent::SocketName);
+	}
+	CarFillLight->SetMobility(EComponentMobility::Movable);
+	CarFillLight->SetCastShadows(false);
+	CarFillLight->SetIntensity(0.0f);
+	CarFillLight->SetLightingChannels(false, true, false);
 }
 
 void ADSVehiclePawn::BeginPlay()

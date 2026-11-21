@@ -23,7 +23,23 @@ UDSLampLightPool::UDSLampLightPool()
 void UDSLampLightPool::SetLampPoints(const TArray<FVector>& WorldPoints)
 {
 	LampPoints = WorldPoints;
+	ResetSlots();
 	SecondsUntilUpdate = 0.0f;
+}
+
+void UDSLampLightPool::ResetSlots()
+{
+	SlotLamp.Init(INDEX_NONE, Lights.Num());
+	SlotWanted.Init(false, Lights.Num());
+	SlotLevel.Init(0.0f, Lights.Num());
+	SlotDistanceFade.Init(1.0f, Lights.Num());
+	for (USpotLightComponent* Light : Lights)
+	{
+		if (Light != nullptr)
+		{
+			Light->SetVisibility(false);
+		}
+	}
 }
 
 void UDSLampLightPool::Configure(int32 LightCount, const FDSLampLightLook& InLook)
@@ -61,6 +77,7 @@ void UDSLampLightPool::Configure(int32 LightCount, const FDSLampLightLook& InLoo
 	{
 		ApplyLookTo(Light);
 	}
+	ResetSlots();
 	SecondsUntilUpdate = 0.0f;
 }
 
@@ -95,12 +112,37 @@ void UDSLampLightPool::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	SecondsUntilUpdate -= DeltaTime;
-	if (SecondsUntilUpdate > 0.0f)
+	if (SecondsUntilUpdate <= 0.0f)
 	{
-		return;
+		SecondsUntilUpdate = FMath::Max(Look.UpdateSeconds, 0.02f);
+		AssignNearest();
 	}
-	SecondsUntilUpdate = FMath::Max(Look.UpdateSeconds, 0.02f);
-	AssignNearest();
+	StepFades(DeltaTime);
+}
+
+void UDSLampLightPool::StepFades(float DeltaTime)
+{
+	const float Rate = Look.FadeSeconds > KINDA_SMALL_NUMBER ? DeltaTime / Look.FadeSeconds : 1.0f;
+	for (int32 Slot = 0; Slot < Lights.Num() && Slot < SlotLamp.Num(); ++Slot)
+	{
+		USpotLightComponent* Light = Lights[Slot];
+		if (Light == nullptr)
+		{
+			continue;
+		}
+		const bool bOn = SlotLamp[Slot] != INDEX_NONE && SlotWanted[Slot];
+		SlotLevel[Slot] = FMath::Clamp(SlotLevel[Slot] + (bOn ? Rate : -Rate), 0.0f, 1.0f);
+		if (SlotLevel[Slot] <= 0.0f && !bOn)
+		{
+			// Fully dark: free the light so the next update can hand it to a wanted lamp.
+			SlotLamp[Slot] = INDEX_NONE;
+		}
+		const float Level = SlotLevel[Slot] * SlotDistanceFade[Slot];
+		// Smoothstep so the start and end of a fade are gentle.
+		const float Eased = Level * Level * (3.0f - 2.0f * Level);
+		Light->SetIntensity(Look.IntensityCandelas * Eased);
+		Light->SetVisibility(Eased > KINDA_SMALL_NUMBER);
+	}
 }
 
 bool UDSLampLightPool::GetViewLocation(FVector& OutLocation) const
@@ -126,15 +168,17 @@ bool UDSLampLightPool::GetViewLocation(FVector& OutLocation) const
 
 void UDSLampLightPool::AssignNearest()
 {
+	if (SlotLamp.Num() != Lights.Num())
+	{
+		ResetSlots();
+	}
+
 	FVector View;
 	if (Lights.Num() == 0 || LampPoints.Num() == 0 || !GetViewLocation(View))
 	{
-		for (USpotLightComponent* Light : Lights)
+		for (int32 Slot = 0; Slot < SlotWanted.Num(); ++Slot)
 		{
-			if (Light != nullptr)
-			{
-				Light->SetVisibility(false);
-			}
+			SlotWanted[Slot] = false;
 		}
 		return;
 	}
@@ -147,28 +191,57 @@ void UDSLampLightPool::AssignNearest()
 	}
 	Ranked.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
 
-	// The first lamp left without a light sets where the others fade, so a hand-over happens at zero.
+	// Wanted lamps: the nearest Lights.Num(). Lamps close to the first one left out are dimmed by distance too.
+	const int32 WantedCount = FMath::Min(Lights.Num(), Ranked.Num());
 	const bool bHasCutoff = Ranked.Num() > Lights.Num();
 	const float CutoffCm = bHasCutoff ? FMath::Sqrt(Ranked[Lights.Num()].Key) : 0.0f;
 	const float FadeCm = FMath::Max(Look.FadeMeters * DSLampPool::CentimetersPerMeter, 1.0f);
+	TMap<int32, float> WantedFade;
+	for (int32 Rank = 0; Rank < WantedCount; ++Rank)
+	{
+		const float DistanceCm = FMath::Sqrt(Ranked[Rank].Key);
+		WantedFade.Add(Ranked[Rank].Value, bHasCutoff ? FMath::Clamp((CutoffCm - DistanceCm) / FadeCm, 0.0f, 1.0f) : 1.0f);
+	}
 
+	// Lights already on a wanted lamp keep it. The rest fade out (StepFades frees them at zero).
+	TSet<int32> Covered;
 	for (int32 Slot = 0; Slot < Lights.Num(); ++Slot)
 	{
-		USpotLightComponent* Light = Lights[Slot];
-		if (Light == nullptr)
+		const int32 Lamp = SlotLamp[Slot];
+		const float* Fade = Lamp != INDEX_NONE ? WantedFade.Find(Lamp) : nullptr;
+		SlotWanted[Slot] = Fade != nullptr;
+		if (Fade != nullptr)
 		{
-			continue;
+			SlotDistanceFade[Slot] = *Fade;
+			Covered.Add(Lamp);
 		}
-		if (!Ranked.IsValidIndex(Slot))
-		{
-			Light->SetVisibility(false);
-			continue;
-		}
+	}
 
-		const float DistanceCm = FMath::Sqrt(Ranked[Slot].Key);
-		const float Fade = bHasCutoff ? FMath::Clamp((CutoffCm - DistanceCm) / FadeCm, 0.0f, 1.0f) : 1.0f;
-		Light->SetWorldLocation(LampPoints[Ranked[Slot].Value]);
-		Light->SetIntensity(Look.IntensityCandelas * Fade);
-		Light->SetVisibility(Fade > KINDA_SMALL_NUMBER);
+	// Free lights go to wanted lamps nobody covers yet, nearest first, starting dark.
+	int32 Slot = 0;
+	for (int32 Rank = 0; Rank < WantedCount; ++Rank)
+	{
+		const int32 Lamp = Ranked[Rank].Value;
+		if (Covered.Contains(Lamp))
+		{
+			continue;
+		}
+		while (Slot < Lights.Num() && SlotLamp[Slot] != INDEX_NONE)
+		{
+			++Slot;
+		}
+		if (Slot >= Lights.Num())
+		{
+			break;
+		}
+		SlotLamp[Slot] = Lamp;
+		SlotWanted[Slot] = true;
+		SlotLevel[Slot] = 0.0f;
+		SlotDistanceFade[Slot] = WantedFade[Lamp];
+		if (Lights[Slot] != nullptr)
+		{
+			Lights[Slot]->SetWorldLocation(LampPoints[Lamp]);
+		}
+		Covered.Add(Lamp);
 	}
 }

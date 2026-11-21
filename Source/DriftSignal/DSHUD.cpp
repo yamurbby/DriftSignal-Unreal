@@ -24,7 +24,6 @@ static TAutoConsoleVariable<int32> CVarDSHUD(
 
 namespace DSHUDColors
 {
-	const FLinearColor Panel(0.04f, 0.02f, 0.10f, 0.72f);
 	const FLinearColor Blue(0.20f, 0.62f, 1.0f, 1.0f);
 	const FLinearColor BlueDim(0.20f, 0.62f, 1.0f, 0.35f);
 	const FLinearColor Orange(1.0f, 0.42f, 0.08f, 1.0f);
@@ -71,11 +70,12 @@ void ADSHUD::DrawHUD()
 		}
 	}
 
-	const float PanelW = FMath::Min(720.0f, Canvas->SizeX * 0.72f);
-	const float PanelH = 148.0f;
+	// Layout was drawn for a 148 px tall panel; K scales every offset to PanelHeight.
+	const float PanelW = FMath::Min(PanelWidth, Canvas->SizeX * 0.6f);
+	const float PanelH = FMath::Max(PanelHeight, 48.0f);
+	const float K = PanelH / 148.0f;
 	const float PanelX = (Canvas->SizeX - PanelW) * 0.5f;
-	const float PanelY = Canvas->SizeY - PanelH - 36.0f;
-	DrawRect(DSHUDColors::Panel, PanelX, PanelY, PanelW, PanelH);
+	const float PanelY = Canvas->SizeY - PanelH - PanelBottomMargin;
 
 	const ADSVehiclePawn* Vehicle = Cast<ADSVehiclePawn>(GetOwningPawn());
 	const UDSDriftComponent* Drift = Vehicle != nullptr ? Vehicle->Drift.Get() : nullptr;
@@ -89,66 +89,79 @@ void ADSHUD::DrawHUD()
 	const bool bLocked = Zone != nullptr && Zone->IsLocked();
 	const EDSDriftBand RequiredBand = SignalData != nullptr ? SignalData->RequiredBand : EDSDriftBand::None;
 
-	const EDSDriftBand Slots[3] = { EDSDriftBand::Shallow, EDSDriftBand::Mid, EDSDriftBand::Deep };
-	const float SlotGap = 12.0f;
-	const float SlotW = (PanelW - 28.0f - SlotGap * 2.0f) / 3.0f;
-	const float SlotH = 36.0f;
-	const float SlotY = PanelY + 14.0f;
-	for (int32 Index = 0; Index < 3; ++Index)
-	{
-		const float SlotX = PanelX + 14.0f + Index * (SlotW + SlotGap);
-		const bool bLit = CurrentBand == Slots[Index];
-		const bool bRequired = SignalData != nullptr && RequiredBand == Slots[Index];
-		if (bLit)
-		{
-			DrawRect(DSHUDColors::BlueDim, SlotX, SlotY, SlotW, SlotH);
-		}
-		if (bRequired)
-		{
-			DrawLine(SlotX, SlotY, SlotX + SlotW, SlotY, DSHUDColors::Orange, 2.0f);
-			DrawLine(SlotX, SlotY + SlotH, SlotX + SlotW, SlotY + SlotH, DSHUDColors::Orange, 2.0f);
-			DrawLine(SlotX, SlotY, SlotX, SlotY + SlotH, DSHUDColors::Orange, 2.0f);
-			DrawLine(SlotX + SlotW, SlotY, SlotX + SlotW, SlotY + SlotH, DSHUDColors::Orange, 2.0f);
-		}
+	// Inside a signal zone the panel is fully up; outside it fades to PanelOutsideZoneOpacity.
+	const float Opacity = Zone != nullptr ? 1.0f : FMath::Clamp(PanelOutsideZoneOpacity, 0.0f, 1.0f);
+	auto Faded = [Opacity](FLinearColor Color) { Color.A *= Opacity; return Color; };
+	const FLinearColor Accent = Faded(AccentColor);
+	const FLinearColor AccentDim = Faded(FLinearColor(AccentColor.R, AccentColor.G, AccentColor.B, AccentColor.A * 0.35f));
+	const FLinearColor TextColor = Faded(DSHUDColors::Text);
 
-		const FString Label = DSHUDDraw::BandLabel(Slots[Index]);
-		float TextW = 0.0f;
-		float TextH = 0.0f;
-		GetTextSize(Label, TextW, TextH, Font, 1.0f);
-		const FLinearColor LabelColor = bLit ? DSHUDColors::Blue : DSHUDColors::Text;
-		DrawText(Label, LabelColor, SlotX + (SlotW - TextW) * 0.5f, SlotY + (SlotH - TextH) * 0.5f, Font, 1.0f, false);
-	}
-
-	if (SignalData != nullptr)
+	if (Opacity > KINDA_SMALL_NUMBER)
 	{
-		const float WaveY = PanelY + 86.0f;
-		const float WaveH = 28.0f;
-		const float WaveX0 = PanelX + 16.0f;
-		const float WaveX1 = PanelX + PanelW - 16.0f;
-		const float MidY = WaveY + WaveH * 0.5f;
-		const int32 Steps = 48;
-		const float Time = World != nullptr ? World->GetTimeSeconds() : 0.0f;
-		float PreviousX = WaveX0;
-		float PreviousY = MidY;
-		for (int32 Step = 0; Step <= Steps; ++Step)
+		DrawRect(Faded(PanelColor), PanelX, PanelY, PanelW, PanelH);
+
+		const EDSDriftBand Slots[3] = { EDSDriftBand::Shallow, EDSDriftBand::Mid, EDSDriftBand::Deep };
+		const float SlotGap = 12.0f * K;
+		const float Inset = 14.0f * K;
+		const float SlotW = (PanelW - Inset * 2.0f - SlotGap * 2.0f) / 3.0f;
+		const float SlotH = 36.0f * K;
+		const float SlotY = PanelY + Inset;
+		for (int32 Index = 0; Index < 3; ++Index)
 		{
-			const float Alpha = static_cast<float>(Step) / static_cast<float>(Steps);
-			const float X = FMath::Lerp(WaveX0, WaveX1, Alpha);
-			const float Sine = FMath::Sin((Alpha * 4.0f + Time * 1.5f) * 2.0f * PI);
-			const float Noise = FMath::FRandRange(-1.0f, 1.0f);
-			const float Mixed = FMath::Lerp(Noise, Sine, FMath::Clamp(Clarity, 0.0f, 1.0f));
-			const float Y = MidY - Mixed * (WaveH * 0.5f);
-			if (Step > 0)
+			const float SlotX = PanelX + Inset + Index * (SlotW + SlotGap);
+			const bool bLit = CurrentBand == Slots[Index];
+			const bool bRequired = SignalData != nullptr && RequiredBand == Slots[Index];
+			if (bLit)
 			{
-				DrawLine(PreviousX, PreviousY, X, Y, DSHUDColors::Blue, 1.5f);
+				DrawRect(AccentDim, SlotX, SlotY, SlotW, SlotH);
 			}
-			PreviousX = X;
-			PreviousY = Y;
+			if (bRequired)
+			{
+				const FLinearColor Mark = Faded(DSHUDColors::Orange);
+				DrawLine(SlotX, SlotY, SlotX + SlotW, SlotY, Mark, 2.0f);
+				DrawLine(SlotX, SlotY + SlotH, SlotX + SlotW, SlotY + SlotH, Mark, 2.0f);
+				DrawLine(SlotX, SlotY, SlotX, SlotY + SlotH, Mark, 2.0f);
+				DrawLine(SlotX + SlotW, SlotY, SlotX + SlotW, SlotY + SlotH, Mark, 2.0f);
+			}
+
+			const FString Label = DSHUDDraw::BandLabel(Slots[Index]);
+			float TextW = 0.0f;
+			float TextH = 0.0f;
+			GetTextSize(Label, TextW, TextH, Font, 1.0f);
+			DrawText(Label, bLit ? Accent : TextColor, SlotX + (SlotW - TextW) * 0.5f, SlotY + (SlotH - TextH) * 0.5f, Font, 1.0f, false);
 		}
 
-		const int32 ClarityPercent = FMath::RoundToInt(FMath::Clamp(Clarity, 0.0f, 1.0f) * 100.0f);
-		const FString Caption = FString::Printf(TEXT("%s   %d%%"), *SignalData->DisplayName.ToString(), ClarityPercent);
-		DrawText(Caption, DSHUDColors::Text, PanelX + 16.0f, PanelY + PanelH - 28.0f, Font, 1.0f, false);
+		if (SignalData != nullptr)
+		{
+			const float WaveY = PanelY + 86.0f * K - 6.0f;
+			const float WaveH = 28.0f * K;
+			const float WaveX0 = PanelX + 16.0f * K;
+			const float WaveX1 = PanelX + PanelW - 16.0f * K;
+			const float MidY = WaveY + WaveH * 0.5f;
+			const int32 Steps = 48;
+			const float Time = World != nullptr ? World->GetTimeSeconds() : 0.0f;
+			float PreviousX = WaveX0;
+			float PreviousY = MidY;
+			for (int32 Step = 0; Step <= Steps; ++Step)
+			{
+				const float Alpha = static_cast<float>(Step) / static_cast<float>(Steps);
+				const float X = FMath::Lerp(WaveX0, WaveX1, Alpha);
+				const float Sine = FMath::Sin((Alpha * 4.0f + Time * 1.5f) * 2.0f * PI);
+				const float Noise = FMath::FRandRange(-1.0f, 1.0f);
+				const float Mixed = FMath::Lerp(Noise, Sine, FMath::Clamp(Clarity, 0.0f, 1.0f));
+				const float Y = MidY - Mixed * (WaveH * 0.5f);
+				if (Step > 0)
+				{
+					DrawLine(PreviousX, PreviousY, X, Y, Accent, 1.5f);
+				}
+				PreviousX = X;
+				PreviousY = Y;
+			}
+
+			const int32 ClarityPercent = FMath::RoundToInt(FMath::Clamp(Clarity, 0.0f, 1.0f) * 100.0f);
+			const FString Caption = FString::Printf(TEXT("%s   %d%%"), *SignalData->DisplayName.ToString(), ClarityPercent);
+			DrawText(Caption, TextColor, PanelX + 16.0f * K, PanelY + PanelH - 20.0f, Font, 1.0f, false);
+		}
 	}
 
 	if (bLocked)

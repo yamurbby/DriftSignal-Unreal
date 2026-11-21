@@ -159,6 +159,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Lamps", meta=(ClampMin="0.02"))
 	float LampUpdateSeconds = 0.1f;
 
+	/** Seconds a lamp light takes to fade in at a lamp the car comes near, and to fade out before it moves on. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Lamps", meta=(ClampMin="0.0"))
+	float LampFadeSeconds = 0.8f;
+
 	// Graphics levels. Index 0 Low, 1 Medium, 2 High, matching the in-game graphics menu.
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Quality")

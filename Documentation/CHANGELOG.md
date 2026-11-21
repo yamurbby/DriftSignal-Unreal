@@ -290,3 +290,19 @@
 - `Build.bat -NoHotReloadFromIDE` with the editor closed: `Result: Succeeded`, 53.26 s.
 - PIE in a floating window (about 1920x1080 physical), Medium (TSR, `r.ScreenPercentage 71`), RTX 5050 Laptop, standing still. Start: 59.3 FPS, GPU 4.36 ms, game 7.70 ms. Warehouse street B: 59.1 FPS, GPU 4.66 ms, game 8.64 ms. Capped at 60 by the editor. Not measured on the RTX 3050 target.
 - Removed 11 empty PIE entries (2026-11-20/21, drifts 0) from `PLAYTEST_LOG.md`.
+
+## 2026-11-21 — Visual pass 2, stage A (headlights, car, sky, blur, radio panel, lamps)
+
+Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
+
+- 11 Headlights: the template's `Headlight_L/R` on `BP_DS_SportsCar` were hidden. Now visible, 4000 cd, 45 m, no shadows, aimed forward 3° out and 4° down, cool white. New `MI_DS_CarChassis_Lit` (child of `M_SportsCarChasis`, `EmissivePower` 40) is on the chassis slot. Whether the tail lights show red was not seen; the chase camera never framed them clearly.
+- 12 Car: `MI_DS_CarBody_Gunmetal` Paint Tint 0.36 / 0.375 / 0.40, metallic 0.65. New `CarFillLight` on `ADSVehiclePawn` (point light on the chase arm, lighting channel 1 only). On the BP it is 25 cd and 12 m. The chassis, glass, and wheels have channels 0 and 1. It reads gunmetal both in the open and under lamps.
+- 13 Sky (`M_DS_NightSky`): clouds use a lat-long mapping with horizontal panning only, instead of a planar projection that repeated a non-tiling texture. They fade out above about 55° elevation. Colors moved toward navy-black. The moon disk is about half the size and dimmer, with a smaller halo. `DA_NightLook` bloom 1.0 → 0.6, fog color (0.008, 0.009, 0.016).
+- 14 Motion blur off for the project: `r.DefaultFeature.MotionBlur=False`.
+- 15 Radio panel: 420 x 96 px, navy at 55% opacity, blue accents. Hidden outside a signal zone. Values are `Config` properties on `ADSHUD` in `DefaultGame.ini`.
+- 16 Lamp light: 180 cd (was 450), color (0.45, 0.62, 1.0), cone 8° / 55° (was 30° / 62°).
+- 2 Lamps: 53 lamps (was 73). Roads: one every 65 m, all on one side (`bAlternateLampSides` false). Pads: one every 70 m along the edges (new `PadLampSpacingMeters`). Model: `Street_Light_A_05` from the Free Street Lights pack already in the project. Every bulb glows through `MI_DS_LampBulb` on the `Street_Light_Glass` slot. Spot lights fade in and out over `LampFadeSeconds` (0.8 s) instead of jumping between lamps.
+- 17 Not found: no logo-like shape was seen on the warehouse walls checked (Warehouse street B, both sides of Concrete Echo). The owner was asked for the video frame.
+- New dev command `ds.Play` (closes the title or pause menu).
+- `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 48.92 s.
+- FPS chart, Medium, PIE window about 1920x1080, RTX 5050 Laptop, standing. Start before: 58.9 FPS, GPU 4.54 ms, game 8.42 ms. Start after: 57.8 FPS, GPU 4.39 ms, game 9.12 ms. Road before: 53.3 FPS, GPU 4.64 ms, game 10.04 ms. Road after: 59.6 FPS, GPU 4.54 ms, game 7.81 ms. Game-thread numbers include SlateInspector console traffic during the chart. Not measured on the RTX 3050 target.

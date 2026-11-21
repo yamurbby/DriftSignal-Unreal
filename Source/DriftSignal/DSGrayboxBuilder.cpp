@@ -707,14 +707,19 @@ bool ADSGrayboxBuilder::IsEmissivePart(EDSGrayboxPart Part)
 	return Part == EDSGrayboxPart::Neon || Part == EDSGrayboxPart::LampHead || Part == EDSGrayboxPart::Window;
 }
 
-bool ADSGrayboxBuilder::IsLampBlocked(const FVector& PointMeters, int32 OwnRoadIndex) const
+bool ADSGrayboxBuilder::IsLampBlocked(const FVector& PointMeters, int32 OwnRoadIndex, int32 OwnPadIndex) const
 {
 	constexpr float Slack = 0.5f;
 	constexpr float SameLevelMeters = 3.0f;
 
-	// Pads stay open for drifting.
-	for (const FDSGrayboxPad& Pad : Pads)
+	// Pads stay open for drifting. A lamp on a raised pad's own rail is allowed.
+	for (int32 PadIndex = 0; PadIndex < Pads.Num(); ++PadIndex)
 	{
+		const FDSGrayboxPad& Pad = Pads[PadIndex];
+		if (PadIndex == OwnPadIndex)
+		{
+			continue;
+		}
 		if (FMath::Abs(PointMeters.X - Pad.CenterMeters.X) <= Pad.SizeMeters.X * 0.5f + Slack
 			&& FMath::Abs(PointMeters.Y - Pad.CenterMeters.Y) <= Pad.SizeMeters.Y * 0.5f + Slack
 			&& FMath::Abs(PointMeters.Z - Pad.CenterMeters.Z) <= SameLevelMeters)
@@ -806,7 +811,7 @@ void ADSGrayboxBuilder::ComputeLamps(TArray<FDSLampPlacement>& OutLamps) const
 		int32 Step = 0;
 		for (float Distance = LampSpacingMeters * 0.5f; Distance < Length2D; Distance += LampSpacingMeters, ++Step)
 		{
-			const float Side = (Step % 2 == 0) ? 1.0f : -1.0f;
+			const float Side = (!bAlternateLampSides || Step % 2 == 0) ? 1.0f : -1.0f;
 			const FVector OnRoad = Road.StartMeters + Delta * (Distance / Length2D);
 			const FVector Base = OnRoad + Right * (Side * Lateral);
 			if (IsLampBlocked(Base, RoadIndex))
@@ -819,6 +824,52 @@ void ADSGrayboxBuilder::ComputeLamps(TArray<FDSLampPlacement>& OutLamps) const
 			Lamp.HeadMeters = Base + FVector(0.0f, 0.0f, LampHeightMeters) - Right * (Side * LampReachMeters);
 			Lamp.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Right.Y, Right.X));
 			OutLamps.Add(Lamp);
+		}
+	}
+
+	if (PadLampSpacingMeters <= 0.0f)
+	{
+		return;
+	}
+	for (int32 PadIndex = 0; PadIndex < Pads.Num(); ++PadIndex)
+	{
+		const FDSGrayboxPad& Pad = Pads[PadIndex];
+		const FVector2D Half = Pad.SizeMeters * 0.5f;
+		// Ground pads: the pole stands just outside the edge. Raised pads: on the rail, just inside.
+		const float Out = Pad.bEdgeRails ? -Pad.RailThicknessMeters * 0.5f : LampClearanceMeters + LampPoleWidthMeters * 0.5f;
+		struct FEdge { FVector2D From; FVector2D To; FVector2D Outward; };
+		const FEdge Edges[4] = {
+			{ FVector2D(-Half.X, -Half.Y), FVector2D( Half.X, -Half.Y), FVector2D( 0.0f, -1.0f) },
+			{ FVector2D( Half.X, -Half.Y), FVector2D( Half.X,  Half.Y), FVector2D( 1.0f,  0.0f) },
+			{ FVector2D( Half.X,  Half.Y), FVector2D(-Half.X,  Half.Y), FVector2D( 0.0f,  1.0f) },
+			{ FVector2D(-Half.X,  Half.Y), FVector2D(-Half.X, -Half.Y), FVector2D(-1.0f,  0.0f) },
+		};
+		for (const FEdge& Edge : Edges)
+		{
+			const float Length = FVector2D::Distance(Edge.From, Edge.To);
+			const int32 Count = FMath::FloorToInt(Length / PadLampSpacingMeters);
+			if (Count < 1)
+			{
+				continue;
+			}
+			// Even spacing with half a gap at each corner, so corners stay clear for road entries.
+			const float Gap = Length / Count;
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				const FVector2D OnEdge = FMath::Lerp(Edge.From, Edge.To, (Gap * (Index + 0.5f)) / Length);
+				const FVector2D Base2D = FVector2D(Pad.CenterMeters.X, Pad.CenterMeters.Y) + OnEdge + Edge.Outward * Out;
+				const FVector Base(Base2D.X, Base2D.Y, Pad.CenterMeters.Z);
+				if (IsLampBlocked(Base, INDEX_NONE, Pad.bEdgeRails ? PadIndex : INDEX_NONE))
+				{
+					continue;
+				}
+				const FVector Outward(Edge.Outward.X, Edge.Outward.Y, 0.0f);
+				FDSLampPlacement Lamp;
+				Lamp.BaseMeters = Base;
+				Lamp.HeadMeters = Base + FVector(0.0f, 0.0f, LampHeightMeters) - Outward * LampReachMeters;
+				Lamp.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Outward.Y, Outward.X));
+				OutLamps.Add(Lamp);
+			}
 		}
 	}
 }

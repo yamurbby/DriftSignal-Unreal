@@ -207,6 +207,7 @@ void ADSNightLook::ApplyLook(int32 QualityLevel)
 		LampLook.InnerConeDegrees = S.LampInnerConeDegrees;
 		LampLook.FadeMeters = S.LampFadeMeters;
 		LampLook.UpdateSeconds = S.LampUpdateSeconds;
+		LampLook.FadeSeconds = S.LampFadeSeconds;
 		// The editor viewport gets no pooled lights. They follow the play camera only.
 		LampPool->Configure(bPlaying ? Q.LampLights : 0, LampLook);
 	}

@@ -104,6 +104,7 @@ public:
 	void DS_ResetSignals();
 	void DS_UnlockAll();
 	void DS_Respawn();
+	void DS_Play();
 
 protected:
 
