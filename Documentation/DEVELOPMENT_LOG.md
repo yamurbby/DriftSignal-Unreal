@@ -656,3 +656,7 @@ Not checked: driving over curbs, signal orange in PIE after `ds.ResetSignals`, t
 Input: the controller already builds boolean `UInputAction`s at runtime. `ScanSignal` is mapped to `ScanKey` (E) in `PauseContext`, the context that is never removed, and the handler returns unless the menu mode is `Playing`, so no new context is needed.
 
 Testing through MCP: SlateInspector `PressKey` reaches the game only after a `Click` on the PIE window's content image; then E started the scan. After that click, `Tilde` no longer opened the PIE console in that session, and the main editor window was not listed, so `HighResShot` and `stopfpschart` could not be sent. The scanned frame is a SlateInspector `Screenshot` of the PIE window (window chrome included). `startfpschart` before the scan, then `StopPIE`, logged no chart.
+
+## 2026-11-22 — Lock round test
+
+`ds.UnlockAll` locks through the same path as a drift lock (save plus `SetLockedState(true)`), so it checks the locked look and the save/load. It skips the clarity climb. A real drift lock needs held keys. SlateInspector `PressKey` sends one press, so that climb, the lock fragment, and the ending stay owner checks. Shots `05`–`09` are in `Saved/MCPShots/pass2/C/after`. `08` shows the boundary partly swept in, and `09` shows the full ring. In none of them are the three blue zone lights clearly visible, probably because the headlights wash out the ground near the car. Their cull and intensity were not checked.

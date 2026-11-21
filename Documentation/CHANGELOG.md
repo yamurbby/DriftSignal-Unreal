@@ -331,3 +331,11 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 59.34 s.
 - PIE after `ds.ResetSignals`: antenna seen from the start, prompt seen at Harbor Static, E started the scan (log "Scan started at HarborStatic", three times across sessions), band MID and the boundary seen after it. Shots: `Saved/MCPShots/pass2/C` (before = stage A after shots).
 - Not measured: FPS for this stage (the PIE console stopped opening after focusing the viewport for the E key, and the chart does not dump on PIE stop). Not seen: the mid-reveal frame, the zone lights in a capture, a full lock after scanning, driving.
+
+## 2026-11-22 — Lock round test (PIE through MCP)
+
+- From `ds.ResetSignals`: `ds.Goto 2` + `ds.UnlockAll` put Harbor Static at 100%, FREQUENCIES 4/5, full blue boundary, steady blue antenna.
+- After a PIE restart the saved lock loaded the same way: lit, blue, 100%.
+- LAST TRANSMISSION (`ds.Goto 5`, unlocked): "E — SCAN" prompt with no band mark. E: log "Scan started at LASTTRANSMISSION", the orange boundary sweeping in (partial frame seen), then the full ring and MID marked on the HUD.
+- The original save was restored afterwards (byte-identical to the backup). Empty PIE sessions were removed from `PLAYTEST_LOG.md`.
+- Not tested: a real drift raising clarity to 100% and locking, the lock fragment audio, the ending. Keys cannot be held through MCP. The zone lights were not clearly visible in the captures.
