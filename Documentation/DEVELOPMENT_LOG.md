@@ -634,3 +634,17 @@ Radio panel: layout offsets were written for a 148 px panel; they now scale by `
 Tooling: the PIE floating window can come up while the main editor window is not listed by SlateInspector. Then `PressKey Tilde` opens the game console in the PIE window. One ProgrammaticToolset script used `time.sleep`; that stalls the game thread and was dropped. While clicking to focus PIE, one click landed in the level viewport and selected `DS_NightSkySphere`. Nothing moved; the map was dirty only from the builder edits.
 
 Not checked: Low and High quality, driving past lamps (the fade was seen only standing still), the tail lights, the pause/graphics menus with the new panel.
+
+## 2026-11-21/22 — Visual pass 2, stage B
+
+Sign packs. Texture sources are Oodle-compressed in the .uasset (no embedded PNG), so text was read from close-up viewport captures of temporary actors placed 300 m up with a temporary point light (removed afterwards, map not saved in between). `Neon_Signs` is one 46,994-triangle mesh with three blade signs: vertical 泰格里斯 ×2 (Chinese for "Tigris"), round 抽煙 ("smoking"), and a white pill sign that reads mirrored from its lit side. The cluster mounts on its −X side. The `Cyberpunk_animated_japanese_LED_neon_sign` first frame reads 居酒屋 (izakaya). It is a skeletal mesh (`Object_12`) with a 16-frame `AnimSequence` plus a static frame (`Object_36`), also mounted on its +X brackets. The vending machine front reads "BLUE UP". On 2026-11-21 none were used and our own text signs were added instead. On 2026-11-22 the owner said to use the packs too. The two neon clusters and two vending machines are `PlacedProps` in `DA_DistrictDressing`. The LED sign is two level actors in the Signs folder (panel in `AnimationSingleNode` looping the sequence). All 12 `Neon_Signs` textures got `MaxTextureSize` 2048; that change lives in the git-ignored pack.
+
+Text signs: `UTextRenderComponent` sets any font parameter on its material, so `M_DS_NeonText` is one FontSampleParameter (RobotoDistanceField, alpha into OpacityMask, clip 0.5) and VertexColor × `Intensity` into emissive. At intensity 8 and 2 every color tonemapped to white; 0.35 keeps the blue, pink, violet, and salmon readable.
+
+Skyline: first build put the windows on the outward face. With yaw = angle + 90, local +Y points at the district, so windows sit at +depth/2.
+
+Curbs use `IsLampBlocked` per 2 m sample, so they stop at pads, junctions, buildings, and yards. Warehouse street B has none because both edges touch walls.
+
+MCP: the session's `unreal-mcp` client failed at start and did not come back after `/mcp` reconnect, although `initialize` on 127.0.0.1:8000 answered 200. Calls since then go through a small stdlib JSON-RPC client in the scratchpad (`initialize`, then `tools/call` → `call_tool`).
+
+Not checked: driving over curbs, signal orange in PIE after `ds.ResetSignals`, the LED animation playing in PIE.

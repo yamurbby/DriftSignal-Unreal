@@ -307,7 +307,7 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 48.92 s.
 - FPS chart, Medium, PIE window about 1920x1080, RTX 5050 Laptop, standing. Start before: 58.9 FPS, GPU 4.54 ms, game 8.42 ms. Start after: 57.8 FPS, GPU 4.39 ms, game 9.12 ms. Road before: 53.3 FPS, GPU 4.64 ms, game 10.04 ms. Road after: 59.6 FPS, GPU 4.54 ms, game 7.81 ms. Game-thread numbers include SlateInspector console traffic during the chart. Not measured on the RTX 3050 target.
 
-## 2026-11-21 — Visual pass 2, stage B (partial, not finished)
+## 2026-11-21/22 — Visual pass 2, stage B
 
 - Builder: road curbs (15 cm), skyline cards with lit windows (new `Skyline` part, no collision), neon strip at the foot of every building, neon text signs (`Signs` array, `M_DS_NeonText`, frames from the Neon part).
 - Dresser: `GroundMaxRoughness` (ground damp like roads), puddles only in the outer pad band (`PuddleEdgeBand`), a lamp over every warehouse door, barrels and a pallet against the wall beside every 2nd door. Pad corner props off (`PropCornersPerPad` 0).
@@ -316,4 +316,7 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - Fab sign packs not used: `Neon_Signs` texts read 泰格里斯 (Chinese for "Tigris", possibly a business name), 抽煙 ("smoking"), and one mirrored, unclear sign. The `Cyberpunk_animated_japanese_LED_neon_sign` first frame reads 居酒屋 (izakaya, a Japanese pub); its other 15 frames were not read. `Vending_Machine_2_LOWPOLY` reads "BLUE UP" (looks invented, not placed yet). Neon_Signs textures were not downscaled because the pack is unused.
 - Color rule updated in `CLAUDE.md` (salmon/peach/warm pink allowed as rare accents away from signals).
 - Builds: `Result: Succeeded` 30.79 s and 12.92 s (skyline window side fix).
-- Not done: after-shots for street and pier, FPS chart, ASSET_REGISTRY update, DEVELOPMENT_LOG entry, PIE check of curbs while driving.
+- 2026-11-22, owner: use the Fab signs too. Two `Neon_Signs` blade clusters (Warehouse south-west south wall, Warehouse west 2 north wall) and two BLUE UP vending machines (night parking, beside HALL 06) are `PlacedProps`. The animated Japanese LED sign is a level actor pair on Warehouse east's north wall. `Neon_Signs` textures capped at 2048 (local pack). `ASSET_REGISTRY.md` updated.
+- FPS chart, Medium, PIE window about 1920x1080, RTX 5050 Laptop, start point, standing: 59.3 FPS, GPU 4.76 ms, game 9.21 ms (stage A end: GPU 4.39 ms). Not measured on the RTX 3050 target.
+- Shots: `Saved/MCPShots/pass2/B/before` and `after` (7 fixed editor-camera points, plus two sign close-ups).
+- Not checked: driving over curbs, LED animation in PIE, signal orange after `ds.ResetSignals`.

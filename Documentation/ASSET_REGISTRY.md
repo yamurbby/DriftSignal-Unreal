@@ -20,14 +20,14 @@ Triangle counts and texture sizes are read from each .uasset header (asset regis
 | Concrete Barrier | Quixel Megascans | Fab Standard License (Megascans) | `Fab/Megascans/3D/Concrete_Barrier_ubitfhtfa` | 1 meshes, max 2,812, total 2,812 | 3x 8192x8192 | Pier water side | Saved in Content, not in git |
 | Granite Bollard | Quixel Megascans | Fab Standard License (Megascans) | `Fab/Megascans/3D/Granite_Bollard_tkkgfaxhx` | 1 meshes, max 4,666, total 4,666 | 3x 8192x8192 | Pier | Saved in Content, not in git |
 | Metal Bollard | Quixel Megascans | Fab Standard License (Megascans) | `Fab/Megascans/3D/Metal_Bollard_uioiajafa` | 1 meshes, max 1,562, total 1,562 | 3x 8192x8192 | Pier | Saved in Content, not in git |
-| Free Street Lights Pack 01 | Sat Productions | Fab listing license, kontrol edilmeli | `Fab/Free_Street_Lights_Pack_01` | 10 meshes, max 3,728, total 20,238 | none | Street lights (Street_Light_A_01) | Saved in Content, not in git |
+| Free Street Lights Pack 01 | Sat Productions | Fab listing license, kontrol edilmeli | `Fab/Free_Street_Lights_Pack_01` | 10 meshes, max 3,728, total 20,238 | none | Street lights (Street_Light_A_05, bulb slot emissive) | Saved in Content, not in git |
 | Jersey Barrier | ValentinB | Fab listing license, kontrol edilmeli | `Fab/Jersey_Barrier` | 4 meshes, max 28,872, total 33,770 | none | Not placed yet | Saved in Content, not in git |
 | Chain Link Fence | ashton3ddesigns | Fab listing license, kontrol edilmeli | `Fab/Chain_Link_Fence` | 1 meshes, max 347,680, total 347,680 | 3x 2048x2048 | Not placed: 347,680 triangles in one mesh | Saved in Content, not in git |
 | FREE Lowpoly Barrels Set | Gamefruit | Fab listing license, kontrol edilmeli | `Fab/FREE_Lowpoly_Barrels_Set` | 1 meshes, max 3,848, total 3,848 | 12x 2048x2048 | Not placed: all barrels are one 58 x 369 m mesh | Saved in Content, not in git |
 | Dirty leaking concrete wall | SKRUNDA | Fab listing license, kontrol edilmeli | `Fab/Dirty_leaking_concrete_wall` | 1 meshes, max 11,992, total 11,992 | 2x 8192x8192 | Not placed yet | Saved in Content, not in git |
-| Neon Signs | Aroba | Fab listing license, kontrol edilmeli | `Fab/Neon_Signs` | 1 meshes, max 46,994, total 46,994 | 12x 4096x4096 | Not placed: text in the texture needs checking | Saved in Content, not in git |
-| Cyberpunk animated japanese LED neon sign | YD Visual | Fab listing license, kontrol edilmeli | `Fab/Cyberpunk_animated_japanese_LED_neon_sign` | 2 meshes, max 296, total 328 | 16x 256x512 | Not placed: Japanese text, skeletal mesh | Saved in Content, not in git |
-| Vending Machine 2 LOWPOLY | sixonetwo | Fab listing license, kontrol edilmeli | `Fab/Vending_Machine_2_LOWPOLY` | 1 meshes, max 163, total 163 | 4x 2048x2048 | Not placed: texture not checked for logos | Saved in Content, not in git |
+| Neon Signs | Aroba | Fab listing license, kontrol edilmeli | `Fab/Neon_Signs` | 1 meshes, max 46,994, total 46,994 | 12x 4096x4096, capped to 2048 in the editor (MaxTextureSize) | Placed on two warehouse walls. Text read 2026-11-21: 泰格里斯 x2 (Chinese for "Tigris"), 抽煙 ("smoking"), one mirrored unclear sign. Owner approved use 2026-11-22. Salmon/pink: kept away from signals | Saved in Content, not in git |
+| Cyberpunk animated japanese LED neon sign | YD Visual | Fab listing license, kontrol edilmeli | `Fab/Cyberpunk_animated_japanese_LED_neon_sign` | 2 meshes, max 296, total 328 | 16x 256x512 | Placed as a level actor (animated skeletal LED + static frame). First frame reads 居酒屋 (izakaya, Japanese pub); other 15 frames not read. Owner approved use 2026-11-22 | Saved in Content, not in git |
+| Vending Machine 2 LOWPOLY | sixonetwo | Fab listing license, kontrol edilmeli | `Fab/Vending_Machine_2_LOWPOLY` | 1 meshes, max 163, total 163 | 4x 2048x2048 | Placed by the parking lot and Warehouse west 2. Front reads "BLUE UP" (looks invented; no known brand). Owner approved use 2026-11-22 | Saved in Content, not in git |
 | Modular Industrial Hall Shell | Spec3D | Fab listing license, kontrol edilmeli (listing is flagged "Generated with AI: Yes") | `Spec3d_IndustrialHall` | 55 meshes, max 950, total 13,672 | 138x 512, 135x 1024, 104x 2048 | Warehouse cladding: ribbed wall, plinth, corner trim, eaves, roller door, roof plates | Saved in Content, git-ignored |
 | Shipping Container PBR (UE5 SAMPLE) | Sayantan Biswas | Fab listing license, kontrol edilmeli | `Sayantan` | 2 meshes: SM_Container40F 12,344, SM_Container20F 10,004 | 7x 2048x2048, 3x 256x256 | Yard: 40 ft per slot or two 20 ft, blue and beige paint. Small ID markings only | Saved in Content, git-ignored |
 | Containers | Lucas Leme Presoto | Fab listing license, kontrol edilmeli | `Fab/Containers` | 1 mesh, 37,248 (six 20 ft containers merged, 17.4 x 6.1 x 2.6 m) | 11x 2048x2048 | Dock group near the pier, own size. No logos seen | Saved in Content, git-ignored |
@@ -68,9 +68,9 @@ The packs are not in git. After cloning, the game builds and runs as a plain gra
 | Chain Link Fence | ashton3ddesigns | `Fab/Chain_Link_Fence/` | Not placed (too heavy) |
 | FREE Lowpoly Barrels Set | Gamefruit | `Fab/FREE_Lowpoly_Barrels_Set/` | Not placed |
 | Dirty leaking concrete wall | SKRUNDA | `Fab/Dirty_leaking_concrete_wall/` | Not placed yet |
-| Neon Signs | Aroba | `Fab/Neon_Signs/` | Not placed (text to check) |
-| Cyberpunk animated japanese LED neon sign | YD Visual | `Fab/Cyberpunk_animated_japanese_LED_neon_sign/` | Not placed (text to check) |
-| Vending Machine 2 LOWPOLY | sixonetwo | `Fab/Vending_Machine_2_LOWPOLY/` | Not placed (logos to check) |
+| Neon Signs | Aroba | `Fab/Neon_Signs/` | Wall signs (PlacedProps) |
+| Cyberpunk animated japanese LED neon sign | YD Visual | `Fab/Cyberpunk_animated_japanese_LED_neon_sign/` | Wall LED sign (level actor) |
+| Vending Machine 2 LOWPOLY | sixonetwo | `Fab/Vending_Machine_2_LOWPOLY/` | Vending machines (PlacedProps) |
 
 The Fab plugin also creates `Fab/Materials/`, `Fab/MaterialFunctions/`, `Fab/MaterialParameterCollection/`, and `Fab/Textures/`. The Megascans materials need them; they come back with the first Megascans import.
 
