@@ -83,6 +83,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Surfaces", meta=(ClampMin="0.0", ClampMax="1.0"))
 	float WetMaxRoughness = 0.4f;
 
+	/** "Max Roughness" on the ground tiles. Keep it near WetMaxRoughness so the whole district reads equally damp. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Surfaces", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float GroundMaxRoughness = 1.0f;
+
 	// Models
 
 	// Warehouses. When the Hall Shell wall piece loads, every warehouse box is clad from these pieces.
@@ -209,6 +213,22 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Props", meta=(ClampMin="0.5"))
 	float PuddleMaxMeters = 7.0f;
+
+	/** Where on a pad puddles may sit, as a fraction of the way from the middle to the edge (min, max). Near 1 keeps them at the edge. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Props")
+	FVector2D PuddleEdgeBand = FVector2D(0.5f, 0.9f);
+
+	/** Emissive material for the small lamp over every warehouse door. Empty: no door lamps. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Props")
+	TSoftObjectPtr<UMaterialInterface> DoorLampMaterial;
+
+	/** Door lamp box (width along the wall, depth, height), meters. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Props")
+	FVector DoorLampSizeMeters = FVector(1.6f, 0.3f, 0.25f);
+
+	/** Every Nth warehouse door gets barrels and a pallet against the wall beside it. 0 turns them off. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Props", meta=(ClampMin="0"))
+	int32 DoorPropsEvery = 2;
 
 	/** Ground pads smaller than this on either side get no props or puddles. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Props", meta=(ClampMin="0.0"))

@@ -21,6 +21,11 @@ Design docs: `Documentation/` (CONCEPT_REVIEW.md, ROADMAP.md, TECHNICAL_ARCHITEC
 In: one RWD car, one compact district (port/industrial loop + hillside road), drift assist, Signal Lock, 4–5 signals, adaptive music stems, waveform HUD, minimal menu, Windows packaging.
 Out (for now): garage, customization, multiple cars, highway, replay, PCG, World Partition, multiplayer, characters/mocap, points/combo scoring.
 
+## Color rule
+- Signal orange (saturated, bright orange) belongs to signals only: beacons, rings, the HUD's required-band mark.
+- City light is mostly electric blue, with some soft pink/violet neon.
+- Salmon, peach, and warm pink neon are allowed as rare accents. They must be clearly pinker and paler than signal orange, few in number, and never placed near a signal zone.
+
 ## Keyboard design constraints
 - Inputs are digital. Signal Lock uses **3 wide drift-angle bands**: SHALLOW / MID / DEEP (exact degree ranges live in a data asset, not code).
 - Steering needs input smoothing/ramping; drift assist is ON by default.

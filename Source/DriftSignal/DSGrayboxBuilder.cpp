@@ -39,6 +39,7 @@ namespace DSGraybox
 		case EDSGrayboxPart::Window: return TEXT("Window");
 		case EDSGrayboxPart::Barrier: return TEXT("Barrier");
 		case EDSGrayboxPart::Pillar: return TEXT("Pillar");
+		case EDSGrayboxPart::Skyline: return TEXT("Skyline");
 		default: return TEXT("Part");
 		}
 	}
@@ -59,7 +60,7 @@ ADSGrayboxBuilder::ADSGrayboxBuilder()
 		UInstancedStaticMeshComponent* Mesh = CreateDefaultSubobject<UInstancedStaticMeshComponent>(DSGraybox::PartName(Part));
 		Mesh->SetMobility(EComponentMobility::Static);
 		Mesh->SetupAttachment(Root);
-		const bool bNoCollision = Part == EDSGrayboxPart::Water || IsEmissivePart(Part);
+		const bool bNoCollision = Part == EDSGrayboxPart::Water || Part == EDSGrayboxPart::Skyline || IsEmissivePart(Part);
 		if (bNoCollision)
 		{
 			Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -76,6 +77,8 @@ ADSGrayboxBuilder::ADSGrayboxBuilder()
 
 	Dresser = CreateDefaultSubobject<UDSDistrictDresser>(TEXT("Dresser"));
 	Dresser->SetupAttachment(Root);
+
+	SignMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/DriftSignal/Materials/M_DS_NeonText.M_DS_NeonText")));
 
 	// The class default fills the arrays. An instance already received that copy, so do not append again.
 	if (Boxes.Num() == 0)
@@ -284,6 +287,9 @@ void ADSGrayboxBuilder::RebuildGeometry()
 	}
 	AddLamps();
 	AddNeon();
+	AddCurbs();
+	AddSkyline();
+	AddSignFrames();
 	if (!bHallMeshes)
 	{
 		// The hall mesh carries its own doors and cladding.
@@ -304,6 +310,7 @@ void ADSGrayboxBuilder::RebuildGeometry()
 	}
 
 	RefreshLabels();
+	RefreshSigns();
 }
 
 void ADSGrayboxBuilder::RefreshLabels()
@@ -459,6 +466,7 @@ bool ADSGrayboxBuilder::EnsureMeshAndMaterials()
 		case EDSGrayboxPart::LampPole:
 		case EDSGrayboxPart::Barrier:
 		case EDSGrayboxPart::Pillar:
+		case EDSGrayboxPart::Skyline:
 			Base = Concrete != nullptr ? Concrete : Basic;
 			break;
 		case EDSGrayboxPart::Neon:
@@ -936,6 +944,12 @@ void ADSGrayboxBuilder::AddNeon()
 			for (int32 Side = 0; Side < 4; ++Side)
 			{
 				AddPart(EDSGrayboxPart::Neon, Box.CenterMeters + Box.Rotation.RotateVector(Offsets[Side]), Sizes[Side], Box.Rotation);
+				if (bBuildingBaseNeon)
+				{
+					// Same strip at the foot of the wall, a hand above the ground.
+					const FVector BaseOffset(Offsets[Side].X, Offsets[Side].Y, -Half.Z + BaseNeonHeightMeters);
+					AddPart(EDSGrayboxPart::Neon, Box.CenterMeters + Box.Rotation.RotateVector(BaseOffset), Sizes[Side], Box.Rotation);
+				}
 			}
 		}
 	}
@@ -1149,6 +1163,7 @@ FLinearColor ADSGrayboxBuilder::ColorFor(EDSGrayboxPart Part) const
 	case EDSGrayboxPart::Window: return WindowColor;
 	case EDSGrayboxPart::Barrier: return CurbColor;
 	case EDSGrayboxPart::Pillar: return CurbColor;
+	case EDSGrayboxPart::Skyline: return SkylineColor;
 	default: return RoadColor;
 	}
 }
@@ -1156,4 +1171,194 @@ FLinearColor ADSGrayboxBuilder::ColorFor(EDSGrayboxPart Part) const
 int32 ADSGrayboxBuilder::PartIndex(EDSGrayboxPart Part)
 {
 	return static_cast<int32>(Part);
+}
+
+void ADSGrayboxBuilder::AddCurbs()
+{
+	if (!bRoadCurbs || CurbHeightMeters <= 0.0f || CurbWidthMeters <= 0.0f)
+	{
+		return;
+	}
+	constexpr float GroundLevelMeters = 0.5f;
+	const float Step = FMath::Max(CurbSampleMeters, 0.5f);
+	for (int32 RoadIndex = 0; RoadIndex < Roads.Num(); ++RoadIndex)
+	{
+		const FDSGrayboxRoad& Road = Roads[RoadIndex];
+		if (Road.bGuardRails || FMath::Abs(Road.StartMeters.Z) > GroundLevelMeters || FMath::Abs(Road.EndMeters.Z) > GroundLevelMeters)
+		{
+			continue;
+		}
+		const FVector Delta = Road.EndMeters - Road.StartMeters;
+		const float Length = FVector2D(Delta.X, Delta.Y).Size();
+		if (Length < Step)
+		{
+			continue;
+		}
+		const FVector Dir(Delta.X / Length, Delta.Y / Length, 0.0f);
+		const FVector Right(-Dir.Y, Dir.X, 0.0f);
+		const float Offset = Road.WidthMeters * 0.5f + CurbWidthMeters * 0.5f;
+		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X));
+		const float SurfaceZ = (Road.StartMeters.Z + Road.EndMeters.Z) * 0.5f;
+		const int32 Samples = FMath::FloorToInt(Length / Step) + 1;
+
+		for (int32 SideIndex = 0; SideIndex < 2; ++SideIndex)
+		{
+			const float Side = SideIndex == 0 ? 1.0f : -1.0f;
+			// Runs of unblocked samples become one curb box each.
+			int32 RunStart = INDEX_NONE;
+			auto Flush = [&](int32 RunEnd)
+			{
+				if (RunStart != INDEX_NONE && RunEnd > RunStart)
+				{
+					const float From = RunStart * Step;
+					const float To = FMath::Min(RunEnd * Step, Length);
+					const FVector Mid = Road.StartMeters + Dir * ((From + To) * 0.5f) + Right * (Side * Offset);
+					AddPart(EDSGrayboxPart::Curb, FVector(Mid.X, Mid.Y, SurfaceZ + CurbHeightMeters * 0.5f),
+						FVector(To - From, CurbWidthMeters, CurbHeightMeters), FRotator(0.0f, Yaw, 0.0f));
+				}
+				RunStart = INDEX_NONE;
+			};
+			for (int32 Sample = 0; Sample < Samples; ++Sample)
+			{
+				const FVector Point = Road.StartMeters + Dir * (Sample * Step) + Right * (Side * Offset);
+				const bool bBlocked = IsLampBlocked(FVector(Point.X, Point.Y, SurfaceZ), RoadIndex);
+				if (!bBlocked && RunStart == INDEX_NONE)
+				{
+					RunStart = Sample;
+				}
+				else if (bBlocked && RunStart != INDEX_NONE)
+				{
+					Flush(Sample - 1);
+				}
+			}
+			Flush(Samples - 1);
+		}
+	}
+}
+
+void ADSGrayboxBuilder::AddSkyline()
+{
+	if (!bSkyline || SkylineCards <= 0)
+	{
+		return;
+	}
+	constexpr float CardDepthMeters = 6.0f;
+	constexpr float WindowDepthMeters = 0.2f;
+	constexpr float GroundFloorMeters = 3.0f;
+	int32 Placed = 0;
+	for (int32 Try = 0; Try < SkylineCards * 4 && Placed < SkylineCards; ++Try)
+	{
+		auto Unit = [Try](uint32 Salt)
+		{
+			return static_cast<float>(HashCombine(GetTypeHash(Try * 7919 + 13), GetTypeHash(Salt)) % 10000u) / 10000.0f;
+		};
+		const float Angle = Unit(1) * 2.0f * UE_PI;
+		const FVector Out(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f);
+		if (Out.Y < SkylineMinDirectionY)
+		{
+			continue;
+		}
+		const float Radius = FMath::Lerp(SkylineMinRadiusMeters, SkylineMaxRadiusMeters, Unit(2));
+		const float Width = FMath::Lerp(SkylineWidthMeters.X, SkylineWidthMeters.Y, Unit(3));
+		const float Height = FMath::Lerp(SkylineHeightMeters.X, SkylineHeightMeters.Y, Unit(4) * Unit(5));
+		// Card X runs along the horizon. With yaw = angle + 90, local +Y points back at the district.
+		const FRotator Rotation(0.0f, FMath::RadiansToDegrees(Angle) + 90.0f, 0.0f);
+		const FVector Center = Out * Radius + FVector(0.0f, 0.0f, Height * 0.5f);
+		AddPart(EDSGrayboxPart::Skyline, Center, FVector(Width, CardDepthMeters, Height), Rotation);
+		++Placed;
+
+		const int32 Cols = FMath::FloorToInt(Width / FMath::Max(SkylineWindowPitchMeters.X, 0.5f));
+		const int32 Rows = FMath::FloorToInt((Height - GroundFloorMeters - 1.0f) / FMath::Max(SkylineWindowPitchMeters.Y, 0.5f));
+		for (int32 Row = 0; Row < Rows; ++Row)
+		{
+			for (int32 Col = 0; Col < Cols; ++Col)
+			{
+				const uint32 Hash = HashCombine(GetTypeHash(Try), GetTypeHash(Row * 997 + Col));
+				if (static_cast<float>(Hash % 1000u) >= SkylineWindowLitFraction * 1000.0f)
+				{
+					continue;
+				}
+				const FVector Local(
+					-Width * 0.5f + (Col + 0.5f) * Width / Cols,
+					CardDepthMeters * 0.5f + WindowDepthMeters * 0.5f,
+					-Height * 0.5f + GroundFloorMeters + (Row + 0.5f) * SkylineWindowPitchMeters.Y);
+				AddPart(EDSGrayboxPart::Window, Center + Rotation.RotateVector(Local),
+					FVector(SkylineWindowMeters.X, WindowDepthMeters, SkylineWindowMeters.Y), Rotation);
+			}
+		}
+	}
+}
+
+void ADSGrayboxBuilder::AddSignFrames()
+{
+	const float T = NeonThicknessMeters;
+	if (T <= 0.0f)
+	{
+		return;
+	}
+	for (const FDSGrayboxSign& Sign : Signs)
+	{
+		if (!Sign.bFrame || Sign.Text.IsEmpty())
+		{
+			continue;
+		}
+		const float HalfW = Sign.Text.Len() * Sign.LetterHeightMeters * SignLetterWidthFactor * 0.5f + SignFramePaddingMeters;
+		const float HalfH = Sign.LetterHeightMeters * 0.5f + SignFramePaddingMeters;
+		const FRotator Rotation(0.0f, Sign.Yaw, 0.0f);
+		// The frame lies in the sign's local YZ plane, just behind the text.
+		const FVector Back(-0.05f, 0.0f, 0.0f);
+		const FVector Offsets[4] = { FVector(0.0f, 0.0f, HalfH), FVector(0.0f, 0.0f, -HalfH), FVector(0.0f, HalfW, 0.0f), FVector(0.0f, -HalfW, 0.0f) };
+		const FVector Sizes[4] = { FVector(T, HalfW * 2.0f + T, T), FVector(T, HalfW * 2.0f + T, T), FVector(T, T, HalfH * 2.0f), FVector(T, T, HalfH * 2.0f) };
+		for (int32 Side = 0; Side < 4; ++Side)
+		{
+			AddPart(EDSGrayboxPart::Neon, Sign.LocationMeters + Rotation.RotateVector(Back + Offsets[Side]), Sizes[Side], Rotation);
+		}
+	}
+}
+
+void ADSGrayboxBuilder::RefreshSigns()
+{
+	for (UTextRenderComponent* Text : SignTexts)
+	{
+		if (Text != nullptr)
+		{
+			Text->DestroyComponent();
+		}
+	}
+	SignTexts.Empty();
+
+	UMaterialInterface* Material = SignMaterial.IsNull() ? nullptr : SignMaterial.LoadSynchronous();
+	UFont* Font = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/RobotoDistanceField.RobotoDistanceField"));
+	for (const FDSGrayboxSign& Sign : Signs)
+	{
+		if (Sign.Text.IsEmpty())
+		{
+			continue;
+		}
+		UTextRenderComponent* Text = NewObject<UTextRenderComponent>(this, NAME_None, RF_Transient);
+		if (Text == nullptr)
+		{
+			continue;
+		}
+		Text->SetMobility(EComponentMobility::Movable);
+		Text->SetupAttachment(Root);
+		Text->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Text->SetCastShadow(false);
+		if (Font != nullptr)
+		{
+			Text->SetFont(Font);
+		}
+		if (Material != nullptr)
+		{
+			Text->SetTextMaterial(Material);
+		}
+		Text->SetText(FText::FromString(Sign.Text));
+		Text->SetWorldSize(Sign.LetterHeightMeters * DSGraybox::CentimetersPerMeter);
+		Text->SetHorizontalAlignment(EHTA_Center);
+		Text->SetVerticalAlignment(EVRTA_TextCenter);
+		Text->SetTextRenderColor(Sign.Color.ToFColor(true));
+		Text->SetRelativeLocationAndRotation(Sign.LocationMeters * DSGraybox::CentimetersPerMeter, FRotator(0.0f, Sign.Yaw, 0.0f));
+		Text->RegisterComponent();
+		SignTexts.Add(Text);
+	}
 }

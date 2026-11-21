@@ -286,7 +286,7 @@ void UDSDistrictDresser::DressSurfaces(ADSGrayboxBuilder& Builder, const UDSDist
 		}
 	}
 
-	if (UMaterialInterface* Ground = MakeSurfaceMaterial(DSDress::LoadIfPresent(Dressing.GroundSurface), Dressing.GroundTiling, 1.0f))
+	if (UMaterialInterface* Ground = MakeSurfaceMaterial(DSDress::LoadIfPresent(Dressing.GroundSurface), Dressing.GroundTiling, Dressing.GroundMaxRoughness))
 	{
 		for (const FDSPartBox& Box : Builder.GetPartBoxes(EDSGrayboxPart::Ground))
 		{
@@ -308,6 +308,11 @@ bool UDSDistrictDresser::DressHallShell(ADSGrayboxBuilder& Builder, const UDSDis
 	UStaticMesh* Eaves = DSDress::LoadIfPresent(Dressing.HallEavesMesh);
 	UStaticMesh* Door = DSDress::LoadIfPresent(Dressing.HallDoorMesh);
 	UStaticMesh* Roof = DSDress::LoadIfPresent(Dressing.HallRoofMesh);
+	UStaticMesh* LampCube = LoadObject<UStaticMesh>(nullptr, DSDress::CubePath);
+	UMaterialInterface* DoorLamp = DSDress::LoadIfPresent(Dressing.DoorLampMaterial);
+	const TArray<UStaticMesh*> Barrels = DSDress::LoadAll(Dressing.BarrelMeshes);
+	UStaticMesh* Pallet = DSDress::LoadIfPresent(Dressing.PalletMesh);
+	int32 DoorCount = 0;
 
 	auto SizeOf = [](const UStaticMesh* Mesh) { return Mesh->GetBoundingBox().GetSize() / DSDress::Cm; };
 	const FVector WallSize = SizeOf(Wall);
@@ -323,13 +328,28 @@ bool UDSDistrictDresser::DressHallShell(ADSGrayboxBuilder& Builder, const UDSDis
 		const FVector Bottom = Box.CenterMeters - BoxFrame.RotateVector(FVector(0.0f, 0.0f, Half.Z));
 
 		// Places a piece in the box frame. LocalCenter is from the middle of the box floor, Size is in the piece's own frame.
-		auto Put = [&](UStaticMesh* Mesh, const FVector& LocalCenter, const FVector& Size, float Yaw)
+		auto PutWith = [&](UStaticMesh* Mesh, UMaterialInterface* Material, const FVector& LocalCenter, const FVector& Size, float Yaw, bool bShadow)
 		{
 			FDSPartBox Piece;
 			Piece.Rotation = (BoxFrame * FQuat(FRotator(0.0f, Yaw, 0.0f))).Rotator();
 			Piece.SizeMeters = Size;
 			Piece.CenterMeters = Bottom + BoxFrame.RotateVector(LocalCenter);
-			AddInstance(Mesh, nullptr, FitToBox(*Mesh, Piece, false), true);
+			AddInstance(Mesh, Material, FitToBox(*Mesh, Piece, false), bShadow);
+		};
+		auto Put = [&](UStaticMesh* Mesh, const FVector& LocalCenter, const FVector& Size, float Yaw)
+		{
+			PutWith(Mesh, nullptr, LocalCenter, Size, Yaw, true);
+		};
+		// A prop standing on the ground in the box frame, keeping its own size; it also gets a hidden collision box.
+		auto PutProp = [&](UStaticMesh* Mesh, const FVector& LocalFloor, float Yaw)
+		{
+			const FBox MeshBounds = Mesh->GetBoundingBox();
+			const FQuat Rotation = BoxFrame * FQuat(FRotator(0.0f, Yaw, 0.0f));
+			const FVector Pivot(MeshBounds.GetCenter().X, MeshBounds.GetCenter().Y, MeshBounds.Min.Z);
+			const FVector Floor = (Bottom + BoxFrame.RotateVector(LocalFloor)) * DSDress::Cm;
+			const FTransform Placed(Rotation, Floor - Rotation.RotateVector(Pivot), FVector::OneVector);
+			AddInstance(Mesh, nullptr, Placed, true);
+			AddCollisionBox(Mesh, Placed);
 		};
 
 		// Faces in the box frame: 0 +Y and 1 -Y run along X; 2 +X and 3 -X run along Y.
@@ -375,6 +395,32 @@ bool UDSDistrictDresser::DressHallShell(ADSGrayboxBuilder& Builder, const UDSDis
 				{
 					const float Along = -Length * 0.5f + (static_cast<float>(Index) + 0.5f) * Length / static_cast<float>(Doors);
 					Put(Door, At(Along, HalfDepth + DoorDepth * 0.5f - 0.05f, DoorHeight * 0.5f), FVector(DoorWidth, DoorDepth, DoorHeight), Yaw);
+
+					// A small always-on lamp over the door.
+					if (LampCube != nullptr && DoorLamp != nullptr)
+					{
+						const FVector LampSize = Dressing.DoorLampSizeMeters;
+						PutWith(LampCube, DoorLamp, At(Along, HalfDepth + DoorDepth + LampSize.Y * 0.5f, DoorHeight + 0.5f + LampSize.Z * 0.5f), LampSize, Yaw, false);
+					}
+
+					// Every few doors: two barrels and a pallet against the wall beside the door.
+					++DoorCount;
+					if (Dressing.DoorPropsEvery > 0 && DoorCount % Dressing.DoorPropsEvery == 0)
+					{
+						const float Beside = DoorWidth * 0.5f + 1.4f;
+						const float Off = HalfDepth + 0.7f;
+						const uint32 Seed = DSDress::Hash(DoorCount, Face, 41);
+						const float Dir = (Seed % 2u == 0u) ? 1.0f : -1.0f;
+						if (Barrels.Num() > 0)
+						{
+							PutProp(Barrels[Seed % static_cast<uint32>(Barrels.Num())], At(Along + Dir * Beside, Off, 0.0f), DSDress::Unit(Seed) * 360.0f);
+							PutProp(Barrels[(Seed / 3u) % static_cast<uint32>(Barrels.Num())], At(Along + Dir * (Beside + 0.9f), Off + 0.2f, 0.0f), DSDress::Unit(Seed / 5u) * 360.0f);
+						}
+						if (Pallet != nullptr)
+						{
+							PutProp(Pallet, At(Along + Dir * (Beside + 2.6f), Off + 0.3f, 0.0f), Yaw);
+						}
+					}
 				}
 			}
 
@@ -803,7 +849,7 @@ void UDSDistrictDresser::DressPads(ADSGrayboxBuilder& Builder, const UDSDistrict
 		{
 			const uint32 Seed = DSDress::Hash(PadIndex, Try, 97);
 			const float Angle = DSDress::Unit(Seed) * 2.0f * UE_PI;
-			const float Reach = FMath::Lerp(0.5f, 0.9f, DSDress::Unit(Seed / 7u));
+			const float Reach = FMath::Lerp(Dressing.PuddleEdgeBand.X, Dressing.PuddleEdgeBand.Y, DSDress::Unit(Seed / 7u));
 			const FVector2D Point(
 				Pad.CenterMeters.X + FMath::Cos(Angle) * (HalfX - 3.0f) * Reach,
 				Pad.CenterMeters.Y + FMath::Sin(Angle) * (HalfY - 3.0f) * Reach);

@@ -42,7 +42,7 @@ Item 17 (logo-like dark shape on a warehouse wall at ~2:10 of the video) has no 
 | 8 | Curbs: 15 cm raised concrete curbs along both edges of ground roads, gaps at junctions and pad entries. | Builder `Curb` part, Megascans concrete | Yes: builder |
 | 7 | Edges: water plane past the pier (south), Jersey barriers / concrete wall on the other sides, invisible blocking walls, flat skyline cards with lit windows on the horizon. | `Jersey_Barrier` (in project), new `M_DS_SkylineCard` | Yes: builder boundary section |
 | 1 | Props: containers only in yard rows along fences/walls, aligned; barrels in small groups next to warehouse doors, on pallets, or against walls. No props on open pad areas. | Existing container, barrel, pallet meshes | Yes: dresser placement rules |
-| 4 | Neon signs on buildings. First the ready packs in `Content/Fab`: `Neon_Signs` (Aroba), `Cyberpunk_animated_japanese_LED_neon_sign` (YD Visual), `Vending_Machine_2_LOWPOLY`. Close-up MCP captures of each, read every text (Japanese and Chinese included) and report the meaning in Turkish. Anything with a real brand, logo, or unsuitable meaning is not used. Suitable ones are placed; `Neon_Signs` 4K textures are capped to 1K-2K. If they are not enough, our own signs with invented short names ("DOCK 3", "HALL 05", "88.4 FM", "STATIC"...) as text render with an emissive neon material. Mostly electric blue, a few soft pink/violet, no orange. `ASSET_REGISTRY.md` status updated for all three packs. | Fab packs above, new `M_DS_NeonText` if needed | Yes: builder/dresser sign list |
+| 4 | Neon signs on buildings. First the ready packs in `Content/Fab`: `Neon_Signs` (Aroba), `Cyberpunk_animated_japanese_LED_neon_sign` (YD Visual), `Vending_Machine_2_LOWPOLY`. Close-up MCP captures of each, read every text (Japanese and Chinese included) and report the meaning in Turkish. Anything with a real brand, logo, or unsuitable meaning is not used. Suitable ones are placed; `Neon_Signs` 4K textures are capped to 1K-2K. If they are not enough, our own signs with invented short names ("DOCK 3", "HALL 05", "88.4 FM", "STATIC"...) as text render with an emissive neon material. Mostly electric blue, a few soft pink/violet; salmon, peach, and warm pink are allowed as rare accents (see the color rule below). `ASSET_REGISTRY.md` status updated for all three packs. | Fab packs above, new `M_DS_NeonText` if needed | Yes: builder/dresser sign list |
 | 6 | Warehouse street: entrance lights, a lamp over every door, guiding neon strips at ground level toward the exits. | Emissive parts (no extra dynamic lights) | Yes: builder |
 | 9 | Hill top: viewpoint at the end of the ramp — barrier, two neon signs, a bench-like block, angled toward the sea and the skyline. | Jersey barrier, neon | Yes/MCP: builder data or placed actors |
 | 5 | Balance: move or add warehouses, container stacks, a crane silhouette, and a parking lot so each zone mixes them; pads stay open, signals and road links unchanged. | Builder box arrays (data in the map), Factory Pack | Mostly data through MCP; crane from boxes if no mesh |
@@ -52,6 +52,12 @@ Item 17 (logo-like dark shape on a warehouse wall at ~2:10 of the video) has no 
 | What | C++ |
 | --- | --- |
 | Remove the floating ring and the tall beam. Far away: a small blinking antenna light on a short mast at each signal. Entering the zone: static as now, plus a "E — SCAN" hint. Pressing E (new Enhanced Input action, keyboard): nearby lamps and neon light up in sequence, a soft ground boundary fades in, the target band appears on the HUD. Locking still needs the drift. A locked zone stays lit. Times, colors, and radius in `UDSSignalData` (or a new scan settings asset). | Yes: `ADSSignalZone`, `ADriftSignalPlayerController` (input), `ADSHUD`, signal data asset |
+
+## Color rule (updated 2026-11-21)
+
+- Signal orange (saturated, bright orange, the beacon/ring color) is used only by signals.
+- City neon is mostly electric blue, with some soft pink/violet.
+- Salmon, peach, and warm pink neon are allowed as accents: clearly pinker and paler than signal orange, few in number, never near a signal zone.
 
 ## Fab packs
 

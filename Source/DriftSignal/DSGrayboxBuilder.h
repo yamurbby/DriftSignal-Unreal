@@ -34,7 +34,8 @@ enum class EDSGrayboxPart : uint8
 	LampHead,
 	Window,
 	Barrier,
-	Pillar
+	Pillar,
+	Skyline
 };
 
 /** One box. Center is the middle of the cube. Sizes are full extents, in meters. */
@@ -197,6 +198,35 @@ struct FDSGrayboxSignal
 	FText TransmissionText;
 };
 
+/** A neon text sign. The text faces the sign's +X (Yaw turns it). Meters, builder-local. */
+USTRUCT(BlueprintType)
+struct FDSGrayboxSign
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Sign")
+	FString Text;
+
+	/** Center of the text. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Sign")
+	FVector LocationMeters = FVector::ZeroVector;
+
+	/** Direction the text faces, degrees. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Sign")
+	float Yaw = 0.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Sign", meta=(ClampMin="0.1"))
+	float LetterHeightMeters = 2.0f;
+
+	/** Mostly electric blue. Pink/violet sometimes. Salmon/peach rarely and never near a signal. Never signal orange. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Sign")
+	FLinearColor Color = FLinearColor(0.20f, 0.62f, 1.0f);
+
+	/** Thin blue neon frame around the text. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Sign")
+	bool bFrame = true;
+};
+
 /** One box the builder placed, in builder-local meters. The dresser reads these. */
 struct FDSPartBox
 {
@@ -248,6 +278,77 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
 	TArray<FDSGrayboxSignal> Signals;
+
+	// Neon signs
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signs")
+	TArray<FDSGrayboxSign> Signs;
+
+	/** Unlit masked text material with a font parameter; the sign color comes in as vertex color. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signs")
+	TSoftObjectPtr<UMaterialInterface> SignMaterial;
+
+	/** Gap between the text and its frame. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signs", meta=(ClampMin="0.0"))
+	float SignFramePaddingMeters = 0.6f;
+
+	/** Text width per letter as a fraction of letter height, used only to size frames. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signs", meta=(ClampMin="0.1"))
+	float SignLetterWidthFactor = 0.62f;
+
+	// Curbs
+
+	/** Raised curbs along both edges of every ground-level road, broken at pads, junctions, buildings, and yards. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Curbs")
+	bool bRoadCurbs = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Curbs", meta=(ClampMin="0.02"))
+	float CurbHeightMeters = 0.15f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Curbs", meta=(ClampMin="0.05"))
+	float CurbWidthMeters = 0.35f;
+
+	/** Sample step along the road when finding where a curb may run. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Curbs", meta=(ClampMin="0.5"))
+	float CurbSampleMeters = 2.0f;
+
+	// Skyline
+
+	/** Flat building cards with lit windows on the horizon. No collision. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skyline")
+	bool bSkyline = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skyline", meta=(ClampMin="0"))
+	int32 SkylineCards = 70;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skyline", meta=(ClampMin="100.0"))
+	float SkylineMinRadiusMeters = 900.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skyline", meta=(ClampMin="100.0"))
+	float SkylineMaxRadiusMeters = 1700.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skyline")
+	FVector2D SkylineWidthMeters = FVector2D(30.0f, 90.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skyline")
+	FVector2D SkylineHeightMeters = FVector2D(25.0f, 110.0f);
+
+	/** Directions whose Y (north) component is below this are left open, so the sea side has no skyline. -1 keeps all. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skyline", meta=(ClampMin="-1.0", ClampMax="1.0"))
+	float SkylineMinDirectionY = -0.3f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skyline")
+	FLinearColor SkylineColor = FLinearColor(0.012f, 0.013f, 0.02f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skyline", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float SkylineWindowLitFraction = 0.12f;
+
+	/** Window size and grid pitch (width, height). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skyline")
+	FVector2D SkylineWindowMeters = FVector2D(2.5f, 1.6f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skyline")
+	FVector2D SkylineWindowPitchMeters = FVector2D(5.0f, 4.0f);
 
 	/** BeginPlay warns for any signal whose ring is not inside one pad with this much room to each edge. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal", meta=(ClampMin="0.0"))
@@ -387,6 +488,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="0.0"))
 	float WindowBrightness = 0.22f;
 
+	/** A neon strip around the foot of every building, so walls and corners read in the dark. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Neon")
+	bool bBuildingBaseNeon = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Neon", meta=(ClampMin="0.0"))
+	float BaseNeonHeightMeters = 0.35f;
+
 	/** Walls at least this long get a loading door in every other bay. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Facade", meta=(ClampMin="0.0"))
 	float DoorMinWallMeters = 40.0f;
@@ -435,7 +543,7 @@ public:
 
 protected:
 
-	static constexpr int32 PartCount = 15;
+	static constexpr int32 PartCount = 16;
 
 	UPROPERTY(VisibleAnywhere, Category="Dressing")
 	TObjectPtr<UDSDistrictDresser> Dresser;
@@ -459,6 +567,9 @@ protected:
 	TArray<TObjectPtr<UTextRenderComponent>> SignalLabels;
 
 	UPROPERTY(Transient)
+	TArray<TObjectPtr<UTextRenderComponent>> SignTexts;
+
+	UPROPERTY(Transient)
 	TArray<TObjectPtr<ADSSignalZone>> SpawnedZones;
 
 	bool bSignalsSpawned = false;
@@ -466,6 +577,10 @@ protected:
 	void ApplyDefaultLayout();
 	void RebuildGeometry();
 	void RefreshLabels();
+	void RefreshSigns();
+	void AddSignFrames();
+	void AddCurbs();
+	void AddSkyline();
 	void SpawnSignals();
 	void ExpandSavedSignalDefaults();
 	bool EnsureMeshAndMaterials();
