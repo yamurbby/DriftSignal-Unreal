@@ -14,14 +14,17 @@ class UMaterialInstanceDynamic;
 class UAudioComponent;
 class UDSProceduralRadio;
 class UDSSignalData;
+class UDSSignalScanSettings;
 class UDSDriftComponent;
 class ADSVehiclePawn;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDSSignalLockedSignature, FName, SignalId);
 
 /**
- * A radio sitting in the world. While the player's car is inside the sphere, clarity follows the drift.
- * At full clarity the signal stays locked, the static stops, and the clear transmission plays.
+ * A radio sitting in the world. From afar only a short antenna with a blinking lamp shows where it is.
+ * Inside the sphere the static plays; the player scans (BeginScan) to reveal the boundary, the zone lights,
+ * and the target band. Only a scanned zone gains clarity from the drift. At full clarity the signal locks,
+ * the static stops, the clear transmission plays, and the zone stays lit in the locked color.
  */
 UCLASS()
 class ADSSignalZone : public AActor
@@ -42,32 +45,30 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
 	TObjectPtr<UDSSignalData> SignalData;
 
+	/** Antenna, reveal timing, colors, zone lights, and the scan prompt. Empty uses UDSSignalScanSettings class defaults. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
+	TObjectPtr<UDSSignalScanSettings> ScanSettings;
+
 	/** Trigger radius, centimetres. Placeholder 20 m. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal", meta=(ClampMin="100.0"))
 	float Radius = 2000.0f;
-
-	/** Beacon point light, candelas. The night look uses fixed exposure +3, so small numbers already read bright. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal|Look", meta=(ClampMin="0.0"))
-	float BeaconLightCandelas = 250.0f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal|Look", meta=(ClampMin="1.0"))
-	float BeaconLightRadiusMeters = 35.0f;
-
-	/** Multiplies the beacon column glow. 1 is the old full-strength look. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal|Look", meta=(ClampMin="0.0"))
-	float BeaconEmissiveScale = 0.2f;
-
-	/** Multiplies the ground ring glow. The inner ring is a further 35% of this. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal|Look", meta=(ClampMin="0.0"))
-	float RingEmissiveScale = 0.15f;
 
 	UPROPERTY(BlueprintAssignable, Category="Signal")
 	FDSSignalLockedSignature OnSignalLocked;
 
 	float GetClarity() const { return Clarity; }
 	bool IsLocked() const { return bLocked; }
+	bool IsScanned() const { return bScanned; }
 
-	/** Sets the lock flag, clarity, and beacon color. Does not write the save. */
+	/** 0 before a scan, rising to 1 over RevealSeconds after it. */
+	float GetRevealAlpha() const { return RevealAlpha; }
+
+	/** Starts the reveal if the player's car is inside and the zone is not scanned yet. Returns true when it started. */
+	bool BeginScan();
+
+	FText GetScanPrompt() const;
+
+	/** Sets the lock flag, clarity, and look. Locked zones count as scanned and stay lit. Does not write the save. */
 	void SetLockedState(bool bNowLocked);
 
 	/** Stops asset audio and the procedural radio. Safe to call while the game is paused. */
@@ -81,25 +82,25 @@ private:
 	TObjectPtr<USphereComponent> Trigger;
 
 	UPROPERTY(VisibleAnywhere, Category="Signal")
-	TObjectPtr<UStaticMeshComponent> BeaconMesh;
+	TObjectPtr<UStaticMeshComponent> AntennaPole;
 
 	UPROPERTY(VisibleAnywhere, Category="Signal")
-	TObjectPtr<UPointLightComponent> BeaconLight;
+	TObjectPtr<UStaticMeshComponent> AntennaLamp;
+
+	UPROPERTY(VisibleAnywhere, Category="Signal")
+	TObjectPtr<UPointLightComponent> AntennaLight;
 
 	UPROPERTY(VisibleAnywhere, Category="Signal")
 	TObjectPtr<UInstancedStaticMeshComponent> BoundaryRing;
 
-	UPROPERTY(VisibleAnywhere, Category="Signal")
-	TObjectPtr<UInstancedStaticMeshComponent> InnerRing;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UPointLightComponent>> ZoneLights;
 
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> BoundaryMaterial;
 
 	UPROPERTY()
-	TObjectPtr<UMaterialInstanceDynamic> InnerMaterial;
-
-	UPROPERTY()
-	TObjectPtr<UMaterialInstanceDynamic> BeaconMaterial;
+	TObjectPtr<UMaterialInstanceDynamic> LampMaterial;
 
 	UPROPERTY(VisibleAnywhere, Category="Signal")
 	TObjectPtr<UAudioComponent> StaticAudio;
@@ -119,14 +120,27 @@ private:
 	float Clarity = 0.0f;
 	bool bLocked = false;
 	bool bWasSpinning = false;
+	bool bScanned = false;
+	float RevealAlpha = 0.0f;
+	float BlinkClock = 0.0f;
+	float GroundZ = 15.0f;
 
+	/** Every boundary segment, placed in order around the circle; the reveal adds them one by one. */
+	TArray<FTransform> BoundarySegments;
+	int32 ShownSegments = 0;
+
+	const UDSSignalScanSettings& Settings() const;
 	ADSVehiclePawn* FindPlayerInside() const;
 	bool AllowsTransmission() const;
 	void UpdateProceduralRadio(float DeltaSeconds);
-	void RefreshBeacon();
-	void PlaceBeaconOnRim();
-	void BuildBoundaryRings();
-	void AddRing(UInstancedStaticMeshComponent* Mesh, float RadiusCm, float RadialMeters, float GroundZ);
+	void FindGround();
+	void BuildAntenna();
+	void BuildBoundary();
+	void BuildZoneLights();
+	void UpdateAntenna(float DeltaSeconds);
+	void UpdateReveal(float DeltaSeconds);
+	void ApplyRevealLook();
+	FLinearColor ZoneColor() const;
 	void ApplyAudio();
 	void DrawSignalDebug() const;
 	void Lock();

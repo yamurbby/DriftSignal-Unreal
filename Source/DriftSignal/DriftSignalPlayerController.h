@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "InputCoreTypes.h"
 #include "GameFramework/PlayerController.h"
 #include "DriftSignalPlayerController.generated.h"
 
@@ -75,6 +76,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Vehicle|UI")
 	TSubclassOf<UDriftSignalUI> VehicleUIClass;
 
+	/** Scans the signal zone the car is in. Mapped in the always-on context; ignored outside driving. */
+	UPROPERTY(EditDefaultsOnly, Category="Input")
+	FKey ScanKey = EKeys::E;
+
 	/** Graphics level (0 Low, 1 Medium, 2 High) applied when the player has never picked one in the menu. */
 	UPROPERTY(EditDefaultsOnly, Category="Menu", meta=(ClampMin="0", ClampMax="2"))
 	int32 FirstRunGraphicsLevel = 1;
@@ -127,6 +132,7 @@ protected:
 	void MenuDown();
 	void MenuAccept();
 	void MenuBack();
+	void ScanSignal();
 	void ApplyGraphicsLevel(int32 Level);
 	void EnsureDefaultGraphicsOnFirstRun();
 	void PlaceCar(const FVector& Location, const FRotator& Rotation);
@@ -145,6 +151,9 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<UInputAction> MenuBackAction;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> ScanAction;
 
 	UPROPERTY()
 	TObjectPtr<UInputMappingContext> MenuContext;

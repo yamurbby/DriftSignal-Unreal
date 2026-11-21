@@ -648,3 +648,11 @@ Curbs use `IsLampBlocked` per 2 m sample, so they stop at pads, junctions, build
 MCP: the session's `unreal-mcp` client failed at start and did not come back after `/mcp` reconnect, although `initialize` on 127.0.0.1:8000 answered 200. Calls since then go through a small stdlib JSON-RPC client in the scratchpad (`initialize`, then `tools/call` → `call_tool`).
 
 Not checked: driving over curbs, signal orange in PIE after `ds.ResetSignals`, the LED animation playing in PIE.
+
+## 2026-11-22 — Visual pass 2, stage C: scan before lock
+
+`ADSSignalZone` rewritten around `UDSSignalScanSettings`. The beacon column (60 m scaled cube) and both ring ISMs are gone. `BoundaryRing` stays as one ISM, filled from a precomputed `BoundarySegments` list as `RevealAlpha` rises. Instances are only added, never moved, so the sweep costs a few `AddInstance` calls per frame for 70% of 2.5 s. Zone lights are transient point lights created in BeginPlay at 0.8 × radius, starting opposite the antenna. The antenna lamp's point light is on only while the blink is on.
+
+Input: the controller already builds boolean `UInputAction`s at runtime. `ScanSignal` is mapped to `ScanKey` (E) in `PauseContext`, the context that is never removed, and the handler returns unless the menu mode is `Playing`, so no new context is needed.
+
+Testing through MCP: SlateInspector `PressKey` reaches the game only after a `Click` on the PIE window's content image; then E started the scan. After that click, `Tilde` no longer opened the PIE console in that session, and the main editor window was not listed, so `HighResShot` and `stopfpschart` could not be sent. The scanned frame is a SlateInspector `Screenshot` of the PIE window (window chrome included). `startfpschart` before the scan, then `StopPIE`, logged no chart.

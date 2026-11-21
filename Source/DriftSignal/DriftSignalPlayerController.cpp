@@ -78,6 +78,7 @@ void ADriftSignalPlayerController::SetupInputComponent()
 			EnhancedInput->BindAction(MenuDownAction, ETriggerEvent::Started, this, &ADriftSignalPlayerController::MenuDown);
 			EnhancedInput->BindAction(MenuAcceptAction, ETriggerEvent::Started, this, &ADriftSignalPlayerController::MenuAccept);
 			EnhancedInput->BindAction(MenuBackAction, ETriggerEvent::Started, this, &ADriftSignalPlayerController::MenuBack);
+			EnhancedInput->BindAction(ScanAction, ETriggerEvent::Started, this, &ADriftSignalPlayerController::ScanSignal);
 		}
 	}
 
@@ -197,6 +198,7 @@ void ADriftSignalPlayerController::EnsureMenuInput()
 	MenuDownAction = MakeAction(TEXT("MenuDown"));
 	MenuAcceptAction = MakeAction(TEXT("MenuAccept"));
 	MenuBackAction = MakeAction(TEXT("MenuBack"));
+	ScanAction = MakeAction(TEXT("ScanSignal"));
 
 	MenuContext = NewObject<UInputMappingContext>(this, TEXT("MenuContext"));
 	MenuContext->MapKey(MenuUpAction, EKeys::Up);
@@ -205,6 +207,7 @@ void ADriftSignalPlayerController::EnsureMenuInput()
 
 	PauseContext = NewObject<UInputMappingContext>(this, TEXT("PauseContext"));
 	PauseContext->MapKey(MenuBackAction, EKeys::Escape);
+	PauseContext->MapKey(ScanAction, ScanKey);
 
 	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
 	{
@@ -570,6 +573,20 @@ void ADriftSignalPlayerController::DS_Respawn()
 	}
 
 	UE_LOG(LogDriftSignal, Warning, TEXT("ds.Respawn found no road and no player start."));
+}
+
+void ADriftSignalPlayerController::ScanSignal()
+{
+	if (MenuMode != EDSMenuMode::Playing)
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	UDSSignalSubsystem* Signals = World != nullptr ? World->GetSubsystem<UDSSignalSubsystem>() : nullptr;
+	if (ADSSignalZone* Zone = Signals != nullptr ? Signals->GetObservedZone() : nullptr)
+	{
+		Zone->BeginScan();
+	}
 }
 
 void ADriftSignalPlayerController::DS_Play()

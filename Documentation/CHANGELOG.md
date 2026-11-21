@@ -320,3 +320,14 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - FPS chart, Medium, PIE window about 1920x1080, RTX 5050 Laptop, start point, standing: 59.3 FPS, GPU 4.76 ms, game 9.21 ms (stage A end: GPU 4.39 ms). Not measured on the RTX 3050 target.
 - Shots: `Saved/MCPShots/pass2/B/before` and `after` (7 fixed editor-camera points, plus two sign close-ups).
 - Not checked: driving over curbs, LED animation in PIE, signal orange after `ds.ResetSignals`.
+
+## 2026-11-22 — Visual pass 2, stage C: signal scan
+
+- Signals no longer show the tall light column or the floating ground rings. Each zone has a short antenna (6 m) just inside its rim with a small lamp that blinks in signal orange (steady blue once locked).
+- Inside a zone: the static plays and the radio panel shows "E — SCAN". Band and waveform stay hidden, and clarity does not rise, until the player scans.
+- E (new runtime Enhanced Input action, keyboard, mapped in the always-on context, active only while driving): over 2.5 s the ground boundary sweeps in around the circle, three zone lights come on one after another, and the target band appears on the HUD. Locking still needs the drift. Locked zones stay lit.
+- New `UDSSignalScanSettings` data asset (`DA_SignalScan`): antenna size, blink, reveal time, boundary width and glow, zone light count, intensity, radius, cull distance, colors, prompt text. Radius stays per signal on the builder.
+- Signal name labels over the zones are hidden in game.
+- `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 59.34 s.
+- PIE after `ds.ResetSignals`: antenna seen from the start, prompt seen at Harbor Static, E started the scan (log "Scan started at HarborStatic", three times across sessions), band MID and the boundary seen after it. Shots: `Saved/MCPShots/pass2/C` (before = stage A after shots).
+- Not measured: FPS for this stage (the PIE console stopped opening after focusing the viewport for the E key, and the chart does not dump on PIE stop). Not seen: the mid-reveal frame, the zone lights in a capture, a full lock after scanning, driving.

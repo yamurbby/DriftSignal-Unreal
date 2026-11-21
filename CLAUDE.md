@@ -41,7 +41,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
   - `UDSVehicleTuning` — data asset. Do not change saved tuning numbers unless the owner asks.
   - `UDSDriftComponent` / `UDSDriftAssistComponent` — per-tick drift state and assist. The angle controller is the v7 behavior, with later keyboard sustain on top.
   - `FDSClarityMath` — pure clarity step. `FDSSignalRules` — pure last-transmission gating, counts, and ending state.
-  - `ADSSignalZone` — sphere, clarity, procedural or asset radio, emissive beacon.
+  - `ADSSignalZone` — sphere, clarity, procedural or asset radio. Seen from afar as a short antenna with a blinking signal-orange lamp. Inside: static plus an "E — SCAN" prompt; E (`BeginScan`) sweeps in the ground boundary and the zone lights and shows the band. Clarity only rises after a scan. Locked zones stay lit in blue. Look and timing: `UDSSignalScanSettings` (`DA_SignalScan`, set on the builder).
   - `UDSSignalSubsystem` — world subsystem. Save slot `DriftSignalSignals`. One load per world.
   - `UDSProceduralRadio` — game-thread PCM into `USoundWaveProcedural`.
   - `ADSGrayboxBuilder` — district meshes, pads, street lamp meshes, blue neon strips, plus five runtime signals. Place it at the origin.
@@ -50,7 +50,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
   - Sky: the Graybox map has `DS_NightSkySphere`, the engine `SM_SkySphere` at scale 250 with `M_DS_NightSky` (unlit, Is Sky, one Custom node: zenith/horizon gradient, warm city glow, `T_Sky_Stars`, `T_Sky_Clouds_M`, moon disk). Its `MoonDirection` parameter is set by hand to match the `MoonRotation` yaw in `DA_NightLook`.
   - `DSLook` (`DSLookMaterials.h`) — loads the editor-made `M_DS_Neon`, `M_DS_WetAsphalt`, `M_DS_Concrete` from `/Game/DriftSignal/Materials`, with engine fallbacks.
   - `ADSHUD` — canvas radio, frequencies, ending, title, and pause. No widget assets for those screens. Radio panel size, colors, and outside-zone opacity are `Config` properties in `DefaultGame.ini` `[/Script/DriftSignal.DSHUD]`.
-  - `ADriftSignalPlayerController` — vehicle input plus runtime menu actions. Title does not pause. Pause calls `SetPause`. First run applies `FirstRunGraphicsLevel` (default 1, Medium).
+  - `ADriftSignalPlayerController` — vehicle input plus runtime menu actions. Title does not pause. Pause calls `SetPause`. First run applies `FirstRunGraphicsLevel` (default 1, Medium). E (`ScanKey`) is mapped in the always-on context and scans the observed zone while driving.
 
 ## Build
 - Compile with `D:\UE_5.8\Engine\Build\BatchFiles\Build.bat DriftSignalEditor Win64 Development "-Project=D:\DriftSignal\DriftSignal.uproject" -WaitMutex -NoHotReloadFromIDE`.
@@ -74,7 +74,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
 ## Tested vs not tested
 - Compiled and previously run, before the graybox: `DriftSignal.Clarity.Clamps`, `CorrectBand`, `SpinPenalty`, `WrongBand`. Do not launch `UnrealEditor-Cmd` to rerun them unless asked.
 - Compiled on 2026-11-18 and not run: `DriftSignal.Signals.LastTransmissionOpen`, `DriftSignal.Signals.Count`, `DriftSignal.Signals.Ending`.
-- Seen in PIE through MCP on 2026-11-20 and 2026-11-21, Low and Medium quality: night sky sphere, gunmetal car paint, first-run Medium, night look, street lamps, neon, graybox district with Fab dressing, beacons and rings (locked and unlocked), title screen, `ds.Goto`, `ds.ResetSignals`. Not seen from the coding sessions: procedural radio audio, frequency counter, ending, pause, the graphics menu, High quality, driving. The owner checklist is `Documentation/TEST_PLAN_M3.md`.
+- Seen in PIE through MCP on 2026-11-20 and 2026-11-21, Low and Medium quality: night sky sphere, gunmetal car paint, first-run Medium, night look, street lamps, neon, graybox district with Fab dressing, beacons and rings (locked and unlocked), title screen, `ds.Goto`, `ds.ResetSignals`, the antenna, the scan prompt, E starting a scan, the revealed boundary and band. Not seen from the coding sessions: procedural radio audio, frequency counter, ending, pause, the graphics menu, High quality, driving. The owner checklist is `Documentation/TEST_PLAN_M3.md`.
 - `DA_Tuning_Default` may still store Handbrake Drift Min Speed 30 (C++ default 25). `DA_Signal_Test` may still store Lock Seconds 3 and decay 0.5. The graybox signals are transient data, not that asset.
 
 ## Unreal API honesty

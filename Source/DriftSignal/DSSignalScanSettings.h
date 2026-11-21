@@ -1,0 +1,105 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "DSSignalScanSettings.generated.h"
+
+/**
+ * How every signal zone looks and reveals itself. One asset shared by all zones; a zone without one uses the class defaults.
+ * Far away: a short antenna with a blinking lamp. Inside, before a scan: static and a prompt only.
+ * After the scan key: the ground boundary sweeps in, the zone lights come on one by one, the band shows on the HUD.
+ * Signal orange is used only here (antenna lamp, unlocked boundary). Locked zones turn blue and stay lit.
+ */
+UCLASS(BlueprintType)
+class UDSSignalScanSettings : public UPrimaryDataAsset
+{
+	GENERATED_BODY()
+
+public:
+
+	// Antenna (seen from afar)
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.5"))
+	float AntennaHeightMeters = 6.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.02"))
+	float AntennaPoleWidthMeters = 0.15f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.05"))
+	float AntennaLampSizeMeters = 0.4f;
+
+	/** Meters in from the boundary, toward the center, where the antenna stands. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.0"))
+	float AntennaInsetMeters = 1.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.1"))
+	float BlinkPeriodSeconds = 1.4f;
+
+	/** Share of each blink period the lamp is on. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.05", ClampMax="1.0"))
+	float BlinkOnFraction = 0.35f;
+
+	/** Emissive brightness of the lamp while on. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.0"))
+	float AntennaLampEmissive = 4.0f;
+
+	/** Small shadowless point light at the lamp while it is on. 0 keeps it emissive only. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.0"))
+	float AntennaLightCandelas = 40.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="1.0"))
+	float AntennaLightRadiusMeters = 12.0f;
+
+	// Scan reveal
+
+	/** Seconds from the scan key until the boundary and all zone lights are fully on. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal", meta=(ClampMin="0.1"))
+	float RevealSeconds = 2.5f;
+
+	/** Boundary segment width across the circle, meters. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal", meta=(ClampMin="0.1"))
+	float BoundaryWidthMeters = 0.6f;
+
+	/** Boundary glow at full reveal. Kept low so it reads soft on the wet ground. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal", meta=(ClampMin="0.0"))
+	float BoundaryEmissive = 0.12f;
+
+	/** Lights that come on one by one around the zone during the reveal. Each is a shadowless point light. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal", meta=(ClampMin="0", ClampMax="6"))
+	int32 ZoneLightCount = 3;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal", meta=(ClampMin="0.0"))
+	float ZoneLightCandelas = 120.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal", meta=(ClampMin="1.0"))
+	float ZoneLightRadiusMeters = 25.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal", meta=(ClampMin="0.5"))
+	float ZoneLightHeightMeters = 5.0f;
+
+	/** Zone lights switch off when the camera is farther than this, so locked zones far away cost nothing. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal", meta=(ClampMin="10.0"))
+	float ZoneLightCullMeters = 150.0f;
+
+	// Colors
+
+	/** Signal orange: antenna lamp and the boundary of an unlocked zone. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Colors")
+	FLinearColor SignalColor = FLinearColor(1.0f, 0.42f, 0.08f);
+
+	/** Boundary and antenna once the signal is locked. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Colors")
+	FLinearColor LockedColor = FLinearColor(0.20f, 0.62f, 1.0f);
+
+	/** Zone lights. City blue-white, not orange. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Colors")
+	FLinearColor ZoneLightColor = FLinearColor(0.50f, 0.66f, 1.0f);
+
+	// HUD
+
+	/** Shown inside a zone that has not been scanned yet. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="HUD")
+	FText ScanPrompt = NSLOCTEXT("DriftSignal", "ScanPrompt", "E  —  SCAN");
+};

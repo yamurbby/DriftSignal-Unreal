@@ -88,6 +88,9 @@ void ADSHUD::DrawHUD()
 	const float Clarity = Zone != nullptr ? Zone->GetClarity() : 0.0f;
 	const bool bLocked = Zone != nullptr && Zone->IsLocked();
 	const EDSDriftBand RequiredBand = SignalData != nullptr ? SignalData->RequiredBand : EDSDriftBand::None;
+	// The target band and waveform appear only once the zone is scanned (or already locked).
+	const bool bRevealed = Zone != nullptr && SignalData != nullptr && (Zone->IsScanned() || bLocked);
+	const bool bNeedsScan = Zone != nullptr && !Zone->IsScanned() && !bLocked;
 
 	// Inside a signal zone the panel is fully up; outside it fades to PanelOutsideZoneOpacity.
 	const float Opacity = Zone != nullptr ? 1.0f : FMath::Clamp(PanelOutsideZoneOpacity, 0.0f, 1.0f);
@@ -110,7 +113,7 @@ void ADSHUD::DrawHUD()
 		{
 			const float SlotX = PanelX + Inset + Index * (SlotW + SlotGap);
 			const bool bLit = CurrentBand == Slots[Index];
-			const bool bRequired = SignalData != nullptr && RequiredBand == Slots[Index];
+			const bool bRequired = bRevealed && RequiredBand == Slots[Index];
 			if (bLit)
 			{
 				DrawRect(AccentDim, SlotX, SlotY, SlotW, SlotH);
@@ -131,7 +134,19 @@ void ADSHUD::DrawHUD()
 			DrawText(Label, bLit ? Accent : TextColor, SlotX + (SlotW - TextW) * 0.5f, SlotY + (SlotH - TextH) * 0.5f, Font, 1.0f, false);
 		}
 
-		if (SignalData != nullptr)
+		if (bNeedsScan)
+		{
+			// Before the scan: the prompt sits where the waveform will be.
+			const FString Prompt = Zone->GetScanPrompt().ToString();
+			float PromptW = 0.0f;
+			float PromptH = 0.0f;
+			GetTextSize(Prompt, PromptW, PromptH, Font, 1.4f);
+			const float Pulse = 0.65f + 0.35f * FMath::Sin((World != nullptr ? World->GetTimeSeconds() : 0.0f) * 4.0f);
+			FLinearColor PromptColor = Accent;
+			PromptColor.A *= Pulse;
+			DrawText(Prompt, PromptColor, (Canvas->SizeX - PromptW) * 0.5f, PanelY + PanelH - 30.0f * K - PromptH * 0.5f, Font, 1.4f, false);
+		}
+		else if (bRevealed)
 		{
 			const float WaveY = PanelY + 86.0f * K - 6.0f;
 			const float WaveH = 28.0f * K;

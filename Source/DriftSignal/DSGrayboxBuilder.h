@@ -10,6 +10,7 @@
 class ADSSignalZone;
 class UDSDistrictDresser;
 class UDSDistrictDressing;
+class UDSSignalScanSettings;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UStaticMesh;
@@ -278,6 +279,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
 	TArray<FDSGrayboxSignal> Signals;
+
+	/** Antenna, scan reveal, and colors for every spawned zone. Empty: UDSSignalScanSettings class defaults. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
+	TSoftObjectPtr<UDSSignalScanSettings> ScanSettings;
 
 	// Neon signs
 

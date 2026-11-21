@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DSGrayboxBuilder.h"
+#include "DSSignalScanSettings.h"
 #include "DSDistrictDresser.h"
 #include "DSDistrictDressing.h"
 #include "DSLookMaterials.h"
@@ -79,6 +80,7 @@ ADSGrayboxBuilder::ADSGrayboxBuilder()
 	Dresser->SetupAttachment(Root);
 
 	SignMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/DriftSignal/Materials/M_DS_NeonText.M_DS_NeonText")));
+	ScanSettings = TSoftObjectPtr<UDSSignalScanSettings>(FSoftObjectPath(TEXT("/Game/DriftSignal/DA_SignalScan.DA_SignalScan")));
 
 	// The class default fills the arrays. An instance already received that copy, so do not append again.
 	if (Boxes.Num() == 0)
@@ -345,6 +347,8 @@ void ADSGrayboxBuilder::RefreshLabels()
 		Label->SetWorldSize(180.0f);
 		Label->SetHorizontalAlignment(EHTA_Center);
 		Label->SetTextRenderColor(FColor(230, 240, 255));
+		// Editor aid only. In game a signal is found by its antenna, not by floating text.
+		Label->SetHiddenInGame(true);
 		Label->SetRelativeLocation(Spot.LocationMeters * DSGraybox::CentimetersPerMeter + FVector(0.0f, 0.0f, 400.0f));
 		Label->RegisterComponent();
 		SignalLabels.Add(Label);
@@ -380,6 +384,7 @@ void ADSGrayboxBuilder::SpawnSignals()
 		Data->TransmissionText = Spot.TransmissionText;
 		Zone->SignalData = Data;
 		Zone->Radius = Spot.RadiusMeters * DSGraybox::CentimetersPerMeter;
+		Zone->ScanSettings = ScanSettings.IsNull() ? nullptr : ScanSettings.LoadSynchronous();
 		Zone->FinishSpawning(Transform);
 		SpawnedZones.Add(Zone);
 	}

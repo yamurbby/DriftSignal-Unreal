@@ -6,10 +6,12 @@
 #include "DSDriftComponent.h"
 #include "DSProceduralRadio.h"
 #include "DSSignalData.h"
+#include "DSSignalScanSettings.h"
 #include "DSSignalSubsystem.h"
 #include "DSVehiclePawn.h"
 #include "DriftSignal.h"
 #include "DriftSignalPlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -23,6 +25,21 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+
+namespace DSZone
+{
+	constexpr float Cm = 100.0f;
+	const TCHAR* CubePath = TEXT("/Engine/BasicShapes/Cube.Cube");
+	const TCHAR* ColorParam = TEXT("Color");
+	/** Lamp glow while the blink is off, as a share of the on glow, so the antenna never vanishes. */
+	constexpr float LampOffShare = 0.08f;
+
+	float Smooth(float X)
+	{
+		X = FMath::Clamp(X, 0.0f, 1.0f);
+		return X * X * (3.0f - 2.0f * X);
+	}
+}
 
 ADSSignalZone::ADSSignalZone()
 {
@@ -40,34 +57,30 @@ ADSSignalZone::ADSSignalZone()
 	Trigger->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Overlap);
 	Trigger->SetGenerateOverlapEvents(true);
 
-	BeaconMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Beacon"));
-	BeaconMesh->SetMobility(EComponentMobility::Movable);
-	BeaconMesh->SetupAttachment(Trigger);
-	BeaconMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	BeaconMesh->SetCastShadow(false);
-	BeaconMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 3000.0f));
-	BeaconMesh->SetRelativeScale3D(FVector(1.0f, 1.0f, 60.0f));
-
-	auto MakeRing = [this](const TCHAR* Name)
+	auto MakeMesh = [this](const TCHAR* Name)
 	{
-		UInstancedStaticMeshComponent* Ring = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
-		Ring->SetMobility(EComponentMobility::Movable);
-		Ring->SetupAttachment(Trigger);
-		Ring->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Ring->SetCastShadow(false);
-		return Ring;
+		UStaticMeshComponent* Mesh = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		Mesh->SetMobility(EComponentMobility::Movable);
+		Mesh->SetupAttachment(Trigger);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Mesh->SetCastShadow(false);
+		return Mesh;
 	};
-	BoundaryRing = MakeRing(TEXT("BoundaryRing"));
-	InnerRing = MakeRing(TEXT("InnerRing"));
+	AntennaPole = MakeMesh(TEXT("AntennaPole"));
+	AntennaLamp = MakeMesh(TEXT("AntennaLamp"));
 
-	BeaconLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("BeaconLight"));
-	BeaconLight->SetupAttachment(Trigger);
-	BeaconLight->SetMobility(EComponentMobility::Movable);
-	BeaconLight->SetCastShadows(false);
-	BeaconLight->SetIntensityUnits(ELightUnits::Candelas);
-	BeaconLight->SetIntensity(BeaconLightCandelas);
-	BeaconLight->SetAttenuationRadius(BeaconLightRadiusMeters * 100.0f);
-	BeaconLight->SetRelativeLocation(FVector(0.0f, 0.0f, 80.0f));
+	BoundaryRing = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("BoundaryRing"));
+	BoundaryRing->SetMobility(EComponentMobility::Movable);
+	BoundaryRing->SetupAttachment(Trigger);
+	BoundaryRing->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	BoundaryRing->SetCastShadow(false);
+
+	AntennaLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("AntennaLight"));
+	AntennaLight->SetupAttachment(Trigger);
+	AntennaLight->SetMobility(EComponentMobility::Movable);
+	AntennaLight->SetCastShadows(false);
+	AntennaLight->SetIntensityUnits(ELightUnits::Candelas);
+	AntennaLight->SetIntensity(0.0f);
 
 	StaticAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("StaticAudio"));
 	StaticAudio->SetupAttachment(Trigger);
@@ -85,6 +98,11 @@ ADSSignalZone::ADSSignalZone()
 	RadioAudio->bAllowSpatialization = false;
 }
 
+const UDSSignalScanSettings& ADSSignalZone::Settings() const
+{
+	return ScanSettings != nullptr ? *ScanSettings : *GetDefault<UDSSignalScanSettings>();
+}
+
 void ADSSignalZone::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
@@ -92,17 +110,16 @@ void ADSSignalZone::OnConstruction(const FTransform& Transform)
 	{
 		Trigger->SetSphereRadius(Radius);
 	}
-	PlaceBeaconOnRim();
-	BuildBoundaryRings();
-	RefreshBeacon();
+	FindGround();
+	BuildAntenna();
+	BuildBoundary();
+	ApplyRevealLook();
 }
 
 void ADSSignalZone::BeginPlay()
 {
 	Super::BeginPlay();
 	Trigger->SetSphereRadius(Radius);
-	PlaceBeaconOnRim();
-	BuildBoundaryRings();
 
 	if (SignalData != nullptr)
 	{
@@ -125,7 +142,16 @@ void ADSSignalZone::BeginPlay()
 		}
 	}
 
-	RefreshBeacon();
+	FindGround();
+	BuildAntenna();
+	BuildBoundary();
+	BuildZoneLights();
+	if (bLocked)
+	{
+		bScanned = true;
+		RevealAlpha = 1.0f;
+	}
+	ApplyRevealLook();
 }
 
 void ADSSignalZone::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -164,6 +190,9 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 	{
 		return;
 	}
+
+	UpdateAntenna(DeltaSeconds);
+	UpdateReveal(DeltaSeconds);
 
 	UDSSignalSubsystem* Signals = World->GetSubsystem<UDSSignalSubsystem>();
 	if (!AllowsTransmission())
@@ -209,9 +238,10 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 		return;
 	}
 
+	// Clarity only moves once the zone has been scanned.
 	const UDSDriftComponent* Drift = Player->Drift.Get();
 	const bool bLastBlocked = SignalData->bIsLastTransmission && (Signals == nullptr || !Signals->CanLockZone(this));
-	if (!bLocked && Drift != nullptr && !bLastBlocked)
+	if (!bLocked && bScanned && Drift != nullptr && !bLastBlocked)
 	{
 		FDSClarityInput Input;
 		Input.DeltaTime = DeltaSeconds;
@@ -254,6 +284,28 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 FName ADSSignalZone::GetSignalId() const
 {
 	return SignalData != nullptr ? SignalData->SignalId : NAME_None;
+}
+
+FText ADSSignalZone::GetScanPrompt() const
+{
+	return Settings().ScanPrompt;
+}
+
+bool ADSSignalZone::BeginScan()
+{
+	if (bScanned || bLocked || FindPlayerInside() == nullptr)
+	{
+		return false;
+	}
+	bScanned = true;
+	RevealAlpha = 0.0f;
+	ShownSegments = 0;
+	if (BoundaryRing != nullptr)
+	{
+		BoundaryRing->ClearInstances();
+	}
+	UE_LOG(LogDriftSignal, Log, TEXT("Scan started at %s."), *GetSignalId().ToString());
+	return true;
 }
 
 ADSVehiclePawn* ADSSignalZone::FindPlayerInside() const
@@ -299,129 +351,224 @@ void ADSSignalZone::Silence()
 	}
 }
 
-void ADSSignalZone::RefreshBeacon()
+FLinearColor ADSSignalZone::ZoneColor() const
 {
-	if (BeaconMesh != nullptr && BeaconMesh->GetStaticMesh() == nullptr)
+	return bLocked ? Settings().LockedColor : Settings().SignalColor;
+}
+
+void ADSSignalZone::FindGround()
+{
+	GroundZ = 15.0f;
+	if (const UWorld* World = GetWorld())
 	{
-		if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")))
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DSSignalGround), false, this);
+		const FVector Origin = GetActorLocation();
+		if (World->LineTraceSingleByChannel(Hit, Origin + FVector(0.0f, 0.0f, 300.0f), Origin - FVector(0.0f, 0.0f, 8000.0f), ECC_WorldStatic, Params))
 		{
-			BeaconMesh->SetStaticMesh(Cube);
+			GroundZ = (Hit.ImpactPoint.Z - Origin.Z) + 6.0f;
 		}
 	}
+}
 
-	if (BeaconMaterial == nullptr && BeaconMesh != nullptr)
+void ADSSignalZone::BuildAntenna()
+{
+	const UDSSignalScanSettings& S = Settings();
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, DSZone::CubePath);
+	if (Cube == nullptr || AntennaPole == nullptr || AntennaLamp == nullptr)
+	{
+		return;
+	}
+	AntennaPole->SetStaticMesh(Cube);
+	AntennaLamp->SetStaticMesh(Cube);
+
+	// The engine cube is 1 m, so scale is meters. The antenna stands just inside the rim, on +X.
+	const float Edge = FMath::Max(Radius - S.AntennaInsetMeters * DSZone::Cm, 0.0f);
+	const float Height = S.AntennaHeightMeters;
+	AntennaPole->SetRelativeLocation(FVector(Edge, 0.0f, GroundZ + Height * 0.5f * DSZone::Cm));
+	AntennaPole->SetRelativeScale3D(FVector(S.AntennaPoleWidthMeters, S.AntennaPoleWidthMeters, Height));
+	const FVector LampAt(Edge, 0.0f, GroundZ + (Height + S.AntennaLampSizeMeters * 0.5f) * DSZone::Cm);
+	AntennaLamp->SetRelativeLocation(LampAt);
+	AntennaLamp->SetRelativeScale3D(FVector(S.AntennaLampSizeMeters));
+	if (AntennaLight != nullptr)
+	{
+		AntennaLight->SetRelativeLocation(LampAt);
+		AntennaLight->SetAttenuationRadius(S.AntennaLightRadiusMeters * DSZone::Cm);
+	}
+
+	if (LampMaterial == nullptr)
 	{
 		if (UMaterialInterface* Base = DSLook::LoadEmissiveMaterial())
 		{
-			BeaconMaterial = UMaterialInstanceDynamic::Create(Base, this);
-			BeaconMesh->SetMaterial(0, BeaconMaterial);
-		}
-		else
-		{
-			UE_LOG(LogDriftSignal, Warning, TEXT("Beacon could not load M_DS_Neon or EmissiveMeshMaterial. The point light still changes color."));
+			LampMaterial = UMaterialInstanceDynamic::Create(Base, this);
+			AntennaLamp->SetMaterial(0, LampMaterial);
 		}
 	}
-
-	const FLinearColor Color = bLocked
-		? FLinearColor(0.20f, 0.62f, 1.0f)
-		: FLinearColor(1.0f, 0.42f, 0.08f);
-	if (BeaconMaterial != nullptr)
+	if (UMaterialInterface* Concrete = DSLook::LoadLitMaterial(DSLook::ConcretePath))
 	{
-		BeaconMaterial->SetVectorParameterValue(TEXT("Color"), Color * BeaconEmissiveScale);
-	}
-	if (BeaconLight != nullptr)
-	{
-		BeaconLight->SetLightColor(Color);
-		BeaconLight->SetIntensityUnits(ELightUnits::Candelas);
-		BeaconLight->SetIntensity(BeaconLightCandelas);
-		BeaconLight->SetAttenuationRadius(BeaconLightRadiusMeters * 100.0f);
-	}
-	if (BoundaryMaterial != nullptr)
-	{
-		BoundaryMaterial->SetVectorParameterValue(TEXT("Color"), Color * RingEmissiveScale);
-	}
-	if (InnerMaterial != nullptr)
-	{
-		InnerMaterial->SetVectorParameterValue(TEXT("Color"), Color * (RingEmissiveScale * 0.35f));
+		AntennaPole->SetMaterial(0, Concrete);
 	}
 }
 
-void ADSSignalZone::PlaceBeaconOnRim()
+void ADSSignalZone::BuildBoundary()
 {
-	const float Edge = FMath::Max(Radius - 50.0f, 0.0f);
-	if (BeaconMesh != nullptr)
-	{
-		BeaconMesh->SetRelativeLocation(FVector(Edge, 0.0f, 3000.0f));
-	}
-	if (BeaconLight != nullptr)
-	{
-		BeaconLight->SetRelativeLocation(FVector(Edge, 0.0f, 80.0f));
-	}
-}
-
-void ADSSignalZone::AddRing(UInstancedStaticMeshComponent* Mesh, float RadiusCm, float RadialMeters, float GroundZ)
-{
-	if (Mesh == nullptr || RadiusCm < 100.0f)
+	BoundarySegments.Reset();
+	ShownSegments = 0;
+	if (BoundaryRing == nullptr || Radius < 100.0f)
 	{
 		return;
 	}
-
-	const float CircumferenceM = 2.0f * UE_PI * (RadiusCm / 100.0f);
-	const int32 Count = FMath::Clamp(FMath::RoundToInt(CircumferenceM / 4.0f), 24, 96);
-	const float LengthM = (CircumferenceM / static_cast<float>(Count)) * 1.08f;
-	const float HeightM = 0.2f;
-	for (int32 Index = 0; Index < Count; ++Index)
-	{
-		const float Angle = (2.0f * UE_PI * static_cast<float>(Index)) / static_cast<float>(Count);
-		const FVector Center(FMath::Cos(Angle) * RadiusCm, FMath::Sin(Angle) * RadiusCm, GroundZ);
-		const FRotator Rotation(0.0f, FMath::RadiansToDegrees(Angle) + 90.0f, 0.0f);
-		Mesh->AddInstance(FTransform(Rotation, Center, FVector(LengthM, RadialMeters, HeightM)), false);
-	}
-}
-
-void ADSSignalZone::BuildBoundaryRings()
-{
-	if (BoundaryRing == nullptr || InnerRing == nullptr)
-	{
-		return;
-	}
-
-	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-	// M_DS_Neon carries the instanced-static-mesh usage flag. The engine fallback does not and warns once.
-	UMaterialInterface* Base = DSLook::LoadEmissiveMaterial();
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, DSZone::CubePath);
 	if (Cube == nullptr)
 	{
 		return;
 	}
-
-	auto Prepare = [Cube, Base, this](UInstancedStaticMeshComponent* Mesh, TObjectPtr<UMaterialInstanceDynamic>& Material)
+	BoundaryRing->ClearInstances();
+	BoundaryRing->SetStaticMesh(Cube);
+	if (BoundaryMaterial == nullptr)
 	{
-		Mesh->ClearInstances();
-		Mesh->SetStaticMesh(Cube);
-		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		if (Material == nullptr && Base != nullptr)
+		// M_DS_Neon carries the instanced-static-mesh usage flag. The engine fallback does not and warns once.
+		if (UMaterialInterface* Base = DSLook::LoadEmissiveMaterial())
 		{
-			Material = UMaterialInstanceDynamic::Create(Base, this);
-			Mesh->SetMaterial(0, Material);
-		}
-	};
-	Prepare(BoundaryRing, BoundaryMaterial);
-	Prepare(InnerRing, InnerMaterial);
-
-	float GroundZ = 15.0f;
-	if (const UWorld* World = GetWorld())
-	{
-		FHitResult Hit;
-		FCollisionQueryParams Params(SCENE_QUERY_STAT(DSSignalRing), false, this);
-		const FVector Origin = GetActorLocation();
-		if (World->LineTraceSingleByChannel(Hit, Origin + FVector(0.0f, 0.0f, 300.0f), Origin - FVector(0.0f, 0.0f, 8000.0f), ECC_WorldStatic, Params))
-		{
-			GroundZ = (Hit.ImpactPoint.Z - Origin.Z) + 10.0f;
+			BoundaryMaterial = UMaterialInstanceDynamic::Create(Base, this);
+			BoundaryRing->SetMaterial(0, BoundaryMaterial);
 		}
 	}
 
-	AddRing(BoundaryRing, Radius, 1.4f, GroundZ);
-	AddRing(InnerRing, Radius * 0.5f, 0.8f, GroundZ);
+	const float CircumferenceM = 2.0f * UE_PI * (Radius / DSZone::Cm);
+	const int32 Count = FMath::Clamp(FMath::RoundToInt(CircumferenceM / 4.0f), 24, 96);
+	const float LengthM = (CircumferenceM / static_cast<float>(Count)) * 1.08f;
+	constexpr float HeightM = 0.05f;
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const float Angle = (2.0f * UE_PI * static_cast<float>(Index)) / static_cast<float>(Count);
+		const FVector Center(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, GroundZ);
+		const FRotator Rotation(0.0f, FMath::RadiansToDegrees(Angle) + 90.0f, 0.0f);
+		BoundarySegments.Add(FTransform(Rotation, Center, FVector(LengthM, Settings().BoundaryWidthMeters, HeightM)));
+	}
+}
+
+void ADSSignalZone::BuildZoneLights()
+{
+	for (UPointLightComponent* Light : ZoneLights)
+	{
+		if (Light != nullptr)
+		{
+			Light->DestroyComponent();
+		}
+	}
+	ZoneLights.Reset();
+
+	const UDSSignalScanSettings& S = Settings();
+	for (int32 Index = 0; Index < S.ZoneLightCount; ++Index)
+	{
+		UPointLightComponent* Light = NewObject<UPointLightComponent>(this, NAME_None, RF_Transient);
+		if (Light == nullptr)
+		{
+			continue;
+		}
+		Light->SetupAttachment(Trigger);
+		Light->SetMobility(EComponentMobility::Movable);
+		Light->SetCastShadows(false);
+		Light->SetIntensityUnits(ELightUnits::Candelas);
+		Light->SetIntensity(0.0f);
+		Light->SetLightColor(S.ZoneLightColor);
+		Light->SetAttenuationRadius(S.ZoneLightRadiusMeters * DSZone::Cm);
+		// Spread around the zone, starting opposite the antenna, a little inside the rim.
+		const float Angle = UE_PI + (2.0f * UE_PI * static_cast<float>(Index)) / static_cast<float>(S.ZoneLightCount);
+		const float Ring = Radius * 0.8f;
+		Light->SetRelativeLocation(FVector(FMath::Cos(Angle) * Ring, FMath::Sin(Angle) * Ring, GroundZ + S.ZoneLightHeightMeters * DSZone::Cm));
+		Light->SetVisibility(false);
+		Light->RegisterComponent();
+		ZoneLights.Add(Light);
+	}
+}
+
+void ADSSignalZone::UpdateAntenna(float DeltaSeconds)
+{
+	const UDSSignalScanSettings& S = Settings();
+	const FLinearColor Color = ZoneColor();
+	float Glow = 1.0f;
+	if (!bLocked)
+	{
+		// Unlocked: a short blink. Locked: steady in the locked color.
+		BlinkClock = FMath::Fmod(BlinkClock + DeltaSeconds, FMath::Max(S.BlinkPeriodSeconds, 0.1f));
+		const bool bOn = BlinkClock < S.BlinkPeriodSeconds * S.BlinkOnFraction;
+		Glow = bOn ? 1.0f : DSZone::LampOffShare;
+	}
+	if (LampMaterial != nullptr)
+	{
+		LampMaterial->SetVectorParameterValue(DSZone::ColorParam, Color * (S.AntennaLampEmissive * Glow));
+	}
+	if (AntennaLight != nullptr)
+	{
+		const float Intensity = S.AntennaLightCandelas * (Glow >= 1.0f ? 1.0f : 0.0f);
+		AntennaLight->SetLightColor(Color);
+		AntennaLight->SetIntensity(Intensity);
+		AntennaLight->SetVisibility(Intensity > KINDA_SMALL_NUMBER);
+	}
+}
+
+void ADSSignalZone::UpdateReveal(float DeltaSeconds)
+{
+	if (!bScanned)
+	{
+		return;
+	}
+	const UDSSignalScanSettings& S = Settings();
+	if (RevealAlpha < 1.0f)
+	{
+		RevealAlpha = FMath::Min(1.0f, RevealAlpha + DeltaSeconds / FMath::Max(S.RevealSeconds, 0.1f));
+	}
+
+	// The boundary sweeps in segment by segment over the first 70% of the reveal.
+	const int32 Wanted = FMath::Clamp(FMath::CeilToInt(BoundarySegments.Num() * FMath::Min(RevealAlpha / 0.7f, 1.0f)), 0, BoundarySegments.Num());
+	if (BoundaryRing != nullptr)
+	{
+		while (ShownSegments < Wanted)
+		{
+			BoundaryRing->AddInstance(BoundarySegments[ShownSegments], false);
+			++ShownSegments;
+		}
+	}
+	ApplyRevealLook();
+
+	// Zone lights: off when the camera is far, otherwise each fades in during its own slice of the reveal.
+	FVector View = GetActorLocation();
+	if (const APlayerController* Controller = GetWorld()->GetFirstPlayerController())
+	{
+		if (Controller->PlayerCameraManager != nullptr)
+		{
+			View = Controller->PlayerCameraManager->GetCameraLocation();
+		}
+	}
+	const bool bNear = FVector::Dist(View, GetActorLocation()) < S.ZoneLightCullMeters * DSZone::Cm + Radius;
+	const int32 Count = ZoneLights.Num();
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		UPointLightComponent* Light = ZoneLights[Index];
+		if (Light == nullptr)
+		{
+			continue;
+		}
+		const float Start = 0.2f + 0.6f * static_cast<float>(Index) / static_cast<float>(FMath::Max(Count, 1));
+		const float Level = DSZone::Smooth((RevealAlpha - Start) / 0.25f);
+		const float Intensity = bNear ? S.ZoneLightCandelas * Level : 0.0f;
+		Light->SetIntensity(Intensity);
+		Light->SetVisibility(Intensity > KINDA_SMALL_NUMBER);
+	}
+}
+
+void ADSSignalZone::ApplyRevealLook()
+{
+	if (BoundaryMaterial != nullptr)
+	{
+		BoundaryMaterial->SetVectorParameterValue(DSZone::ColorParam, ZoneColor() * (Settings().BoundaryEmissive * DSZone::Smooth(RevealAlpha)));
+	}
+	if (BoundaryRing != nullptr)
+	{
+		BoundaryRing->SetVisibility(bScanned && ShownSegments > 0);
+	}
 }
 
 bool ADSSignalZone::UsesAssetAudio() const
@@ -516,10 +663,11 @@ void ADSSignalZone::DrawSignalDebug() const
 	}
 
 	const FString Message = FString::Printf(
-		TEXT("DS v11 SIGNAL %s need %s clarity %d%%"),
+		TEXT("DS v12 SIGNAL %s need %s clarity %d%% scanned %d"),
 		*SignalData->DisplayName.ToString(),
 		BandName,
-		FMath::RoundToInt(Clarity * 100.0f));
+		FMath::RoundToInt(Clarity * 100.0f),
+		bScanned ? 1 : 0);
 	GEngine->AddOnScreenDebugMessage(0xD51F9, 0.0f, FColor::Green, Message);
 }
 
@@ -527,11 +675,40 @@ void ADSSignalZone::SetLockedState(bool bNowLocked)
 {
 	bLocked = bNowLocked;
 	Clarity = bNowLocked ? 1.0f : 0.0f;
-	if (!bNowLocked)
+	if (bNowLocked)
+	{
+		// A locked zone stays lit: show the whole boundary at once.
+		bScanned = true;
+		RevealAlpha = 1.0f;
+		if (BoundaryRing != nullptr)
+		{
+			while (ShownSegments < BoundarySegments.Num())
+			{
+				BoundaryRing->AddInstance(BoundarySegments[ShownSegments], false);
+				++ShownSegments;
+			}
+		}
+	}
+	else
 	{
 		Silence();
+		bScanned = false;
+		RevealAlpha = 0.0f;
+		ShownSegments = 0;
+		if (BoundaryRing != nullptr)
+		{
+			BoundaryRing->ClearInstances();
+		}
+		for (UPointLightComponent* Light : ZoneLights)
+		{
+			if (Light != nullptr)
+			{
+				Light->SetIntensity(0.0f);
+				Light->SetVisibility(false);
+			}
+		}
 	}
-	RefreshBeacon();
+	ApplyRevealLook();
 }
 
 void ADSSignalZone::Lock()
@@ -547,7 +724,7 @@ void ADSSignalZone::Lock()
 	{
 		Radio->BeginChirp();
 	}
-	RefreshBeacon();
+	ApplyRevealLook();
 	OnSignalLocked.Broadcast(GetSignalId());
 	if (UDSSignalSubsystem* Signals = GetWorld()->GetSubsystem<UDSSignalSubsystem>())
 	{
