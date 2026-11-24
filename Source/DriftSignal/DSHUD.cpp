@@ -90,7 +90,9 @@ void ADSHUD::DrawHUD()
 	const EDSDriftBand RequiredBand = SignalData != nullptr ? SignalData->RequiredBand : EDSDriftBand::None;
 	// The target band and waveform appear only once the zone is scanned (or already locked).
 	const bool bRevealed = Zone != nullptr && SignalData != nullptr && (Zone->IsScanned() || bLocked);
-	const bool bNeedsScan = Zone != nullptr && !Zone->IsScanned() && !bLocked;
+	// The last transmission refuses the scan until every other signal is locked; the panel says so instead.
+	const bool bTooWeak = Zone != nullptr && Zone->IsSignalTooWeak();
+	const bool bNeedsScan = Zone != nullptr && !Zone->IsScanned() && !bLocked && !bTooWeak;
 
 	// Inside a signal zone the panel is fully up; outside it fades to PanelOutsideZoneOpacity.
 	const float Opacity = Zone != nullptr ? 1.0f : FMath::Clamp(PanelOutsideZoneOpacity, 0.0f, 1.0f);
@@ -134,7 +136,16 @@ void ADSHUD::DrawHUD()
 			DrawText(Label, bLit ? Accent : TextColor, SlotX + (SlotW - TextW) * 0.5f, SlotY + (SlotH - TextH) * 0.5f, Font, 1.0f, false);
 		}
 
-		if (bNeedsScan)
+		if (bTooWeak && !Zone->IsScanned())
+		{
+			// Steady, not pulsing: nothing to press yet.
+			const FString Line = Zone->GetWeakSignalPrompt().ToString();
+			float LineW = 0.0f;
+			float LineH = 0.0f;
+			GetTextSize(Line, LineW, LineH, Font, 1.2f);
+			DrawText(Line, Faded(DSHUDColors::Orange), (Canvas->SizeX - LineW) * 0.5f, PanelY + PanelH - 30.0f * K - LineH * 0.5f, Font, 1.2f, false);
+		}
+		else if (bNeedsScan)
 		{
 			// Before the scan: the prompt sits where the waveform will be.
 			const FString Prompt = Zone->GetScanPrompt().ToString();

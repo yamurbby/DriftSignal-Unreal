@@ -672,3 +672,7 @@ The owner's 20:31 session (PLAYTEST_LOG) started from the save restored after th
 The computer-use `hold_key` refuses chords ("presses more than one key in a single action"), and a batch runs its actions one after another. Short alternating holds of W, A, and Space ended in a spin to a stop, not a drift. The DS steering ramp smooths a pulsed A, but throttle and handbrake never overlap with it. Automated drift tests would need an input-injection path in code (for example a development-only console command that sets throttle, steer, and handbrake for N seconds). None exists. The editor's PIE floating window did not come to the front for desktop control, so PIE ran in the viewport instead.
 
 The dresser only rebuilds on the builder's `OnConstruction`. Writing the `Signs` array did not re-dress the props; toggling `bUseDressing` off and on did. BeginPlay rebuilds anyway, so PIE always used the new data.
+
+## 2026-11-24 — Weak last transmission and antenna lamp
+
+Refusing the scan, rather than scanning and then not counting the drift, keeps the rule visible: the band appears only when drifting can work. `IsSignalTooWeak` is the one test, used by `BeginScan`, the clarity step, and the HUD. Assets cannot be saved during PIE (`save_assets`: "Asset does not exist"), so the lamp values were tried live in PIE (the zone reads `Settings()` every tick) and saved after `StopPIE`.

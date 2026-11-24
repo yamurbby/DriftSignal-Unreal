@@ -41,7 +41,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
   - `UDSVehicleTuning` — data asset. Do not change saved tuning numbers unless the owner asks.
   - `UDSDriftComponent` / `UDSDriftAssistComponent` — per-tick drift state and assist. The angle controller is the v7 behavior, with later keyboard sustain on top.
   - `FDSClarityMath` — pure clarity step. `FDSSignalRules` — pure last-transmission gating, counts, and ending state.
-  - `ADSSignalZone` — sphere, clarity, procedural or asset radio. Seen from afar as a short antenna with a blinking signal-orange lamp. Inside: static plus an "E — SCAN" prompt; E (`BeginScan`) sweeps in the ground boundary and the zone lights and shows the band. Clarity only rises after a scan. Locked zones stay lit in blue. Look and timing: `UDSSignalScanSettings` (`DA_SignalScan`, set on the builder).
+  - `ADSSignalZone` — sphere, clarity, procedural or asset radio. Seen from afar as a short antenna with a blinking signal-orange lamp. Inside: static plus an "E — SCAN" prompt; E (`BeginScan`) sweeps in the ground boundary and the zone lights and shows the band. Clarity only rises after a scan. An unlocked last transmission refuses the scan while other signals are open, and the panel shows `WeakSignalPrompt` ("SIGNAL TOO WEAK — LOCK N MORE"). Locked zones stay lit in blue. Look and timing: `UDSSignalScanSettings` (`DA_SignalScan`, set on the builder).
   - `UDSSignalSubsystem` — world subsystem. Save slot `DriftSignalSignals`. One load per world.
   - `UDSProceduralRadio` — game-thread PCM into `USoundWaveProcedural`.
   - `ADSGrayboxBuilder` — district meshes, pads, street lamp meshes, blue neon strips, plus five runtime signals. Place it at the origin.

@@ -360,3 +360,16 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
   - The antenna lamp's off phase reads white like a street lamp head, and its on phase reads yellow-amber more than signal orange.
   - The Concrete Echo antenna stands right in front of the "88.4 FM" sign from the `ds.Goto 3` view.
 - Two of Claude's PIE sessions were removed from `PLAYTEST_LOG.md`. The owner's 20:38–20:41 sessions stay.
+
+## 2026-11-24 — Last transmission hint and antenna lamp color
+
+- LAST TRANSMISSION while other signals are open: E no longer scans it, and the radio panel shows "SIGNAL TOO WEAK — LOCK N MORE" (steady, signal orange) where the scan prompt would be. N counts the other signals still open. The text is `WeakSignalPrompt` in `DA_SignalScan` (`{Left}` is the count). The floating "SIGNAL TOO WEAK" over the zone stays.
+- Antenna lamp: the off-phase glow share is now data (`AntennaLampOffShare`, was a 0.08 constant in code). `DA_SignalScan` now stores emissive 4 → 0.5 and off share 0.4. At 4 the on phase tonemapped to cream-yellow; now both phases read orange and stand apart from the white-blue street lamps. C++ defaults: emissive 1.2, off share 0.25.
+- New `UDSSignalSubsystem::GetSignalsLeftBefore`, `ADSSignalZone::IsSignalTooWeak` / `GetWeakSignalPrompt`. `BeginScan` returns false while the signal is too weak.
+- `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 39.18 s.
+- PIE after `ds.ResetSignals` (in-viewport, desktop control):
+  - At LAST TRANSMISSION (0/5), the panel read "SIGNAL TOO WEAK — LOCK 4 MORE", and E showed no boundary and no band.
+  - At Harbor Static, E still scanned: orange boundary, MID band.
+  - Zoomed antenna frames show orange in both phases.
+  - The owner's save was put back (byte-identical); Claude's PIE session was dropped from `PLAYTEST_LOG.md`.
+- Not tested: the panel at 1–3 locked (the count changing), and a fully unlocked last transmission scanning after 4/5. `ds.UnlockAll` could show the second; it was not run.

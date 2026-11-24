@@ -31,8 +31,6 @@ namespace DSZone
 	constexpr float Cm = 100.0f;
 	const TCHAR* CubePath = TEXT("/Engine/BasicShapes/Cube.Cube");
 	const TCHAR* ColorParam = TEXT("Color");
-	/** Lamp glow while the blink is off, as a share of the on glow, so the antenna never vanishes. */
-	constexpr float LampOffShare = 0.08f;
 
 	float Smooth(float X)
 	{
@@ -240,7 +238,7 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 
 	// Clarity only moves once the zone has been scanned.
 	const UDSDriftComponent* Drift = Player->Drift.Get();
-	const bool bLastBlocked = SignalData->bIsLastTransmission && (Signals == nullptr || !Signals->CanLockZone(this));
+	const bool bLastBlocked = IsSignalTooWeak();
 	if (!bLocked && bScanned && Drift != nullptr && !bLastBlocked)
 	{
 		FDSClarityInput Input;
@@ -291,9 +289,26 @@ FText ADSSignalZone::GetScanPrompt() const
 	return Settings().ScanPrompt;
 }
 
+bool ADSSignalZone::IsSignalTooWeak() const
+{
+	if (bLocked || SignalData == nullptr || !SignalData->bIsLastTransmission)
+	{
+		return false;
+	}
+	const UDSSignalSubsystem* Signals = GetWorld() != nullptr ? GetWorld()->GetSubsystem<UDSSignalSubsystem>() : nullptr;
+	return Signals == nullptr || !Signals->CanLockZone(this);
+}
+
+FText ADSSignalZone::GetWeakSignalPrompt() const
+{
+	const UDSSignalSubsystem* Signals = GetWorld() != nullptr ? GetWorld()->GetSubsystem<UDSSignalSubsystem>() : nullptr;
+	const int32 Left = Signals != nullptr ? Signals->GetSignalsLeftBefore(this) : 0;
+	return FText::FormatNamed(Settings().WeakSignalPrompt, TEXT("Left"), FText::AsNumber(Left));
+}
+
 bool ADSSignalZone::BeginScan()
 {
-	if (bScanned || bLocked || FindPlayerInside() == nullptr)
+	if (bScanned || bLocked || IsSignalTooWeak() || FindPlayerInside() == nullptr)
 	{
 		return false;
 	}
@@ -494,7 +509,7 @@ void ADSSignalZone::UpdateAntenna(float DeltaSeconds)
 		// Unlocked: a short blink. Locked: steady in the locked color.
 		BlinkClock = FMath::Fmod(BlinkClock + DeltaSeconds, FMath::Max(S.BlinkPeriodSeconds, 0.1f));
 		const bool bOn = BlinkClock < S.BlinkPeriodSeconds * S.BlinkOnFraction;
-		Glow = bOn ? 1.0f : DSZone::LampOffShare;
+		Glow = bOn ? 1.0f : S.AntennaLampOffShare;
 	}
 	if (LampMaterial != nullptr)
 	{

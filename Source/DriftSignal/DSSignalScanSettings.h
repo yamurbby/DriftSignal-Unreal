@@ -43,7 +43,11 @@ public:
 
 	/** Emissive brightness of the lamp while on. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.0"))
-	float AntennaLampEmissive = 4.0f;
+	float AntennaLampEmissive = 1.2f;
+
+	/** Lamp glow while the blink is off, as a share of the on glow, so the antenna never vanishes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float AntennaLampOffShare = 0.25f;
 
 	/** Small shadowless point light at the lamp while it is on. 0 keeps it emissive only. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.0"))
@@ -102,4 +106,8 @@ public:
 	/** Shown inside a zone that has not been scanned yet. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="HUD")
 	FText ScanPrompt = NSLOCTEXT("DriftSignal", "ScanPrompt", "E  —  SCAN");
+
+	/** Shown inside the last transmission while other signals are still open. {Left} is how many. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="HUD")
+	FText WeakSignalPrompt = NSLOCTEXT("DriftSignal", "WeakSignalPrompt", "SIGNAL TOO WEAK  —  LOCK {Left} MORE");
 };

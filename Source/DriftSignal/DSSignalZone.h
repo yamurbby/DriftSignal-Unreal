@@ -63,10 +63,16 @@ public:
 	/** 0 before a scan, rising to 1 over RevealSeconds after it. */
 	float GetRevealAlpha() const { return RevealAlpha; }
 
-	/** Starts the reveal if the player's car is inside and the zone is not scanned yet. Returns true when it started. */
+	/** Starts the reveal if the player's car is inside, the zone is not scanned yet, and the signal is not too weak. Returns true when it started. */
 	bool BeginScan();
 
 	FText GetScanPrompt() const;
+
+	/** True for an unlocked last transmission while other signals are still open: no scan, no clarity. */
+	bool IsSignalTooWeak() const;
+
+	/** The weak-signal line with the number of signals still open filled in. */
+	FText GetWeakSignalPrompt() const;
 
 	/** Sets the lock flag, clarity, and look. Locked zones count as scanned and stay lit. Does not write the save. */
 	void SetLockedState(bool bNowLocked);

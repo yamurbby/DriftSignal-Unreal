@@ -54,6 +54,9 @@ public:
 	/** A last transmission stays locked out until every other registered signal is locked. */
 	bool CanLockZone(const ADSSignalZone* Zone) const;
 
+	/** For a last transmission: how many other registered signals are still open. 0 for any other zone. */
+	int32 GetSignalsLeftBefore(const ADSSignalZone* Zone) const;
+
 	bool IsEndingReady() const { return bEndingReady && !bEndingDismissed; }
 	FText GetEndingText() const { return EndingText; }
 	void DismissEnding();

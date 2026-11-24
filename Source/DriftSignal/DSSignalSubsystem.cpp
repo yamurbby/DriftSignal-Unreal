@@ -130,6 +130,24 @@ bool UDSSignalSubsystem::CanLockZone(const ADSSignalZone* Zone) const
 	return FDSSignalRules::CanLockLastTransmission(Others, OthersLocked);
 }
 
+int32 UDSSignalSubsystem::GetSignalsLeftBefore(const ADSSignalZone* Zone) const
+{
+	if (Zone == nullptr || Zone->SignalData == nullptr || !Zone->SignalData->bIsLastTransmission)
+	{
+		return 0;
+	}
+
+	int32 Left = 0;
+	for (const ADSSignalZone* Other : Zones)
+	{
+		if (Other != nullptr && Other != Zone && !Other->GetSignalId().IsNone() && !IsLocked(Other->GetSignalId()))
+		{
+			++Left;
+		}
+	}
+	return Left;
+}
+
 bool UDSSignalSubsystem::IsLocked(FName SignalId) const
 {
 	return !SignalId.IsNone() && LockedIds.Contains(SignalId);
