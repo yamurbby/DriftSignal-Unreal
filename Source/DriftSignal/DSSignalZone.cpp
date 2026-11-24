@@ -405,9 +405,12 @@ void ADSSignalZone::BuildAntenna()
 	const FVector LampAt(Edge, 0.0f, GroundZ + (Height + S.AntennaLampSizeMeters * 0.5f) * DSZone::Cm);
 	AntennaLamp->SetRelativeLocation(LampAt);
 	AntennaLamp->SetRelativeScale3D(FVector(S.AntennaLampSizeMeters));
+	// Column mode: the glowing pole is the marker, so the lamp cube goes away.
+	AntennaLamp->SetVisibility(!S.bColumnMode);
 	if (AntennaLight != nullptr)
 	{
-		AntennaLight->SetRelativeLocation(LampAt);
+		const FVector LightAt = S.bColumnMode ? FVector(Edge, 0.0f, GroundZ + S.ColumnLightHeightMeters * DSZone::Cm) : LampAt;
+		AntennaLight->SetRelativeLocation(LightAt);
 		AntennaLight->SetAttenuationRadius(S.AntennaLightRadiusMeters * DSZone::Cm);
 	}
 
@@ -419,7 +422,21 @@ void ADSSignalZone::BuildAntenna()
 			AntennaLamp->SetMaterial(0, LampMaterial);
 		}
 	}
-	if (UMaterialInterface* Concrete = DSLook::LoadLitMaterial(DSLook::ConcretePath))
+	if (S.bColumnMode)
+	{
+		if (PoleMaterial == nullptr)
+		{
+			if (UMaterialInterface* Base = DSLook::LoadEmissiveMaterial())
+			{
+				PoleMaterial = UMaterialInstanceDynamic::Create(Base, this);
+			}
+		}
+		if (PoleMaterial != nullptr)
+		{
+			AntennaPole->SetMaterial(0, PoleMaterial);
+		}
+	}
+	else if (UMaterialInterface* Concrete = DSLook::LoadLitMaterial(DSLook::ConcretePath))
 	{
 		AntennaPole->SetMaterial(0, Concrete);
 	}
@@ -514,6 +531,10 @@ void ADSSignalZone::UpdateAntenna(float DeltaSeconds)
 	if (LampMaterial != nullptr)
 	{
 		LampMaterial->SetVectorParameterValue(DSZone::ColorParam, Color * (S.AntennaLampEmissive * Glow));
+	}
+	if (PoleMaterial != nullptr && S.bColumnMode)
+	{
+		PoleMaterial->SetVectorParameterValue(DSZone::ColorParam, Color * (S.ColumnEmissive * Glow));
 	}
 	if (AntennaLight != nullptr)
 	{

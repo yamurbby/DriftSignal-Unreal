@@ -108,6 +108,10 @@ private:
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> LampMaterial;
 
+	/** Glow material on the pole in column mode. */
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> PoleMaterial;
+
 	UPROPERTY(VisibleAnywhere, Category="Signal")
 	TObjectPtr<UAudioComponent> StaticAudio;
 

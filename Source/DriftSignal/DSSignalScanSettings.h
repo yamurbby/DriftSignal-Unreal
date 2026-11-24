@@ -45,6 +45,21 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.0"))
 	float AntennaLampEmissive = 1.2f;
 
+	/**
+	 * Column mode: the pole itself glows in the zone color (a tall light column, AntennaHeightMeters by AntennaPoleWidthMeters),
+	 * the lamp cube is hidden, and the point light sits near the ground at ColumnLightHeightMeters. Off: the short antenna with a lamp.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna")
+	bool bColumnMode = true;
+
+	/** Emissive brightness of the glowing column (column mode). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.0", EditCondition="bColumnMode"))
+	float ColumnEmissive = 0.4f;
+
+	/** Height of the point light in column mode, so it lights the ground around the column foot. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.0", EditCondition="bColumnMode"))
+	float ColumnLightHeightMeters = 0.8f;
+
 	/** Lamp glow while the blink is off, as a share of the on glow, so the antenna never vanishes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.0", ClampMax="1.0"))
 	float AntennaLampOffShare = 0.25f;

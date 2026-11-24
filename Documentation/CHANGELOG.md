@@ -373,3 +373,19 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
   - Zoomed antenna frames show orange in both phases.
   - The owner's save was put back (byte-identical); Claude's PIE session was dropped from `PLAYTEST_LOG.md`.
 - Not tested: the panel at 1–3 locked (the count changing), and a fully unlocked last transmission scanning after 4/5. `ds.UnlockAll` could show the second; it was not run.
+
+## 2026-11-24 — Light column back instead of the antenna
+
+- Owner: the antenna looked worse standing in the road, so bring back the earlier column.
+- New `bColumnMode` (default on) in `UDSSignalScanSettings`. The antenna pole itself glows in the zone color with `ColumnEmissive`, the lamp cube is hidden, and the point light moves near the ground (`ColumnLightHeightMeters` 0.8). With the mode off, the short antenna and lamp come back.
+- `DA_SignalScan` values:
+  - Height 60 m, width 1 m, as the stage-B column was.
+  - `BlinkOnFraction` 1, so the column is steady.
+  - `ColumnEmissive` 0.15. At 0.4 the orange column read pale yellow up close.
+  - Light 120 cd, radius 25 m.
+- `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 39.52 s.
+- PIE (in-viewport, after `ds.ResetSignals`, then `ds.UnlockAll`):
+  - The unlocked column reads saturated orange with an orange pool at its foot. Locked columns are blue and visible from across the district.
+  - At 4/5, E at LAST TRANSMISSION now scans: orange boundary and MID band.
+  - The owner's save was put back (byte-identical), and Claude's PIE session was dropped from `PLAYTEST_LOG.md`.
+- Not seen: the column from the hillside or Low quality. The editor showed a "Memory Pressure Warning" during this PIE.
