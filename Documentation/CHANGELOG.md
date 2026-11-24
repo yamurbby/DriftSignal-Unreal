@@ -339,3 +339,14 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - LAST TRANSMISSION (`ds.Goto 5`, unlocked): "E — SCAN" prompt with no band mark. E: log "Scan started at LASTTRANSMISSION", the orange boundary sweeping in (partial frame seen), then the full ring and MID marked on the HUD.
 - The original save was restored afterwards (byte-identical to the backup). Empty PIE sessions were removed from `PLAYTEST_LOG.md`.
 - Not tested: a real drift raising clarity to 100% and locking, the lock fragment audio, the ending. Keys cannot be held through MCP. The zone lights were not clearly visible in the captures.
+
+## 2026-11-24 — Brighter blue night (owner playtest feedback)
+
+- Owner: the scene was too dark and purple. Owner chose "brighter, blue night".
+- `DA_NightLook`: exposure 1.3 → 1.9, moon 0.22 → 0.32 lux (color 0.6/0.74/1), sky light 0.12 → 0.24 with a bluer color (0.16/0.25/0.5), lower hemisphere 0.025/0.035/0.06, fog color 0.008/0.013/0.028, scene tint 0.9/0.97/1. A first try at exposure 2.4 looked like dusk and flattened the neon, so it was pulled back.
+- `M_DS_NightSky`: the warm `CityGlowColor` (red above blue) made the horizon purple. Now cool 0.005/0.009/0.014. Horizon, zenith, and cloud colors are slightly bluer.
+- `BP_DS_SportsCar`: headlights 4000 → 1500 cd (close walls burned to white). `CarFillLight` 25 → 18 cd with Specular Scale 0, which removes the bright spot on the hood.
+- `DA_SignalScan`: zone lights 120 → 45 cd, radius 25 → 20 m (locked zones painted nearby containers saturated blue).
+- NIGHT LOT: the text was on the north face only, so from the parking lot the frame looked empty. A second text faces the lot (no second frame).
+- Shots: `Saved/MCPShots/pass3/before`, `after`. PIE at Harbor Static, Medium, 1080p window, 20.6 s: 59.68 FPS (vsync), GPU 4.41 ms, game thread 7.19 ms (RTX 5050 Laptop; the RTX 3050 target was not measured).
+- Not checked in PIE: the headlights against a close wall (the scene in the owner's shots 1 and 4), the Fab neon cluster close up, Low and High quality.

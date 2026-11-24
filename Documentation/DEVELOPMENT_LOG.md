@@ -660,3 +660,9 @@ Testing through MCP: SlateInspector `PressKey` reaches the game only after a `Cl
 ## 2026-11-22 — Lock round test
 
 `ds.UnlockAll` locks through the same path as a drift lock (save plus `SetLockedState(true)`), so it checks the locked look and the save/load. It skips the clarity climb. A real drift lock needs held keys. SlateInspector `PressKey` sends one press, so that climb, the lock fragment, and the ending stay owner checks. Shots `05`–`09` are in `Saved/MCPShots/pass2/C/after`. `08` shows the boundary partly swept in, and `09` shows the full ring. In none of them are the three blue zone lights clearly visible, probably because the headlights wash out the ground near the car. Their cull and intensity were not checked.
+
+## 2026-11-24 — Brighter blue night
+
+The purple came from two places. The sky's `CityGlowColor` had red above blue, and the old sky light color was 0.16/0.18/0.35. Exposure is fixed, so the whole frame scales with `ExposureCompensation`. 2.4 made the walls pale blue-grey and the neon strips lost contrast; 1.9 keeps the strips as the brightest thing on the walls. Raising exposure also raises the headlights by about 1.5×, which is why they dropped to 1500 cd. The fill light's job is diffuse readability of the body, so its specular is off. The hood highlight in the owner's shot 5 was its reflection.
+
+The owner's 20:31 session (PLAYTEST_LOG) started from the save restored after the lock test, with every signal already locked. So "locked yes (already saved)" there does not show a fresh drift lock yet. A fresh lock needs `ds.ResetSignals` before driving.

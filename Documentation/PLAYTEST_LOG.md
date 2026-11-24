@@ -245,3 +245,20 @@ Switchback  need DEEP
 LAST TRANSMISSION  need MID
   inside 12.3s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
 
+## 2026-11-24 20:31  v11  8a59838
+
+DRIFT//SIGNAL session
+length 359.1s
+drifts 13  clean 7  spins 6
+drift duration  median 1.68s  max 4.43s
+drifting  SHALLOW 4.7s  MID 8.7s  DEEP 10.7s  other 1.1s
+First Contact  need DEEP
+  inside 13.1s  drifting 5.6s  max clarity 100%  locked yes (already saved)  wrong-band 35%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 22.1s  drifting 6.9s  max clarity 100%  locked yes (already saved)  wrong-band 75%
+Switchback  need DEEP
+  inside 8.3s  drifting 1.3s  max clarity 100%  locked yes (already saved)  wrong-band 59%
+LAST TRANSMISSION  need MID
+  inside 98.3s  drifting 1.4s  max clarity 100%  locked yes (already saved)  wrong-band 81%
