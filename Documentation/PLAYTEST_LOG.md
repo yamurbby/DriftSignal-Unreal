@@ -262,3 +262,92 @@ Switchback  need DEEP
   inside 8.3s  drifting 1.3s  max clarity 100%  locked yes (already saved)  wrong-band 59%
 LAST TRANSMISSION  need MID
   inside 98.3s  drifting 1.4s  max clarity 100%  locked yes (already saved)  wrong-band 81%
+## 2026-11-24 20:38  v11  8a59838
+
+DRIFT//SIGNAL session
+length 30.0s
+drifts 2  clean 2  spins 0
+drift duration  median 2.63s  max 3.12s
+drifting  SHALLOW 0.8s  MID 1.2s  DEEP 3.2s  other 0.0s
+First Contact  need DEEP
+  inside 4.6s  drifting 2.7s  max clarity 100%  locked yes (already saved)  wrong-band 26%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 2.7s  drifting 2.2s  max clarity 100%  locked yes (already saved)  wrong-band 81%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+
+## 2026-11-24 20:38  v11  8a59838
+
+DRIFT//SIGNAL session
+length 13.1s
+drifts 0  clean 0  spins 0
+drift duration  median 0.00s  max 0.00s
+drifting  SHALLOW 0.0s  MID 0.0s  DEEP 0.0s  other 0.0s
+First Contact  need DEEP
+  inside 2.6s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+
+## 2026-11-24 20:39  v11  8a59838
+
+DRIFT//SIGNAL session
+length 10.8s
+drifts 0  clean 0  spins 0
+drift duration  median 0.00s  max 0.00s
+drifting  SHALLOW 0.0s  MID 0.0s  DEEP 0.0s  other 0.0s
+First Contact  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+
+## 2026-11-24 20:40  v11  8a59838
+
+DRIFT//SIGNAL session
+length 24.8s
+drifts 2  clean 1  spins 1
+drift duration  median 2.99s  max 3.20s
+drifting  SHALLOW 0.9s  MID 0.8s  DEEP 4.3s  other 0.0s
+First Contact  need DEEP
+  inside 9.1s  drifting 2.8s  max clarity 100%  locked yes (already saved)  wrong-band 37%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 1.9s  drifting 1.4s  max clarity 100%  locked yes (already saved)  wrong-band 81%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+
+## 2026-11-24 20:41  v11  8a59838
+
+DRIFT//SIGNAL session
+length 81.6s
+drifts 0  clean 0  spins 0
+drift duration  median 0.00s  max 0.00s
+drifting  SHALLOW 0.0s  MID 0.0s  DEEP 0.0s  other 0.0s
+First Contact  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%

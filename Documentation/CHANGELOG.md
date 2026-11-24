@@ -350,3 +350,13 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - NIGHT LOT: the text was on the north face only, so from the parking lot the frame looked empty. A second text faces the lot (no second frame).
 - Shots: `Saved/MCPShots/pass3/before`, `after`. PIE at Harbor Static, Medium, 1080p window, 20.6 s: 59.68 FPS (vsync), GPU 4.41 ms, game thread 7.19 ms (RTX 5050 Laptop; the RTX 3050 target was not measured).
 - Not checked in PIE: the headlights against a close wall (the scene in the owner's shots 1 and 4), the Fab neon cluster close up, Low and High quality.
+
+## 2026-11-24 — Neon clusters off the doors; Claude playtest notes
+
+- Both Fab `Neon_Signs` clusters sat on a hall door's edge, over the door top (owner: "saçma"). In `DA_DistrictDressing` `PlacedProps` they moved along their walls to empty wall: x -135 → -142 m and -80 → -76.5 m. Shots: `Saved/MCPShots/pass3/after/06_neonA_moved.png`, `07_neonB_moved.png`.
+- Claude drove PIE (in-viewport) with desktop control after `ds.ResetSignals`, then put the owner's save back (byte-identical). Desktop control holds only one key at a time, so throttle + steer + handbrake together, and so a real drift and a drift lock, could not be done. What was seen:
+  - E scan works at First Contact, Concrete Echo, Switchback, and LAST TRANSMISSION: the orange boundary and the band appear.
+  - LAST TRANSMISSION at 0/5 still accepts the scan and shows the MID band, but clarity cannot rise (`CanLockZone` false). The only hint, "SIGNAL TOO WEAK", is drawn 4 m above the zone center, so it is off screen when the car is inside the zone.
+  - The antenna lamp's off phase reads white like a street lamp head, and its on phase reads yellow-amber more than signal orange.
+  - The Concrete Echo antenna stands right in front of the "88.4 FM" sign from the `ds.Goto 3` view.
+- Two of Claude's PIE sessions were removed from `PLAYTEST_LOG.md`. The owner's 20:38–20:41 sessions stay.

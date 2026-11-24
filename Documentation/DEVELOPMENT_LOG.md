@@ -666,3 +666,9 @@ Testing through MCP: SlateInspector `PressKey` reaches the game only after a `Cl
 The purple came from two places. The sky's `CityGlowColor` had red above blue, and the old sky light color was 0.16/0.18/0.35. Exposure is fixed, so the whole frame scales with `ExposureCompensation`. 2.4 made the walls pale blue-grey and the neon strips lost contrast; 1.9 keeps the strips as the brightest thing on the walls. Raising exposure also raises the headlights by about 1.5×, which is why they dropped to 1500 cd. The fill light's job is diffuse readability of the body, so its specular is off. The hood highlight in the owner's shot 5 was its reflection.
 
 The owner's 20:31 session (PLAYTEST_LOG) started from the save restored after the lock test, with every signal already locked. So "locked yes (already saved)" there does not show a fresh drift lock yet. A fresh lock needs `ds.ResetSignals` before driving.
+
+## 2026-11-24 — Playtest by desktop control
+
+The computer-use `hold_key` refuses chords ("presses more than one key in a single action"), and a batch runs its actions one after another. Short alternating holds of W, A, and Space ended in a spin to a stop, not a drift. The DS steering ramp smooths a pulsed A, but throttle and handbrake never overlap with it. Automated drift tests would need an input-injection path in code (for example a development-only console command that sets throttle, steer, and handbrake for N seconds). None exists. The editor's PIE floating window did not come to the front for desktop control, so PIE ran in the viewport instead.
+
+The dresser only rebuilds on the builder's `OnConstruction`. Writing the `Signs` array did not re-dress the props; toggling `bUseDressing` off and on did. BeginPlay rebuilds anyway, so PIE always used the new data.
