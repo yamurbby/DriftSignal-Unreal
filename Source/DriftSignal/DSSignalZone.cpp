@@ -478,6 +478,30 @@ void ADSSignalZone::BuildBoundary()
 		const FRotator Rotation(0.0f, FMath::RadiansToDegrees(Angle) + 90.0f, 0.0f);
 		BoundarySegments.Add(FTransform(Rotation, Center, FVector(LengthM, Settings().BoundaryWidthMeters, HeightM)));
 	}
+	if (!bScanned && !bLocked)
+	{
+		ShowPreScanRing();
+	}
+}
+
+void ADSSignalZone::ShowPreScanRing()
+{
+	if (BoundaryRing == nullptr)
+	{
+		return;
+	}
+	BoundaryRing->ClearInstances();
+	ShownSegments = 0;
+	const UDSSignalScanSettings& S = Settings();
+	if (S.BoundaryPreScanShare <= 0.0f)
+	{
+		return;
+	}
+	const int32 Every = FMath::Max(S.BoundaryPreScanDashEvery, 1);
+	for (int32 Index = 0; Index < BoundarySegments.Num(); Index += Every)
+	{
+		BoundaryRing->AddInstance(BoundarySegments[Index], false);
+	}
 }
 
 void ADSSignalZone::BuildZoneLights()
@@ -597,13 +621,17 @@ void ADSSignalZone::UpdateReveal(float DeltaSeconds)
 
 void ADSSignalZone::ApplyRevealLook()
 {
+	const UDSSignalScanSettings& S = Settings();
+	const bool bPreScan = !bScanned && !bLocked;
 	if (BoundaryMaterial != nullptr)
 	{
-		BoundaryMaterial->SetVectorParameterValue(DSZone::ColorParam, ZoneColor() * (Settings().BoundaryEmissive * DSZone::Smooth(RevealAlpha)));
+		const float Glow = bPreScan ? S.BoundaryPreScanShare : DSZone::Smooth(RevealAlpha);
+		BoundaryMaterial->SetVectorParameterValue(DSZone::ColorParam, ZoneColor() * (S.BoundaryEmissive * Glow));
 	}
 	if (BoundaryRing != nullptr)
 	{
-		BoundaryRing->SetVisibility(bScanned && ShownSegments > 0);
+		const bool bVisible = bPreScan ? BoundaryRing->GetInstanceCount() > 0 : (bScanned && ShownSegments > 0);
+		BoundaryRing->SetVisibility(bVisible);
 	}
 }
 
@@ -730,11 +758,7 @@ void ADSSignalZone::SetLockedState(bool bNowLocked)
 		Silence();
 		bScanned = false;
 		RevealAlpha = 0.0f;
-		ShownSegments = 0;
-		if (BoundaryRing != nullptr)
-		{
-			BoundaryRing->ClearInstances();
-		}
+		ShowPreScanRing();
 		for (UPointLightComponent* Light : ZoneLights)
 		{
 			if (Light != nullptr)

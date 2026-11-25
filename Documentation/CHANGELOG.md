@@ -389,3 +389,15 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
   - At 4/5, E at LAST TRANSMISSION now scans: orange boundary and MID band.
   - The owner's save was put back (byte-identical), and Claude's PIE session was dropped from `PLAYTEST_LOG.md`.
 - Not seen: the column from the hillside or Low quality. The editor showed a "Memory Pressure Warning" during this PIE.
+
+## 2026-11-25 — Readable signal zones, start marker removed, ds.Drive
+
+- Owner: the signal area was not visible, and there was a rectangular box in the middle of the field.
+- Signal zones show a dim dashed orange ring at their edge before the scan. Settings in `DA_SignalScan`: `BoundaryPreScanShare` 0.45 of the boundary glow, one segment in `BoundaryPreScanDashEvery` 2. E clears it and the solid ring sweeps in as before. A reset zone goes back to the dashed ring.
+- The box was the builder's "Player start marker" (`Marker` part, 1×1×3 m, blue at (0, 16) m), left over from the graybox. It was removed from the map's `Boxes` (48 → 47). The C++ default list for a new builder still has it.
+- New development-only `ds.Drive Throttle Steer Handbrake Seconds [...]` through `UDSScriptedInputComponent`, added to the pawn at runtime. It holds several inputs at once. A steer of S/M/D holds that band with keyboard-style -1/0/+1 steering. `ds.Drive stop` zeroes the inputs.
+  - Telemetry showed the inputs applied exactly.
+  - One scripted entry reached MID, and another reached DEEP. No scripted run held a band for the 2 s a lock needs; drift and lock testing stays with the owner.
+- `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded` (29.7–32.3 s, three builds).
+- PIE (in-viewport): the dashed ring showed at First Contact before the scan, and after E the solid ring and DEEP band showed. An editor capture at the start point no longer shows the box.
+- Owner telemetry 2026-11-24 21:15: 4.9 s of drift inside First Contact with clarity 0%, most likely because there was no scan.

@@ -676,3 +676,13 @@ The dresser only rebuilds on the builder's `OnConstruction`. Writing the `Signs`
 ## 2026-11-24 — Weak last transmission and antenna lamp
 
 Refusing the scan, rather than scanning and then not counting the drift, keeps the rule visible: the band appears only when drifting can work. `IsSignalTooWeak` is the one test, used by `BeginScan`, the clarity step, and the HUD. Assets cannot be saved during PIE (`save_assets`: "Asset does not exist"), so the lamp values were tried live in PIE (the zone reads `Settings()` every tick) and saved after `StopPIE`.
+
+## 2026-11-25 — Pre-scan ring, marker, scripted input
+
+`ShowPreScanRing` adds every Nth boundary segment and `ApplyRevealLook` tints it with `BoundaryPreScanShare` while the zone is neither scanned nor locked. `BeginScan` already cleared the instances and reset `ShownSegments`, so the sweep needed no change.
+
+The box did not show in a top-down editor capture at first. It was there, a 1 m square seen from 250 m. A capture from the owner's view found it, and `find_actors` with bounds narrowed it to the builder. The sky sphere actor matched the same bounds.
+
+`ds.Drive`: open-loop steps cannot react, and Chaos steering at 100 km/h barely turns the car, so the handbrake entry only worked around 60–70 km/h. The S/M/D hold mode steers from `UDSDriftComponent::CurrentBand`, with counter-steer having the same sign as the slip (`IsCounterSteer`). It was built but never got a sustained drift in the few runs tried.
+
+While switching to the editor, `open_application` with the display name started a second, project-less `UnrealEditor.exe` instead of focusing the open one. Stopping it was refused by the permission classifier, so the owner was asked to close it.

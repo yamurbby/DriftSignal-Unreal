@@ -41,7 +41,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
   - `UDSVehicleTuning` — data asset. Do not change saved tuning numbers unless the owner asks.
   - `UDSDriftComponent` / `UDSDriftAssistComponent` — per-tick drift state and assist. The angle controller is the v7 behavior, with later keyboard sustain on top.
   - `FDSClarityMath` — pure clarity step. `FDSSignalRules` — pure last-transmission gating, counts, and ending state.
-  - `ADSSignalZone` — sphere, clarity, procedural or asset radio. Seen from afar as a tall glowing light column on the rim (`bColumnMode` in `DA_SignalScan`; off gives the short blinking antenna). Inside: static plus an "E — SCAN" prompt; E (`BeginScan`) sweeps in the ground boundary and the zone lights and shows the band. Clarity only rises after a scan. An unlocked last transmission refuses the scan while other signals are open, and the panel shows `WeakSignalPrompt` ("SIGNAL TOO WEAK — LOCK N MORE"). Locked zones stay lit in blue. Look and timing: `UDSSignalScanSettings` (`DA_SignalScan`, set on the builder).
+  - `ADSSignalZone` — sphere, clarity, procedural or asset radio. Seen from afar as a tall glowing light column on the rim (`bColumnMode` in `DA_SignalScan`; off gives the short blinking antenna). Before the scan the boundary shows as a dim dashed ring (`BoundaryPreScanShare`). Inside: static plus an "E — SCAN" prompt; E (`BeginScan`) sweeps in the ground boundary and the zone lights and shows the band. Clarity only rises after a scan. An unlocked last transmission refuses the scan while other signals are open, and the panel shows `WeakSignalPrompt` ("SIGNAL TOO WEAK — LOCK N MORE"). Locked zones stay lit in blue. Look and timing: `UDSSignalScanSettings` (`DA_SignalScan`, set on the builder).
   - `UDSSignalSubsystem` — world subsystem. Save slot `DriftSignalSignals`. One load per world.
   - `UDSProceduralRadio` — game-thread PCM into `USoundWaveProcedural`.
   - `ADSGrayboxBuilder` — district meshes, pads, street lamp meshes, blue neon strips, plus five runtime signals. Place it at the origin.
@@ -69,7 +69,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
 
 ## Console
 - `ds.HUD` (default 1) shows the radio HUD. `ds.DriftDebug` (default 0) shows the drift readout. `ds.Telemetry` (default 1) writes `Saved/Telemetry/drift_<timestamp>.csv`.
-- Development only, registered with `FAutoConsoleCommandWithWorldAndArgs` because `UFUNCTION(Exec)` cannot sit inside `#if`: `ds.Goto N` (1-based), `ds.ResetSignals`, `ds.UnlockAll` (skips the last transmission), `ds.Respawn`, `ds.Play` (closes the title or pause menu). Shipping does not register them.
+- Development only, registered with `FAutoConsoleCommandWithWorldAndArgs` because `UFUNCTION(Exec)` cannot sit inside `#if`: `ds.Goto N` (1-based), `ds.ResetSignals`, `ds.UnlockAll` (skips the last transmission), `ds.Respawn`, `ds.Play` (closes the title or pause menu), `ds.Drive T S H Sec [...]` (timed throttle/steer/handbrake steps through `UDSScriptedInputComponent`; a steer of S/M/D holds that band with -1/0/+1 steering; `ds.Drive stop`). Shipping does not register them.
 
 ## Tested vs not tested
 - Compiled and previously run, before the graybox: `DriftSignal.Clarity.Clamps`, `CorrectBand`, `SpinPenalty`, `WrongBand`. Do not launch `UnrealEditor-Cmd` to rerun them unless asked.

@@ -13,6 +13,7 @@
 #include "DSSignalSubsystem.h"
 #include "DSSignalZone.h"
 #include "DSGrayboxBuilder.h"
+#include "DSScriptedInputComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "Blueprint/UserWidget.h"
@@ -647,6 +648,66 @@ static void DSConsoleRespawn(const TArray<FString>& Args, UWorld* World)
 	}
 }
 
+static void DSConsoleDrive(const TArray<FString>& Args, UWorld* World)
+{
+	APlayerController* Controller = World != nullptr ? World->GetFirstPlayerController() : nullptr;
+	APawn* Pawn = Controller != nullptr ? Controller->GetPawn() : nullptr;
+	if (Pawn == nullptr)
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("ds.Drive: no player pawn."));
+		return;
+	}
+	UDSScriptedInputComponent* Script = Pawn->FindComponentByClass<UDSScriptedInputComponent>();
+	if (Args.Num() == 1 && Args[0].Equals(TEXT("stop"), ESearchCase::IgnoreCase))
+	{
+		if (Script != nullptr)
+		{
+			Script->Stop();
+		}
+		return;
+	}
+	if (Args.Num() == 0 || Args.Num() % 4 != 0)
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("ds.Drive Throttle Steer Handbrake Seconds [...repeat]   e.g. ds.Drive 1 0 0 2.2  1 1 1 0.4  0.8 M 0 6   (Steer S/M/D holds that band; ds.Drive stop)"));
+		return;
+	}
+
+	TArray<FDSScriptedInputStep> Steps;
+	for (int32 Index = 0; Index + 3 < Args.Num(); Index += 4)
+	{
+		FDSScriptedInputStep Step;
+		Step.Throttle = FCString::Atof(*Args[Index]);
+		// A steering of S, M or D holds that band with keyboard-style -1/0/+1 steering.
+		const FString SteerArg = Args[Index + 1].ToUpper();
+		if (SteerArg.StartsWith(TEXT("S")))
+		{
+			Step.HoldBand = EDSDriftBand::Shallow;
+		}
+		else if (SteerArg.StartsWith(TEXT("M")))
+		{
+			Step.HoldBand = EDSDriftBand::Mid;
+		}
+		else if (SteerArg.StartsWith(TEXT("D")))
+		{
+			Step.HoldBand = EDSDriftBand::Deep;
+		}
+		else
+		{
+			Step.Steering = FCString::Atof(*SteerArg);
+		}
+		Step.bHandbrake = FCString::Atof(*Args[Index + 2]) > 0.5f;
+		Step.Seconds = FMath::Max(FCString::Atof(*Args[Index + 3]), 0.0f);
+		Steps.Add(Step);
+	}
+	if (Script == nullptr)
+	{
+		Script = NewObject<UDSScriptedInputComponent>(Pawn, TEXT("DSScriptedInput"));
+		Script->RegisterComponent();
+	}
+	Script->Play(Steps);
+}
+
+static FAutoConsoleCommandWithWorldAndArgs GDSDrive(TEXT("ds.Drive"), TEXT("Play timed vehicle inputs: Throttle Steer Handbrake Seconds, repeated. 'ds.Drive stop' ends it."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleDrive));
 static FAutoConsoleCommandWithWorldAndArgs GDSGoto(TEXT("ds.Goto"), TEXT("Teleport the car to signal N (1-based) and zero its velocity."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleGoto));
 static FAutoConsoleCommandWithWorldAndArgs GDSReset(TEXT("ds.ResetSignals"), TEXT("Clear the signal save and turn beacons orange."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleReset));
 static FAutoConsoleCommandWithWorldAndArgs GDSUnlock(TEXT("ds.UnlockAll"), TEXT("Lock every signal except the last transmission."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleUnlock));

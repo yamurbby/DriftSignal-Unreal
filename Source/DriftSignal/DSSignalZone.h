@@ -146,6 +146,8 @@ private:
 	void FindGround();
 	void BuildAntenna();
 	void BuildBoundary();
+	/** Dim dashed ring shown before the scan. BeginScan clears it and the solid ring sweeps in. */
+	void ShowPreScanRing();
 	void BuildZoneLights();
 	void UpdateAntenna(float DeltaSeconds);
 	void UpdateReveal(float DeltaSeconds);

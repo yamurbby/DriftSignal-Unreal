@@ -85,6 +85,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal", meta=(ClampMin="0.0"))
 	float BoundaryEmissive = 0.12f;
 
+	/** Before the scan the boundary shows as a dim dashed ring, so the zone is readable: glow as a share of BoundaryEmissive. 0 hides it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float BoundaryPreScanShare = 0.45f;
+
+	/** Dashed pre-scan ring: one segment shown out of this many. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal", meta=(ClampMin="1", ClampMax="8"))
+	int32 BoundaryPreScanDashEvery = 2;
+
 	/** Lights that come on one by one around the zone during the reveal. Each is a shadowless point light. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal", meta=(ClampMin="0", ClampMax="6"))
 	int32 ZoneLightCount = 3;
