@@ -686,3 +686,7 @@ The box did not show in a top-down editor capture at first. It was there, a 1 m 
 `ds.Drive`: open-loop steps cannot react, and Chaos steering at 100 km/h barely turns the car, so the handbrake entry only worked around 60–70 km/h. The S/M/D hold mode steers from `UDSDriftComponent::CurrentBand`, with counter-steer having the same sign as the slip (`IsCounterSteer`). It was built but never got a sustained drift in the few runs tried.
 
 While switching to the editor, `open_application` with the display name started a second, project-less `UnrealEditor.exe` instead of focusing the open one. Stopping it was refused by the permission classifier, so the owner was asked to close it.
+
+## 2026-11-25 — Audio generation
+
+fal's TTS page has a Streaming toggle. With it on, the result is a stream and not a stored file, so it was turned off for the runs that were kept. Demucs `htdemucs_6s` was run on the CassetteAI track to get stems, because the music model gives only a stereo mix. ffmpeg `volumedetect` was used to check each stem before deciding the layer order: guitar measured -63.9 dB mean, so the model put almost nothing there. UE 5.8 imports MP3 (`SoundFactory.cpp` lists `mp3`), so the voice lines stay MP3. The source files sit in `RawAudio/`, not under `Content/`, so auto-import does not pick them up before they are imported on purpose.

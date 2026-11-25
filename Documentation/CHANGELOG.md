@@ -425,3 +425,10 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 40.38 s.
 - PIE (in-viewport): `ds.Goto 1` with no key pressed showed the DEEP mark, the waveform, and the full ring at First Contact (`Saved/MCPShots/pass3/color/03_autoscan.png`).
 - Not seen: driving into a zone from outside, as opposed to a teleport.
+
+## 2026-11-25 — Generated audio downloaded
+
+- Generated on fal.ai with the owner's account: a 120 s synthwave track (CassetteAI), its Demucs stems, and five voice lines (ElevenLabs, voice Brian). That includes LAST TRANSMISSION. Owner decision: one non-personal line for both builds.
+- Downloaded to `RawAudio/` (git LFS, outside `Content/`): `Music_Main.wav`, `Stem_Other/Bass/Drums/Piano.wav`, `Voice_*.mp3`. The guitar stem was nearly silent and was dropped. The music layer order is now one stem per regular signal (`AUDIO_PLAN.md`).
+- Added the files to `ASSET_REGISTRY.md`.
+- Not imported into Unreal. No code yet. Nobody on the coding side has listened to the files.
