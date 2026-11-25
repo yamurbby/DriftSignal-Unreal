@@ -457,3 +457,17 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
   - A car turned upside down on the road was back on its wheels about 2 s later.
   - The view from the hill shows the sea as a dark band with moon glints (`Saved/MCPShots/sea/`).
 - Not checked: the R and Backspace keys, driving off the pier for real, the sea up close while moving.
+
+## 2026-11-25 — Minimap and speed
+
+- Speed shows top right as a large km/h number with a bar under it; the frequency count moved below it.
+- The minimap (new `DSHUDMinimap`) shows bottom left:
+  - the whole district, not scrolling, rotated so the sea is at the bottom;
+  - roads and buildings from the builder;
+  - signal rings: whitish blue when open, electric blue when locked, faded for a last transmission that is still too weak;
+  - the car as a triangle.
+- Sizes, rotation and colors are `Config` values on `ADSHUD`, in `DefaultGame.ini`.
+- The module now depends on `RenderCore`, for `GWhiteTexture` in the canvas triangles.
+- `Build.bat -NoHotReloadFromIDE` ran twice, the second time after enlarging the speed text and dimming the roads: `Result: Succeeded`, 44.18 s and 35.37 s.
+- PIE, driving with `ds.Drive`: both elements are drawn (`Saved/MCPShots/hud/02_*`).
+- Not seen: locked rings on the map, other screen sizes.

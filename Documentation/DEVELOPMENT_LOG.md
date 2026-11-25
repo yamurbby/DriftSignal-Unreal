@@ -710,3 +710,9 @@ The Water plugin has wave normal textures, but it is off in this project. Turnin
 The Custom node's `Inputs` array only grows when the whole existing element is sent back with it (each element carries an `input` struct). Sending just `inputName` fails with "elements changed alongside the size change".
 
 The PIE car can be moved with `ActorTools.set_actor_transform` on `UEDPIE_0_Graybox…BP_DS_SportsCar_C_0`. That made the sea and flip tests possible without driving. The editor started on VehicleBasic twice after a restart, so the tests loaded Graybox first.
+
+## 2026-11-25 — Minimap and speed
+
+The minimap reads the builder's `Roads` and `Boxes` every frame instead of baking a texture. That comes to about 20 lines, 10 quads and 5 rings, so it costs nothing to speak of, and it follows any layout change made through MCP. The bounds come from road ends and signal rings, so the empty sea and apron do not shrink the map. The map is north-up (rotated 180) and does not turn with the car, because a map that turns with the heading would spin during drifts.
+
+At scale 1.5 the engine large font came out about as tall as the small font. The scale is now a config value, `SpeedTextScale` 3.

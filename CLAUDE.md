@@ -52,7 +52,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
   - `ADSNightLook` — moon, sky light, height fog (cut off at `FogCutoffDistanceMeters` so it does not tint the sky), unbound post process with fixed exposure. Reads `UDSNightLookSettings` (data asset, optional) and the menu graphics level. Owns `UDSLampLightPool` (nearest-lamp spot lights). Place it at the origin.
   - Sky: the Graybox map has `DS_NightSkySphere`, the engine `SM_SkySphere` at scale 250 with `M_DS_NightSky` (unlit, Is Sky, one Custom node: zenith/horizon gradient, warm city glow, `T_Sky_Stars`, `T_Sky_Clouds_M`, moon disk). Its `MoonDirection` parameter is set by hand to match the `MoonRotation` yaw in `DA_NightLook`.
   - `DSLook` (`DSLookMaterials.h`) — loads the editor-made `M_DS_Neon`, `M_DS_WetAsphalt`, `M_DS_Concrete`, `M_DS_Water` (sea: procedural waves in a Custom node, world-space normal) from `/Game/DriftSignal/Materials`, with engine fallbacks.
-  - `ADSHUD` — canvas radio, frequencies, ending, title, and pause. No widget assets for those screens. Radio panel size, colors, and outside-zone opacity are `Config` properties in `DefaultGame.ini` `[/Script/DriftSignal.DSHUD]`.
+  - `ADSHUD` — canvas radio, speed (top right, engine large font), frequencies (under the speed), minimap (bottom left, `DSHUDMinimap`: the whole district from the builder roads and Building boxes, signal rings, car triangle; rotated 180 so the sea is at the bottom), ending, title, and pause. No widget assets for those screens. Radio panel size, colors, and outside-zone opacity are `Config` properties in `DefaultGame.ini` `[/Script/DriftSignal.DSHUD]`.
   - `ADriftSignalPlayerController` — vehicle input plus runtime menu actions. Title does not pause. Pause calls `SetPause`. First run applies `FirstRunGraphicsLevel` (default 1, Medium). E (`ScanKey`) is mapped in the always-on context and scans the observed zone while driving.
 
 ## Build
@@ -82,6 +82,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
 - Audio source files are in `RawAudio/` (LFS). Import copies in `Content/DriftSignal/Audio/` are git-ignored; the editor imports new files there only after its "Import" notification is accepted.
 - Checked in PIE through MCP on 2026-11-25: dropping the car over the sea and turning it upside down both respawned it on the pier road (log `Respawn (…)`); `ds.Respawn` too. The sea showed as a dark band with moon glints from the hill. Not checked: pressing R or Backspace, a real drive off the pier, a car stuck on its side, the sea close up while moving.
 - The Graybox map's builder `Boxes` are saved in the map and differ from the C++ default layout (it has `Sea`, `Outer apron`, `Edge …`). Change layout in the map through MCP; the C++ defaults only seed a new builder.
+- Seen in PIE through MCP on 2026-11-25: speed top right and the minimap bottom left while driving (`Saved/MCPShots/hud/`). Not seen: the minimap with locked signals, the speed at drift speeds, other resolutions.
 - `DA_Tuning_Default` may still store Handbrake Drift Min Speed 30 (C++ default 25). `DA_Signal_Test` may still store Lock Seconds 3 and decay 0.5. The graybox signals are transient data, not that asset.
 
 ## Unreal API honesty

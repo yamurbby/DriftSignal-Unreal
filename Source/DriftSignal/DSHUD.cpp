@@ -8,10 +8,12 @@
 #include "DSSignalSubsystem.h"
 #include "DSSignalZone.h"
 #include "DSVehiclePawn.h"
+#include "DSHUDMinimap.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/GameUserSettings.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
@@ -29,6 +31,9 @@ namespace DSHUDColors
 	const FLinearColor Text(0.86f, 0.88f, 0.95f, 1.0f);
 	constexpr float LockMessageSeconds = 2.0f;
 	constexpr float DriftFlashSeconds = 0.35f;
+	constexpr float TopMargin = 24.0f;
+	constexpr float RightMargin = 28.0f;
+	constexpr float CmPerSecondToKmh = 0.036f;
 }
 
 namespace DSHUDDraw
@@ -238,7 +243,22 @@ void ADSHUD::DrawHUD()
 		DrawText(LockedText, SignalColor, (Canvas->SizeX - TextW) * 0.5f, PanelY - TextH - 12.0f, Font, 1.4f, false);
 	}
 
-	DrawFrequencyCount(Font, Signals);
+	if (bShowMinimap)
+	{
+		FDSMinimapStyle Style;
+		Style.SizePixels = MinimapSize;
+		Style.MarginPixels = MinimapMargin;
+		Style.RotationDegrees = MinimapRotationDegrees;
+		Style.Panel = PanelColor;
+		Style.Road = MinimapRoadColor;
+		Style.Building = MinimapBuildingColor;
+		Style.OpenSignal = SignalColor;
+		Style.LockedSignal = AccentColor;
+		Style.Car = DSHUDColors::Text;
+		DSMinimap::Draw(Canvas, World, GetOwningPawn(), Style);
+	}
+	const float FrequencyY = bShowSpeed ? DrawSpeed(Font) : DSHUDColors::TopMargin;
+	DrawFrequencyCount(Font, Signals, FrequencyY);
 	DrawSignalTooWeak(Font, Zone, Signals);
 	DrawLastTransmission(Font, Signals, Now);
 }
@@ -354,7 +374,39 @@ void ADSHUD::DrawMenuOverlay(UFont* Font, ADriftSignalPlayerController* Controll
 	DrawText(Stamp, StampColor, 18.0f, Canvas->SizeY - StampH - 16.0f, Font, 0.85f, false);
 }
 
-void ADSHUD::DrawFrequencyCount(UFont* Font, const UDSSignalSubsystem* Signals)
+float ADSHUD::DrawSpeed(UFont* Font)
+{
+	const APawn* Car = GetOwningPawn();
+	UFont* BigFont = UEngine::GetLargeFont();
+	if (Car == nullptr || Font == nullptr || BigFont == nullptr)
+	{
+		return DSHUDColors::TopMargin;
+	}
+
+	const float Kmh = Car->GetVelocity().Size() * DSHUDColors::CmPerSecondToKmh;
+	const FString Number = FString::FromInt(FMath::RoundToInt(Kmh));
+	const FString Unit = TEXT("KM/H");
+	float NumberW = 0.0f;
+	float NumberH = 0.0f;
+	float UnitW = 0.0f;
+	float UnitH = 0.0f;
+	GetTextSize(Number, NumberW, NumberH, BigFont, SpeedTextScale);
+	GetTextSize(Unit, UnitW, UnitH, Font, 1.0f);
+
+	const float Right = Canvas->SizeX - DSHUDColors::RightMargin;
+	const float Top = DSHUDColors::TopMargin;
+	DrawText(Unit, DSHUDColors::Text, Right - UnitW, Top + NumberH - UnitH * 1.6f, Font, 1.0f, false);
+	DrawText(Number, DSHUDColors::Text, Right - UnitW - 8.0f - NumberW, Top, BigFont, SpeedTextScale, false);
+
+	const float BarY = Top + NumberH + 4.0f;
+	const float BarW = FMath::Min(SpeedBarWidth, Canvas->SizeX * 0.3f);
+	const float Fill = FMath::Clamp(Kmh / SpeedBarMaxKmh, 0.0f, 1.0f);
+	DrawRect(DSHUDColors::BlueDim, Right - BarW, BarY, BarW, 3.0f);
+	DrawRect(AccentColor, Right - BarW, BarY, BarW * Fill, 3.0f);
+	return BarY + 14.0f;
+}
+
+void ADSHUD::DrawFrequencyCount(UFont* Font, const UDSSignalSubsystem* Signals, float Y)
 {
 	if (Signals == nullptr || Font == nullptr)
 	{
@@ -365,7 +417,7 @@ void ADSHUD::DrawFrequencyCount(UFont* Font, const UDSSignalSubsystem* Signals)
 	float TextW = 0.0f;
 	float TextH = 0.0f;
 	GetTextSize(Line, TextW, TextH, Font, 1.15f);
-	DrawText(Line, SignalColor, Canvas->SizeX - TextW - 28.0f, 24.0f, Font, 1.15f, false);
+	DrawText(Line, SignalColor, Canvas->SizeX - TextW - DSHUDColors::RightMargin, Y, Font, 1.15f, false);
 }
 
 void ADSHUD::DrawSignalTooWeak(UFont* Font, const ADSSignalZone* Zone, const UDSSignalSubsystem* Signals)
