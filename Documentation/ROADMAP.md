@@ -59,16 +59,17 @@ The owner played the whole game on 2026-11-25 and liked it. Each item is still t
 
 From the owner:
 1. **Sea.** The car can fall into the sea, and the water reads as a flat blue road. It needs a water look (a moving, reflective surface and a visible shoreline or edge) and a way back out (see 3).
-2. **Minimap bottom left, speed top right.** Canvas HUD like the radio panel, colors from the HUD config. Minimap: the district outline from above, the car as an arrow, signals as dots (open signals whitish blue, locked ones electric blue).
+2. **Respawn when the car flips over.** After a few seconds upside down, the car goes back onto the nearest road on its wheels. Same mechanism as the water case in 4; the owner asked for this one too.
+3. **Minimap bottom left, speed top right.** Canvas HUD like the radio panel, colors from the HUD config. Minimap: the district outline from above, the car as an arrow, signals as dots (open signals whitish blue, locked ones electric blue).
 
 Claude's suggestions, owner to decide:
 
-3. **Out of the water / back on the wheels.** Respawn on the nearest road automatically when the car is in the water or upside down for a few seconds, plus a player key. The dev-only `ds.Respawn` already finds the road point.
-4. **Packaging and a test on the Abra A5.** `Tools/package_win64.bat` has never been run. This is the item most at risk against the deadline.
-5. **Skid marks and tire smoke** while drifting, light enough for the RTX 3050.
-6. **Audio mix pass** after the owner listens: music, static and voice levels; whether the 120 s loop is heard; the car's own engine sound, which has not been checked.
-7. **Start and ending polish.** A short fade-in from the title, and the music fading out under the ending screen.
-8. **Credits screen** for the public build: audio models, Fab packs, template car.
+4. **Out of the water / back on the wheels.** Respawn on the nearest road automatically when the car is in the water, with the same code as the flip respawn in 2, plus a player key. The dev-only `ds.Respawn` already finds the road point.
+5. **Packaging and a test on the Abra A5.** `Tools/package_win64.bat` has never been run. This is the item most at risk against the deadline.
+6. **Skid marks and tire smoke** while drifting, light enough for the RTX 3050.
+7. **Audio mix pass** after the owner listens: music, static and voice levels; whether the 120 s loop is heard; the car's own engine sound, which has not been checked.
+8. **Start and ending polish.** A short fade-in from the title, and the music fading out under the ending screen.
+9. **Credits screen** for the public build: audio models, Fab packs, template car.
 
 ## After the gift
 Public build (neutral ending, credits, license-clean assets) on itch.io + GitHub repo + 30–60 s gameplay video for the portfolio.
