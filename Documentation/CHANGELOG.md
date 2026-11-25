@@ -471,3 +471,21 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - `Build.bat -NoHotReloadFromIDE` ran twice, the second time after enlarging the speed text and dimming the roads: `Result: Succeeded`, 44.18 s and 35.37 s.
 - PIE, driving with `ds.Drive`: both elements are drawn (`Saved/MCPShots/hud/02_*`).
 - Not seen: locked rings on the map, other screen sizes.
+
+## 2026-11-25 — Radio dial and sonar map
+
+- Owner spec. Removed the top-right speed, the FREQUENCIES text, and the square minimap (`DSHUDMinimap`).
+- Bottom right: the radio dial.
+  - A half-circle speed arc (0–200 km/h) with notches, and the speed number with KM/H under it.
+  - SHALLOW / MID / DEEP boxes. The current band is filled. Inside a scanned zone the required band gets a bright frame, and the right band pulses.
+  - Five signal dots with n/5.
+- Bottom left: the sonar.
+  - A round map, 250 m range, with the car in the middle pointing up and the map turning with it. It shows roads and buildings, a 3 s sweep, ping rings on open signals, blue dots for locked ones, and a faded last transmission. Out-of-range signals sit on the rim as arrows.
+  - To the right, the nearest open signal's name and distance.
+- New `UDSHUDStyle` data asset (`DA_HUD`, created through MCP) holds all sizes, colors, range and timing. They scale with the screen height. The corners hide on title, pause and ending.
+- `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 40.18 s. After adding `DialTrackAlpha`: `Result: Succeeded`, 39.20 s.
+- PIE through MCP (`Saved/MCPShots/corners/`):
+  - Both corners showed inside Harbor Static with MID framed.
+  - After `ds.Lock` the dial read 1/5 and the label moved on.
+  - Neither corner shows on the title screen.
+- Not seen: the match pulse during a real drift, the dimmer track, the ending.

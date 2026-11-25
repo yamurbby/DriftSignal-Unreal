@@ -4,6 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
+#include "DSHUDDial.h"
+#include "DSHUDSonar.h"
 #include "DSHUD.generated.h"
 
 /**
@@ -48,45 +50,11 @@ public:
 	UPROPERTY(Config, EditDefaultsOnly, Category="Radio Panel", meta=(ClampMin="0.0", ClampMax="1.0"))
 	float PanelOutsideZoneOpacity = 0.0f;
 
-	// Speed, top right
+	/** Radio dial and sonar look (UDSHUDStyle). Missing asset: class defaults. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Corners")
+	FSoftObjectPath StyleAsset = FSoftObjectPath(TEXT("/Game/DriftSignal/DA_HUD.DA_HUD"));
 
-	UPROPERTY(Config, EditDefaultsOnly, Category="Speed")
-	bool bShowSpeed = true;
-
-	/** The bar under the number is full at this speed. */
-	UPROPERTY(Config, EditDefaultsOnly, Category="Speed", meta=(ClampMin="10.0"))
-	float SpeedBarMaxKmh = 200.0f;
-
-	UPROPERTY(Config, EditDefaultsOnly, Category="Speed", meta=(ClampMin="10.0"))
-	float SpeedBarWidth = 160.0f;
-
-	/** Size of the speed number (engine large font). */
-	UPROPERTY(Config, EditDefaultsOnly, Category="Speed", meta=(ClampMin="0.5"))
-	float SpeedTextScale = 3.0f;
-
-	// Minimap, bottom left (DSHUDMinimap)
-
-	UPROPERTY(Config, EditDefaultsOnly, Category="Minimap")
-	bool bShowMinimap = true;
-
-	/** Longest side of the map, pixels. */
-	UPROPERTY(Config, EditDefaultsOnly, Category="Minimap", meta=(ClampMin="60.0"))
-	float MinimapSize = 260.0f;
-
-	UPROPERTY(Config, EditDefaultsOnly, Category="Minimap", meta=(ClampMin="0.0"))
-	float MinimapMargin = 24.0f;
-
-	/** Turns the map. 180 puts the sea at the bottom. */
-	UPROPERTY(Config, EditDefaultsOnly, Category="Minimap")
-	float MinimapRotationDegrees = 180.0f;
-
-	/** Roads and buildings on the map. Signals use SignalColor (open) and AccentColor (locked). */
-	UPROPERTY(Config, EditDefaultsOnly, Category="Minimap")
-	FLinearColor MinimapRoadColor = FLinearColor(0.45f, 0.52f, 0.72f, 0.40f);
-
-	UPROPERTY(Config, EditDefaultsOnly, Category="Minimap")
-	FLinearColor MinimapBuildingColor = FLinearColor(0.30f, 0.38f, 0.60f, 0.35f);
-
+	virtual void BeginPlay() override;
 	virtual void DrawHUD() override;
 
 private:
@@ -98,10 +66,16 @@ private:
 	bool bSawDrifting = false;
 	bool bEndingDismissed = false;
 
+	UPROPERTY(Transient)
+	TObjectPtr<class UDSHUDStyle> Style;
+
+	/** Bottom-right radio dial and bottom-left sonar. Plain helpers; their triangle lists persist between frames. */
+	FDSHUDDial Dial;
+	FDSHUDSonar Sonar;
+
+	const class UDSHUDStyle& GetStyle() const;
+
 	void DrawMenuOverlay(UFont* Font, class ADriftSignalPlayerController* Controller);
-	/** Returns the y below the speed block, where the frequency count goes. */
-	float DrawSpeed(UFont* Font);
-	void DrawFrequencyCount(UFont* Font, const class UDSSignalSubsystem* Signals, float Y);
 	void DrawSignalTooWeak(UFont* Font, const class ADSSignalZone* Zone, const class UDSSignalSubsystem* Signals);
 	void DrawLastTransmission(UFont* Font, class UDSSignalSubsystem* Signals, float Now);
 };

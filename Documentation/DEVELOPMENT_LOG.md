@@ -716,3 +716,7 @@ The PIE car can be moved with `ActorTools.set_actor_transform` on `UEDPIE_0_Gray
 The minimap reads the builder's `Roads` and `Boxes` every frame instead of baking a texture. That comes to about 20 lines, 10 quads and 5 rings, so it costs nothing to speak of, and it follows any layout change made through MCP. The bounds come from road ends and signal rings, so the empty sea and apron do not shrink the map. The map is north-up (rotated 180) and does not turn with the car, because a map that turns with the heading would spin during drifts.
 
 At scale 1.5 the engine large font came out about as tall as the small font. The scale is now a config value, `SpeedTextScale` 3.
+
+## 2026-11-25 — Dial and sonar
+
+Both corners are drawn on the canvas, no UMG. Filled shapes go into persistent `FCanvasTriangleItem` lists that are reset each frame, so the triangle arrays stop allocating after warm-up; the arc, rings and clipped roads are canvas lines. Labels such as "KM/H" are static FStrings, because a `TEXT()` literal passed to `GetTextSize` builds a temporary FString every frame. The speed, the count and the sonar label are rebuilt only when their value changes. The sonar collects its geometry once, in `ADSHUD::BeginPlay`. In the first PIE look the empty arc track was almost as bright as the fill; `DialTrackAlpha` 0.35 was added after the screenshots. One `ds.Lock` missed because a 2 s `ds.Drive` had already carried the car out of the zone. Tests ended with `ds.ResetSignals`, so `Saved/SaveGames` is empty.
