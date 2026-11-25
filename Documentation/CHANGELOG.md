@@ -401,3 +401,19 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded` (29.7–32.3 s, three builds).
 - PIE (in-viewport): the dashed ring showed at First Contact before the scan, and after E the solid ring and DEEP band showed. An editor capture at the start point no longer shows the box.
 - Owner telemetry 2026-11-24 21:15: 4.9 s of drift inside First Contact with clarity 0%, most likely because there was no scan.
+
+## 2026-11-25 — Signals whitish blue, locked columns off
+
+- Owner: did not like orange signals; back to the whitish blue.
+- `DA_SignalScan`: `SignalColor` (1, 0.42, 0.08) → (0.72, 0.86, 1.0). `LockedColor` stays electric blue (0.2, 0.62, 1.0).
+- New `bHideColumnWhenLocked` (default on): a locked signal's column and its light switch off. Only the blue ground ring stays, so the open signals are the ones you see from afar.
+- HUD: the orange constant is gone.
+  - New config colors `SignalColor` (0.72, 0.86, 1.0) and `WarningColor` (1.0, 0.45, 0.58) in `DefaultGame.ini`.
+  - `SignalColor` is used for the required-band mark, the weak-signal line, SIGNAL LOCKED, the title, PAUSED, the frequency count, and "SIGNAL TOO WEAK". SPIN uses `WarningColor`.
+- `CLAUDE.md` color rule rewritten to match.
+- `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 47.52 s.
+- PIE (in-viewport, screenshots in `Saved/MCPShots/pass3/color`):
+  - At 0/5, the columns are whitish blue and FREQUENCIES 0/5 is whitish.
+  - After `ds.UnlockAll`, the locked columns are gone, the blue ring stays at First Contact, and SIGNAL LOCKED and the DEEP mark are whitish.
+  - The test save was moved to `Saved/MCPShots/savebackup`, so the game still starts fresh.
+- Not seen: the title and pause screens, SPIN in the new pink, the last transmission's column at 4/5.

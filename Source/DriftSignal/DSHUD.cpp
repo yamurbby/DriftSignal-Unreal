@@ -26,7 +26,6 @@ namespace DSHUDColors
 {
 	const FLinearColor Blue(0.20f, 0.62f, 1.0f, 1.0f);
 	const FLinearColor BlueDim(0.20f, 0.62f, 1.0f, 0.35f);
-	const FLinearColor Orange(1.0f, 0.42f, 0.08f, 1.0f);
 	const FLinearColor Text(0.86f, 0.88f, 0.95f, 1.0f);
 	constexpr float LockMessageSeconds = 2.0f;
 	constexpr float DriftFlashSeconds = 0.35f;
@@ -122,7 +121,7 @@ void ADSHUD::DrawHUD()
 			}
 			if (bRequired)
 			{
-				const FLinearColor Mark = Faded(DSHUDColors::Orange);
+				const FLinearColor Mark = Faded(SignalColor);
 				DrawLine(SlotX, SlotY, SlotX + SlotW, SlotY, Mark, 2.0f);
 				DrawLine(SlotX, SlotY + SlotH, SlotX + SlotW, SlotY + SlotH, Mark, 2.0f);
 				DrawLine(SlotX, SlotY, SlotX, SlotY + SlotH, Mark, 2.0f);
@@ -143,7 +142,7 @@ void ADSHUD::DrawHUD()
 			float LineW = 0.0f;
 			float LineH = 0.0f;
 			GetTextSize(Line, LineW, LineH, Font, 1.2f);
-			DrawText(Line, Faded(DSHUDColors::Orange), (Canvas->SizeX - LineW) * 0.5f, PanelY + PanelH - 30.0f * K - LineH * 0.5f, Font, 1.2f, false);
+			DrawText(Line, Faded(SignalColor), (Canvas->SizeX - LineW) * 0.5f, PanelY + PanelH - 30.0f * K - LineH * 0.5f, Font, 1.2f, false);
 		}
 		else if (bNeedsScan)
 		{
@@ -217,7 +216,7 @@ void ADSHUD::DrawHUD()
 		const FString StateText = bSpinningNow
 			? TEXT("SPIN")
 			: FString::Printf(TEXT("DRIFT  %.0f"), FMath::Abs(Drift->SlipAngleDegrees));
-		const FLinearColor StateColor = bSpinningNow ? DSHUDColors::Orange : DSHUDColors::Blue;
+		const FLinearColor StateColor = bSpinningNow ? WarningColor : DSHUDColors::Blue;
 		const float StateScale = Now < DriftFlashEndsAt ? 2.4f : 1.8f;
 		float StateW = 0.0f;
 		float StateH = 0.0f;
@@ -236,7 +235,7 @@ void ADSHUD::DrawHUD()
 		float TextW = 0.0f;
 		float TextH = 0.0f;
 		GetTextSize(LockedText, TextW, TextH, Font, 1.4f);
-		DrawText(LockedText, DSHUDColors::Orange, (Canvas->SizeX - TextW) * 0.5f, PanelY - TextH - 12.0f, Font, 1.4f, false);
+		DrawText(LockedText, SignalColor, (Canvas->SizeX - TextW) * 0.5f, PanelY - TextH - 12.0f, Font, 1.4f, false);
 	}
 
 	DrawFrequencyCount(Font, Signals);
@@ -278,13 +277,13 @@ void ADSHUD::DrawMenuOverlay(UFont* Font, ADriftSignalPlayerController* Controll
 	const int32 Selected = Controller->GetMenuSelection();
 	if (Mode == EDSMenuMode::Title || Mode == EDSMenuMode::Frequencies)
 	{
-		DrawLine(TEXT("DRIFT//SIGNAL"), 2.6f, DSHUDColors::Orange, false);
+		DrawLine(TEXT("DRIFT//SIGNAL"), 2.6f, SignalColor, false);
 		DrawLine(TEXT("Every turn leaves a signal."), 1.15f, DSHUDColors::Text, false);
 		CursorY += 18.0f;
 	}
 	else if (Mode == EDSMenuMode::Pause || Mode == EDSMenuMode::Graphics || Mode == EDSMenuMode::ResetConfirm)
 	{
-		DrawLine(TEXT("PAUSED"), 2.2f, DSHUDColors::Orange, false);
+		DrawLine(TEXT("PAUSED"), 2.2f, SignalColor, false);
 		CursorY += 12.0f;
 	}
 
@@ -302,7 +301,7 @@ void ADSHUD::DrawMenuOverlay(UFont* Font, ADriftSignalPlayerController* Controll
 			if (const UDSSignalSubsystem* Signals = World->GetSubsystem<UDSSignalSubsystem>())
 			{
 				Signals->GetLockedDisplayNames(Names);
-				DrawLine(FString::Printf(TEXT("%d / %d"), Signals->GetLockedCount(), Signals->GetSignalCount()), 1.2f, DSHUDColors::Orange, false);
+				DrawLine(FString::Printf(TEXT("%d / %d"), Signals->GetLockedCount(), Signals->GetSignalCount()), 1.2f, SignalColor, false);
 			}
 		}
 		if (Names.Num() == 0)
@@ -366,7 +365,7 @@ void ADSHUD::DrawFrequencyCount(UFont* Font, const UDSSignalSubsystem* Signals)
 	float TextW = 0.0f;
 	float TextH = 0.0f;
 	GetTextSize(Line, TextW, TextH, Font, 1.15f);
-	DrawText(Line, DSHUDColors::Orange, Canvas->SizeX - TextW - 28.0f, 24.0f, Font, 1.15f, false);
+	DrawText(Line, SignalColor, Canvas->SizeX - TextW - 28.0f, 24.0f, Font, 1.15f, false);
 }
 
 void ADSHUD::DrawSignalTooWeak(UFont* Font, const ADSSignalZone* Zone, const UDSSignalSubsystem* Signals)
@@ -390,7 +389,7 @@ void ADSHUD::DrawSignalTooWeak(UFont* Font, const ADSSignalZone* Zone, const UDS
 	float TextW = 0.0f;
 	float TextH = 0.0f;
 	GetTextSize(Line, TextW, TextH, Font, 1.2f);
-	DrawText(Line, DSHUDColors::Orange, Screen.X - TextW * 0.5f, Screen.Y - TextH - 8.0f, Font, 1.2f, false);
+	DrawText(Line, SignalColor, Screen.X - TextW * 0.5f, Screen.Y - TextH - 8.0f, Font, 1.2f, false);
 }
 
 void ADSHUD::DrawLastTransmission(UFont* Font, UDSSignalSubsystem* Signals, float Now)

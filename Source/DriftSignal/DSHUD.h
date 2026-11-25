@@ -36,6 +36,14 @@ public:
 	UPROPERTY(Config, EditDefaultsOnly, Category="Radio Panel")
 	FLinearColor AccentColor = FLinearColor(0.20f, 0.62f, 1.0f, 1.0f);
 
+	/** Signal color on the HUD: required-band mark, frequencies, SIGNAL LOCKED, title. Matches the unlocked signal color in DA_SignalScan. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Radio Panel")
+	FLinearColor SignalColor = FLinearColor(0.72f, 0.86f, 1.0f, 1.0f);
+
+	/** SPIN warning text. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Radio Panel")
+	FLinearColor WarningColor = FLinearColor(1.0f, 0.45f, 0.58f, 1.0f);
+
 	/** Panel opacity outside a signal zone, 0..1. 0 hides the panel there. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Radio Panel", meta=(ClampMin="0.0", ClampMax="1.0"))
 	float PanelOutsideZoneOpacity = 0.0f;

@@ -22,9 +22,9 @@ In: one RWD car, one compact district (port/industrial loop + hillside road), dr
 Out (for now): garage, customization, multiple cars, highway, replay, PCG, World Partition, multiplayer, characters/mocap, points/combo scoring.
 
 ## Color rule
-- Signal orange (saturated, bright orange) belongs to signals only: beacons, rings, the HUD's required-band mark.
-- City light is mostly electric blue, with some soft pink/violet neon.
-- Salmon, peach, and warm pink neon are allowed as rare accents. They must be clearly pinker and paler than signal orange, few in number, and never placed near a signal zone.
+- Signals are whitish blue (`SignalColor` in `DA_SignalScan`, `SignalColor` in `[/Script/DriftSignal.DSHUD]`): columns, the ground ring, the HUD's required-band mark, title, frequencies, SIGNAL LOCKED. Owner decision 2026-11-25: no signal orange anywhere.
+- Locked signals: the column switches off (`bHideColumnWhenLocked`); the ground ring stays in electric blue (`LockedColor`).
+- City light is mostly electric blue, with some soft pink/violet neon. Salmon, peach, and warm pink neon are rare accents. The HUD SPIN warning is soft pink (`WarningColor`).
 
 ## Keyboard design constraints
 - Inputs are digital. Signal Lock uses **3 wide drift-angle bands**: SHALLOW / MID / DEEP (exact degree ranges live in a data asset, not code).

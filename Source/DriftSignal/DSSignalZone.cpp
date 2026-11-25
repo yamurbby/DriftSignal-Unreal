@@ -560,9 +560,15 @@ void ADSSignalZone::UpdateAntenna(float DeltaSeconds)
 	{
 		PoleMaterial->SetVectorParameterValue(DSZone::ColorParam, Color * (S.ColumnEmissive * Glow));
 	}
+	// A locked column can switch off entirely; the blue ground ring marks the spot instead.
+	const bool bMarkerOff = bLocked && S.bColumnMode && S.bHideColumnWhenLocked;
+	if (AntennaPole != nullptr)
+	{
+		AntennaPole->SetVisibility(!bMarkerOff);
+	}
 	if (AntennaLight != nullptr)
 	{
-		const float Intensity = S.AntennaLightCandelas * (Glow >= 1.0f ? 1.0f : 0.0f);
+		const float Intensity = bMarkerOff ? 0.0f : S.AntennaLightCandelas * (Glow >= 1.0f ? 1.0f : 0.0f);
 		AntennaLight->SetLightColor(Color);
 		AntennaLight->SetIntensity(Intensity);
 		AntennaLight->SetVisibility(Intensity > KINDA_SMALL_NUMBER);

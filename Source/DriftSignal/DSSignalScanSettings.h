@@ -52,6 +52,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna")
 	bool bColumnMode = true;
 
+	/** Column mode: a locked signal's column switches off; only its blue ground ring stays. Open signals stay easy to spot. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(EditCondition="bColumnMode"))
+	bool bHideColumnWhenLocked = true;
+
 	/** Emissive brightness of the glowing column (column mode). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(ClampMin="0.0", EditCondition="bColumnMode"))
 	float ColumnEmissive = 0.4f;
