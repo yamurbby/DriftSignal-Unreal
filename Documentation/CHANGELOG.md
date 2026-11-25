@@ -417,3 +417,11 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
   - After `ds.UnlockAll`, the locked columns are gone, the blue ring stays at First Contact, and SIGNAL LOCKED and the DEEP mark are whitish.
   - The test save was moved to `Saved/MCPShots/savebackup`, so the game still starts fresh.
 - Not seen: the title and pause screens, SPIN in the new pink, the last transmission's column at 4/5.
+
+## 2026-11-25 — Auto scan on entering a zone
+
+- Owner: the "E — SCAN" prompt blocked play, so the scan step is removed.
+- New `bAutoScanOnEnter` in `UDSSignalScanSettings` (default on). The zone calls `BeginScan` as soon as the player's car is inside, so the boundary, zone lights and band appear with no key press. `BeginScan` still refuses a too-weak last transmission, so that zone keeps "SIGNAL TOO WEAK — LOCK N MORE". With the flag off, the E prompt flow is unchanged.
+- `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 40.38 s.
+- PIE (in-viewport): `ds.Goto 1` with no key pressed showed the DEEP mark, the waveform, and the full ring at First Contact (`Saved/MCPShots/pass3/color/03_autoscan.png`).
+- Not seen: driving into a zone from outside, as opposed to a teleport.

@@ -236,6 +236,12 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 		return;
 	}
 
+	// With auto scan on, entering the zone starts the reveal; no key press is needed.
+	if (!bScanned && !bLocked && Settings().bAutoScanOnEnter)
+	{
+		BeginScan();
+	}
+
 	// Clarity only moves once the zone has been scanned.
 	const UDSDriftComponent* Drift = Player->Drift.Get();
 	const bool bLastBlocked = IsSignalTooWeak();

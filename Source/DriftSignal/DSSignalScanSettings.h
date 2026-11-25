@@ -130,7 +130,11 @@ public:
 
 	// HUD
 
-	/** Shown inside a zone that has not been scanned yet. */
+	/** Entering a zone scans it at once: the boundary, lights and band appear without pressing E. Off: the player presses E (ScanPrompt). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reveal")
+	bool bAutoScanOnEnter = true;
+
+	/** Shown inside a zone that has not been scanned yet (only when auto scan is off). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="HUD")
 	FText ScanPrompt = NSLOCTEXT("DriftSignal", "ScanPrompt", "E  —  SCAN");
 
