@@ -55,7 +55,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
 	TObjectPtr<USoundBase> ClearSound;
 
-	/** Gift build uses this for the personal ending. The public build swaps the asset. */
+	/**
+	 * Plays once, not spatialized, the moment this signal locks (voice line or music fragment). Not replayed for a lock
+	 * loaded from the save. Separate from StaticSound/ClearSound, so the procedural static stays.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
+	TObjectPtr<USoundBase> LockFragment;
+
+	/** Marks the final signal: it stays too weak until every other signal is locked, and its lock starts the ending. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
 	bool bIsLastTransmission = false;
 

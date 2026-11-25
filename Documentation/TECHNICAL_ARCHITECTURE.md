@@ -41,6 +41,12 @@ Since 2026-11-22 the zone has no beam and no floating rings. Afar: a thin pole (
 
 `UDSSignalSubsystem` loads slot `DriftSignalSignals` once in `Initialize`. Zones register in `BeginPlay` and apply that set. `FDSSignalRules` decides whether a last transmission may gain clarity, the registered/locked counts, and the ending states Idle, Showing, and Dismissed. `NotifyLocked` ignores an id that is already saved, so the ending arms once.
 
+Lock fragment: `UDSSignalData::LockFragment` plays once through the zone's `FragmentAudio` (not spatialized) inside `Lock`, so a lock loaded from the save or set by `SetLockedState` stays quiet. Volume and a radio band (high-pass `FragmentHighPassHz`, low-pass `FragmentLowPassHz`) come from `UDSSignalScanSettings`. The procedural static is unaffected. The builder's `FDSGrayboxSignal::LockFragment` (soft) is loaded into the transient data at spawn.
+
+## Music
+
+`ADSMusicDirector` (placed in Graybox as `DS_MusicDirector`, `Settings` = `DA_Music`) creates one non-spatial `UAudioComponent` per `FDSMusicLayer` at `BeginPlay` and starts them all in one frame at volume 0. Each tick a layer's gain moves toward 1 when `UDSSignalSubsystem::GetLockedCount() >= LocksNeeded`, else 0, over `LayerFadeSeconds`. A duck level moves to `FragmentShare` while any zone plays its fragment (`IsAnyFragmentPlaying`), to `InZoneShare` inside an unlocked observed zone, else 1. Volume = `MasterVolume * Volume * gain * duck`. The stems never stop, so they stay in step; that needs looping assets with Virtualization Mode Play When Silent (the default Restart would restart a silent stem from 0). If every stem has stopped (non-looping assets), all restart together; one stopping alone logs a warning once.
+
 `ADSGrayboxBuilder` builds the district from meter arrays (Unreal centimetres are ×100) and, at `BeginPlay`, spawns five transient zones in the builder's transform. `EndPlay` destroys them. Layout and the empty-level click path are in `M3_GRAYBOX.md`.
 
 ## Night look
@@ -78,7 +84,7 @@ Graphics uses `UGameUserSettings::SetOverallScalabilityLevel` 0, 1, and 2. The f
 
 ## Dev commands and packaging
 
-`ds.Goto`, `ds.ResetSignals`, `ds.UnlockAll`, and `ds.Respawn` are `FAutoConsoleCommandWithWorldAndArgs` objects compiled out of Shipping. They do not keep a `UWorld`.
+`ds.Goto`, `ds.ResetSignals`, `ds.UnlockAll`, `ds.Lock` (locks the observed zone through `Lock`: fragment, music, save), `ds.Drive`, `ds.Play`, and `ds.Respawn` are `FAutoConsoleCommandWithWorldAndArgs` objects compiled out of Shipping. They do not keep a `UWorld`.
 
 `Tools/package_win64.bat` is a `RunUAT BuildCookRun` for Win64 Shipping of `/Game/DriftSignal/Maps/Graybox` into `D:\DriftSignal_Build`. It has not been run.
 

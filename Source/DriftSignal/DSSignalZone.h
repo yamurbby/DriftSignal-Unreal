@@ -77,8 +77,11 @@ public:
 	/** Sets the lock flag, clarity, and look. Locked zones count as scanned and stay lit. Does not write the save. */
 	void SetLockedState(bool bNowLocked);
 
-	/** Stops asset audio and the procedural radio. Safe to call while the game is paused. */
+	/** Stops asset audio and the procedural radio. Safe to call while the game is paused. Leaves a lock fragment playing. */
 	void Silence();
+
+	/** True while this signal's lock fragment (SignalData->LockFragment) is playing. */
+	bool IsFragmentPlaying() const;
 
 	bool ContainsActor(const AActor* Actor) const;
 
@@ -122,8 +125,14 @@ private:
 	UPROPERTY(VisibleAnywhere, Category="Signal")
 	TObjectPtr<UAudioComponent> RadioAudio;
 
+	/** Plays SignalData->LockFragment once on a new lock. Not spatialized, radio filter from the scan settings. */
+	UPROPERTY(VisibleAnywhere, Category="Signal")
+	TObjectPtr<UAudioComponent> FragmentAudio;
+
 	UPROPERTY()
 	TObjectPtr<UDSProceduralRadio> Radio;
+
+	void PlayLockFragment();
 
 	bool UsesAssetAudio() const;
 
@@ -155,5 +164,9 @@ private:
 	FLinearColor ZoneColor() const;
 	void ApplyAudio();
 	void DrawSignalDebug() const;
+
+public:
+
+	/** A new lock: fragment, look, broadcast, save. The clarity step calls it at 100%; dev builds also through ds.Lock. */
 	void Lock();
 };

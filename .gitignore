@@ -40,3 +40,7 @@ Thumbs.db
 
 # Local Python cache
 Tools/__pycache__/
+
+# Audio import copies: the sources live in RawAudio/ (git LFS); only the .uasset files under Content are tracked.
+/Content/DriftSignal/Audio/*.wav
+/Content/DriftSignal/Audio/*.mp3

@@ -38,6 +38,9 @@ public:
 	/** True when no other occupied zone is nearer the pawn. Ties keep the earlier registration. */
 	bool IsClosestOccupiedZone(const ADSSignalZone* Zone, const AActor* Pawn) const;
 
+	/** True while any registered zone plays its lock fragment. The music ducks under it. */
+	bool IsAnyFragmentPlaying() const;
+
 	/** Stops every zone's radio. Used when the title or pause menu is up and ticks may be frozen. */
 	void SilenceZones();
 

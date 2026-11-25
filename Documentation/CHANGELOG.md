@@ -432,3 +432,14 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - Downloaded to `RawAudio/` (git LFS, outside `Content/`): `Music_Main.wav`, `Stem_Other/Bass/Drums/Piano.wav`, `Voice_*.mp3`. The guitar stem was nearly silent and was dropped. The music layer order is now one stem per regular signal (`AUDIO_PLAN.md`).
 - Added the files to `ASSET_REGISTRY.md`.
 - Not imported into Unreal. No code yet. Nobody on the coding side has listened to the files.
+
+## 2026-11-25 — Adaptive music and lock voice lines
+
+- New `UDSMusicSettings` (`DA_Music`) and `ADSMusicDirector` (`DS_MusicDirector` in Graybox). There are four stems, and one fades in per lock: other, bass, drums, piano. The music ducks to 50% inside an open zone and to 30% while a lock fragment plays.
+- New `UDSSignalData::LockFragment`, which plays once on a new lock through the zone's `FragmentAudio`. It is not spatialized and goes through a radio filter: `FragmentVolume`, `FragmentHighPassHz` 250 and `FragmentLowPassHz` 4500 in `UDSSignalScanSettings`. The builder's `FDSGrayboxSignal::LockFragment` sets it for the five graybox signals.
+- LAST TRANSMISSION ending text is now the chosen line, set as the builder default.
+- New dev command `ds.Lock` locks the zone the car is in as a real lock.
+- Imported the audio as `/Game/DriftSignal/Audio/SW_*`. The music assets loop with Virtualization Mode Play When Silent.
+- `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 84.91 s.
+- PIE through MCP, checked with `au.DumpActiveSounds`. The layer volumes, ducking, the Concrete Echo fragment, and the reset fade-out all behaved as designed.
+- Not checked: four locks, the 120 s loop point, the ending with its voice line. Nobody on the coding side has listened to any of it.

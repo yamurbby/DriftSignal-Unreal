@@ -639,6 +639,25 @@ static void DSConsoleUnlock(const TArray<FString>& Args, UWorld* World)
 	}
 }
 
+static void DSConsoleLock(const TArray<FString>& Args, UWorld* World)
+{
+	(void)Args;
+	UDSSignalSubsystem* Signals = World != nullptr ? World->GetSubsystem<UDSSignalSubsystem>() : nullptr;
+	ADSSignalZone* Zone = Signals != nullptr ? Signals->GetObservedZone() : nullptr;
+	if (Zone == nullptr)
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("ds.Lock: the car is not inside a signal zone."));
+		return;
+	}
+	if (Zone->IsSignalTooWeak())
+	{
+		UE_LOG(LogDriftSignal, Warning, TEXT("ds.Lock: %s is too weak while other signals are open."), *Zone->GetSignalId().ToString());
+		return;
+	}
+	Zone->Lock();
+	UE_LOG(LogDriftSignal, Log, TEXT("ds.Lock locked %s as a real lock (fragment, music, save)."), *Zone->GetSignalId().ToString());
+}
+
 static void DSConsoleRespawn(const TArray<FString>& Args, UWorld* World)
 {
 	(void)Args;
@@ -711,6 +730,7 @@ static FAutoConsoleCommandWithWorldAndArgs GDSDrive(TEXT("ds.Drive"), TEXT("Play
 static FAutoConsoleCommandWithWorldAndArgs GDSGoto(TEXT("ds.Goto"), TEXT("Teleport the car to signal N (1-based) and zero its velocity."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleGoto));
 static FAutoConsoleCommandWithWorldAndArgs GDSReset(TEXT("ds.ResetSignals"), TEXT("Clear the signal save and turn beacons orange."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleReset));
 static FAutoConsoleCommandWithWorldAndArgs GDSUnlock(TEXT("ds.UnlockAll"), TEXT("Lock every signal except the last transmission."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleUnlock));
+static FAutoConsoleCommandWithWorldAndArgs GDSLock(TEXT("ds.Lock"), TEXT("Lock the signal the car is in, as a real lock: fragment, music layer, save."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleLock));
 static FAutoConsoleCommandWithWorldAndArgs GDSPlay(TEXT("ds.Play"), TEXT("Close the title or pause menu and drive, as if TUNE IN was picked."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsolePlay));
 static FAutoConsoleCommandWithWorldAndArgs GDSRespawn(TEXT("ds.Respawn"), TEXT("Put the car upright on the nearest road, or at the player start."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleRespawn));
 

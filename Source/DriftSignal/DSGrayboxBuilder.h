@@ -15,6 +15,7 @@ class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UStaticMesh;
 class UTextRenderComponent;
+class USoundBase;
 
 /** Which instanced mesh a box uses. Water, Neon, LampHead, and Window have no collision. Everything else blocks.
  * Barrier is the pier edge and Pillar the hill supports, so the dresser can replace them on their own. */
@@ -197,6 +198,10 @@ struct FDSGrayboxSignal
 	/** Shown on the ending screen. Only the last transmission uses it. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Signal", meta=(MultiLine=true))
 	FText TransmissionText;
+
+	/** Plays once when this signal locks (UDSSignalData::LockFragment). Empty: no fragment. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Signal")
+	TSoftObjectPtr<USoundBase> LockFragment;
 };
 
 /** A neon text sign. The text faces the sign's +X (Yaw turns it). Meters, builder-local. */

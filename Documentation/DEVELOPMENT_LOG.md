@@ -690,3 +690,13 @@ While switching to the editor, `open_application` with the display name started 
 ## 2026-11-25 — Audio generation
 
 fal's TTS page has a Streaming toggle. With it on, the result is a stream and not a stored file, so it was turned off for the runs that were kept. Demucs `htdemucs_6s` was run on the CassetteAI track to get stems, because the music model gives only a stereo mix. ffmpeg `volumedetect` was used to check each stem before deciding the layer order: guitar measured -63.9 dB mean, so the model put almost nothing there. UE 5.8 imports MP3 (`SoundFactory.cpp` lists `mp3`), so the voice lines stay MP3. The source files sit in `RawAudio/`, not under `Content/`, so auto-import does not pick them up before they are imported on purpose.
+
+## 2026-11-25 — Music director and fragments
+
+The stems stay playing at volume 0 instead of starting when their lock arrives. That keeps them sample-aligned without Quartz. It needs Virtualization Mode Play When Silent on the assets: the default `Restart` virtualizes a silent looping sound and restarts it from 0 when it becomes audible, which would put it out of step.
+
+The fragment is a separate field (`LockFragment`), not `ClearSound`. A `ClearSound` switches the zone to asset audio, which turns off the procedural static, and replays the clear sound while the player stays in a locked zone.
+
+MCP has no import tool. Copying the files into `Content/` triggers the content-folder watcher. Its "N changes … import them?" notification needed the SlateInspector click and then Enter on the focused button. The status-bar Cmd box now needs a `Click` before `Type`; `Type` alone returned false.
+
+The first PIE check ran with the editor in the background at about 3 fps. The duck level said a fragment was playing while the active sound list did not show it. With `bThrottleCPUWhenNotForeground` off, the fragment showed up in the list (`SW_Voice_ConcreteEcho - FragmentAudio`, 1.0) and the numbers lined up. The setting was restored afterwards. `ds.ResetSignals` at the end left `Saved/SaveGames` empty.

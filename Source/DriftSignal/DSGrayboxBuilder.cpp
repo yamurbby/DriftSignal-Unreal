@@ -15,6 +15,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Sound/SoundBase.h"
 
 namespace DSGraybox
 {
@@ -247,7 +248,7 @@ void ADSGrayboxBuilder::ApplyDefaultLayout()
 	Signal(TEXT("Harbor Static"), FVector(182.0f, 40.0f, 1.0f), 32.0f, EDSDriftBand::Mid, false, TEXT(""));
 	Signal(TEXT("Concrete Echo"), FVector(195.0f, -110.0f, 1.0f), 34.0f, EDSDriftBand::Shallow, false, TEXT(""));
 	Signal(TEXT("Switchback"), FVector(5.0f, 150.0f, 20.2f), 34.0f, EDSDriftBand::Deep, false, TEXT(""));
-	Signal(TEXT("LAST TRANSMISSION"), FVector(-260.0f, 180.0f, 31.0f), 29.0f, EDSDriftBand::Mid, true, TEXT("LAST TRANSMISSION — message goes here"));
+	Signal(TEXT("LAST TRANSMISSION"), FVector(-260.0f, 180.0f, 31.0f), 29.0f, EDSDriftBand::Mid, true, TEXT("If you can hear this, the night shift is over.\nYou found every voice I left in this city.\nThe signal was never in the radio.\nIt was in the way you drove."));
 }
 
 void ADSGrayboxBuilder::RebuildGeometry()
@@ -382,6 +383,7 @@ void ADSGrayboxBuilder::SpawnSignals()
 		Data->LockSeconds = Spot.LockSeconds;
 		Data->bIsLastTransmission = Spot.bIsLastTransmission;
 		Data->TransmissionText = Spot.TransmissionText;
+		Data->LockFragment = Spot.LockFragment.IsNull() ? nullptr : Spot.LockFragment.LoadSynchronous();
 		Zone->SignalData = Data;
 		Zone->Radius = Spot.RadiusMeters * DSGraybox::CentimetersPerMeter;
 		Zone->ScanSettings = ScanSettings.IsNull() ? nullptr : ScanSettings.LoadSynchronous();

@@ -355,3 +355,15 @@ void UDSSignalSubsystem::BroadcastIfAllLocked()
 		OnAllSignalsLocked.Broadcast();
 	}
 }
+
+bool UDSSignalSubsystem::IsAnyFragmentPlaying() const
+{
+	for (const ADSSignalZone* Zone : Zones)
+	{
+		if (Zone != nullptr && Zone->IsFragmentPlaying())
+		{
+			return true;
+		}
+	}
+	return false;
+}

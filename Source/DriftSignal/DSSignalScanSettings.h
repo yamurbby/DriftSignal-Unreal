@@ -10,7 +10,8 @@
  * How every signal zone looks and reveals itself. One asset shared by all zones; a zone without one uses the class defaults.
  * Far away: a short antenna with a blinking lamp. Inside, before a scan: static and a prompt only.
  * After the scan key: the ground boundary sweeps in, the zone lights come on one by one, the band shows on the HUD.
- * Signal orange is used only here (antenna lamp, unlocked boundary). Locked zones turn blue and stay lit.
+ * Signals are whitish blue (SignalColor). Locked zones turn electric blue (LockedColor) and stay lit.
+ * Also holds how the lock fragment sounds (volume and radio filter), shared by every zone.
  */
 UCLASS(BlueprintType)
 class UDSSignalScanSettings : public UPrimaryDataAsset
@@ -127,6 +128,19 @@ public:
 	/** Zone lights. City blue-white, not orange. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Colors")
 	FLinearColor ZoneLightColor = FLinearColor(0.50f, 0.66f, 1.0f);
+
+	// Lock fragment (the voice or music line a signal plays once when it locks)
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Audio", meta=(ClampMin="0.0"))
+	float FragmentVolume = 1.0f;
+
+	/** Radio sound on the fragment: frequencies below this are cut. 0 turns the cut off. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Audio", meta=(ClampMin="0.0"))
+	float FragmentHighPassHz = 250.0f;
+
+	/** Radio sound on the fragment: frequencies above this are cut. 0 turns the cut off. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Audio", meta=(ClampMin="0.0"))
+	float FragmentLowPassHz = 4500.0f;
 
 	// HUD
 

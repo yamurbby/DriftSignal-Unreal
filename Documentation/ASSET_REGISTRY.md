@@ -36,20 +36,20 @@ Triangle counts and texture sizes are read from each .uasset header (asset regis
 
 ## Generated audio (fal.ai)
 
-Generated 2026-11-25 on fal.ai with the owner's account. Prompts, settings and source URLs are in `AUDIO_PLAN.md`. License: each model page shows fal's "Commercial use" label, but fal's terms do not say who owns the output. That is fine for the gift build. Get written confirmation from fal support before a paid itch.io release. Source files are in `RawAudio/` (git LFS), outside `Content/` so the editor does not import them by itself. Not imported into Unreal yet.
+Generated 2026-11-25 on fal.ai with the owner's account. Prompts, settings and source URLs are in `AUDIO_PLAN.md`. License: each model page shows fal's "Commercial use" label, but fal's terms do not say who owns the output. That is fine for the gift build. Get written confirmation from fal support before a paid itch.io release. Source files are in `RawAudio/` (git LFS), outside `Content/` so the editor does not import them by itself. Imported 2026-11-25 by the editor's content-folder auto-import (copies in `Content/DriftSignal/Audio/`, git-ignored; only the `.uasset` files are tracked). Music assets loop with Virtualization Mode Play When Silent.
 
 | File (`RawAudio/`) | Model | Format | Length, loudness (mean / peak) | Use | Import status |
 |---|---|---|---|---|---|
-| `Music_Main.wav` | CassetteAI music-generator | WAV 16-bit 44.1 kHz stereo | 120.0 s, -17.7 / -2.1 dB | Full mix, reference | Not imported |
-| `Stem_Other.wav` | Demucs htdemucs_6s on Music_Main | same | 120.0 s, -30.2 / -9.2 dB | Music layer: pads and texture | Not imported |
-| `Stem_Bass.wav` | same | same | 120.0 s, -21.1 / -8.3 dB | Music layer | Not imported |
-| `Stem_Drums.wav` | same | same | 120.0 s, -24.8 / -4.4 dB | Music layer | Not imported |
-| `Stem_Piano.wav` | same | same | 120.0 s, -25.5 / -11.2 dB | Music layer | Not imported |
-| `Voice_FirstContact.mp3` | ElevenLabs TTS multilingual v2, voice Brian | MP3 128 kbps 44.1 kHz mono | 3.8 s, -23.9 / -5.7 dB | Clear audio, First Contact | Not imported |
-| `Voice_HarborStatic.mp3` | same | same | 3.7 s, -24.1 / -6.6 dB | Clear audio, Harbor Static | Not imported |
-| `Voice_ConcreteEcho.mp3` | same | same | 3.5 s, -23.3 / -3.1 dB | Clear audio, Concrete Echo | Not imported |
-| `Voice_Switchback.mp3` | same | same | 2.9 s, -23.7 / -6.4 dB | Clear audio, Switchback | Not imported |
-| `Voice_LastTransmission.mp3` | same | same | 8.9 s, -24.1 / -4.4 dB | Clear audio, LAST TRANSMISSION (gift and public build) | Not imported |
+| `Music_Main.wav` | CassetteAI music-generator | WAV 16-bit 44.1 kHz stereo | 120.0 s, -17.7 / -2.1 dB | Full mix, reference | Imported to `/Game/DriftSignal/Audio/SW_<name>` |
+| `Stem_Other.wav` | Demucs htdemucs_6s on Music_Main | same | 120.0 s, -30.2 / -9.2 dB | Music layer: pads and texture | Imported to `/Game/DriftSignal/Audio/SW_<name>` |
+| `Stem_Bass.wav` | same | same | 120.0 s, -21.1 / -8.3 dB | Music layer | Imported to `/Game/DriftSignal/Audio/SW_<name>` |
+| `Stem_Drums.wav` | same | same | 120.0 s, -24.8 / -4.4 dB | Music layer | Imported to `/Game/DriftSignal/Audio/SW_<name>` |
+| `Stem_Piano.wav` | same | same | 120.0 s, -25.5 / -11.2 dB | Music layer | Imported to `/Game/DriftSignal/Audio/SW_<name>` |
+| `Voice_FirstContact.mp3` | ElevenLabs TTS multilingual v2, voice Brian | MP3 128 kbps 44.1 kHz mono | 3.8 s, -23.9 / -5.7 dB | Clear audio, First Contact | Imported to `/Game/DriftSignal/Audio/SW_<name>` |
+| `Voice_HarborStatic.mp3` | same | same | 3.7 s, -24.1 / -6.6 dB | Clear audio, Harbor Static | Imported to `/Game/DriftSignal/Audio/SW_<name>` |
+| `Voice_ConcreteEcho.mp3` | same | same | 3.5 s, -23.3 / -3.1 dB | Clear audio, Concrete Echo | Imported to `/Game/DriftSignal/Audio/SW_<name>` |
+| `Voice_Switchback.mp3` | same | same | 2.9 s, -23.7 / -6.4 dB | Clear audio, Switchback | Imported to `/Game/DriftSignal/Audio/SW_<name>` |
+| `Voice_LastTransmission.mp3` | same | same | 8.9 s, -24.1 / -4.4 dB | Clear audio, LAST TRANSMISSION (gift and public build) | Imported to `/Game/DriftSignal/Audio/SW_<name>` |
 
 Not downloaded: the vocals stem (the track is instrumental). Downloaded, then deleted: the guitar stem, which measured -63.9 dB mean and -26.2 dB peak, so it is nearly silent. Loudness was measured with ffmpeg `volumedetect`. Nobody on the coding side has listened to these files.
 

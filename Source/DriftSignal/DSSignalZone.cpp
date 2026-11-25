@@ -94,6 +94,11 @@ ADSSignalZone::ADSSignalZone()
 	RadioAudio->SetupAttachment(Trigger);
 	RadioAudio->bAutoActivate = false;
 	RadioAudio->bAllowSpatialization = false;
+
+	FragmentAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("FragmentAudio"));
+	FragmentAudio->SetupAttachment(Trigger);
+	FragmentAudio->bAutoActivate = false;
+	FragmentAudio->bAllowSpatialization = false;
 }
 
 const UDSSignalScanSettings& ADSSignalZone::Settings() const
@@ -370,6 +375,34 @@ void ADSSignalZone::Silence()
 	{
 		ClearAudio->Stop();
 	}
+}
+
+bool ADSSignalZone::IsFragmentPlaying() const
+{
+	return FragmentAudio != nullptr && FragmentAudio->IsPlaying();
+}
+
+void ADSSignalZone::PlayLockFragment()
+{
+	if (FragmentAudio == nullptr || SignalData == nullptr || SignalData->LockFragment == nullptr)
+	{
+		return;
+	}
+
+	const UDSSignalScanSettings& S = Settings();
+	FragmentAudio->SetSound(SignalData->LockFragment);
+	FragmentAudio->SetVolumeMultiplier(S.FragmentVolume);
+	FragmentAudio->SetHighPassFilterEnabled(S.FragmentHighPassHz > 0.0f);
+	if (S.FragmentHighPassHz > 0.0f)
+	{
+		FragmentAudio->SetHighPassFilterFrequency(S.FragmentHighPassHz);
+	}
+	FragmentAudio->SetLowPassFilterEnabled(S.FragmentLowPassHz > 0.0f);
+	if (S.FragmentLowPassHz > 0.0f)
+	{
+		FragmentAudio->SetLowPassFilterFrequency(S.FragmentLowPassHz);
+	}
+	FragmentAudio->Play();
 }
 
 FLinearColor ADSSignalZone::ZoneColor() const
@@ -768,6 +801,10 @@ void ADSSignalZone::SetLockedState(bool bNowLocked)
 	else
 	{
 		Silence();
+		if (FragmentAudio != nullptr && FragmentAudio->IsPlaying())
+		{
+			FragmentAudio->Stop();
+		}
 		bScanned = false;
 		RevealAlpha = 0.0f;
 		ShowPreScanRing();
@@ -796,6 +833,7 @@ void ADSSignalZone::Lock()
 	{
 		Radio->BeginChirp();
 	}
+	PlayLockFragment();
 	ApplyRevealLook();
 	OnSignalLocked.Broadcast(GetSignalId());
 	if (UDSSignalSubsystem* Signals = GetWorld()->GetSubsystem<UDSSignalSubsystem>())

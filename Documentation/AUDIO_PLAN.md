@@ -14,7 +14,7 @@ License: each model page shows fal's "Commercial use" label. fal's terms do not 
    - 2 locks: + `bass`.
    - 3 locks: + `drums`.
    - 4 locks: + `piano`, the full mix.
-   - LAST TRANSMISSION: its own ending (open).
+   - LAST TRANSMISSION: its voice line plays over the full mix (ducked), then the ending screen.
 
 ## Signal fragments (clear audio on lock)
 
