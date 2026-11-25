@@ -401,6 +401,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look", meta=(ClampMin="0.0", ClampMax="1.0"))
 	float RoadRoughness = 0.18f;
 
+	/** Sets the "Roughness" scalar on the sea (M_DS_Water, or the wet asphalt fallback). Low reflects the city. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float WaterRoughness = 0.06f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
 	FLinearColor LampPoleColor = FLinearColor(0.09f, 0.09f, 0.11f);
 
@@ -550,6 +554,9 @@ public:
 	UInstancedStaticMeshComponent* GetPartMesh(EDSGrayboxPart Part) const;
 
 	void GetLampPlacements(TArray<FDSLampPlacement>& OutLamps) const;
+
+	/** Nearest point on any road's center line to FromWorld, in world space, and that road's direction. False when there are no roads. */
+	bool FindNearestRoadPoint(const FVector& FromWorld, FVector& OutPoint, FVector& OutDirection) const;
 
 protected:
 

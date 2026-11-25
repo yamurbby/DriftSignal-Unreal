@@ -180,7 +180,7 @@ public:
 
 	/** Handle reset vehicle input by input actions or mobile interface */
 	UFUNCTION(BlueprintCallable, Category="Input")
-	void DoResetVehicle();
+	virtual void DoResetVehicle();
 
 protected:
 
@@ -190,7 +190,7 @@ protected:
 
 	/** Checks if the car is flipped upside down and automatically resets it */
 	UFUNCTION()
-	void FlippedCheck();
+	virtual void FlippedCheck();
 
 public:
 	/** Returns the front spring arm subobject */

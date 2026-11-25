@@ -11,6 +11,7 @@ class UPointLightComponent;
 class UDSVehicleTuning;
 class UDSDriftComponent;
 class UDSDriftAssistComponent;
+class UDSRecoveryComponent;
 class UChaosWheeledVehicleMovementComponent;
 
 /**
@@ -42,6 +43,20 @@ public:
 	/** Yaw damping and counter-steer while drifting. Created in the constructor. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
 	TObjectPtr<UDSDriftAssistComponent> DriftAssist;
+
+	/** Flip, sea, and respawn-key recovery onto the nearest road. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
+	TObjectPtr<UDSRecoveryComponent> Recovery;
+
+	/** The template reset key (Backspace) respawns on the nearest road instead of lifting the car in place. */
+	virtual void DoResetVehicle() override;
+
+protected:
+
+	/** The template's timer flip check is replaced by UDSRecoveryComponent, which also handles a car on its side. */
+	virtual void FlippedCheck() override {}
+
+public:
 
 	/** Weak shadowless light at the chase camera so the car never goes fully black at night.
 	 *  Lighting channel 1 only: give the car's meshes channel 1 so it lights nothing else. Off (0) until the Blueprint sets it. */

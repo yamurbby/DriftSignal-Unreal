@@ -248,5 +248,43 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Drift")
 	FDSDriftAngleBand DeepBand;
 
+	// Recovery (UDSRecoveryComponent): puts the car back on the nearest road.
+
+	/** Respawn on its own after a flip or a fall into the sea. The respawn key works either way. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Recovery")
+	bool bAutoRecover = true;
+
+	/** The car counts as flipped while its up vector, dotted with world up, is below this. 0.3 is about 72 degrees of tilt, so a car on its side counts. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Recovery", meta=(ClampMin="-1.0", ClampMax="1.0"))
+	float FlipUpDot = 0.3f;
+
+	/** Flipped only counts while the car is slower than this, so a wild roll that lands on the wheels is left alone. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Recovery", meta=(ClampMin="0.0", Units="km/h"))
+	float FlipMaxSpeedKmh = 15.0f;
+
+	/** Seconds flipped and slow before the respawn. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Recovery", meta=(ClampMin="0.0", Units="s"))
+	float FlipSeconds = 2.0f;
+
+	/** World height, meters. The car's center below this means it is in the sea or off the map. The sea surface is at -1.5 m. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Recovery")
+	float FallBelowZMeters = -1.2f;
+
+	/** Seconds below FallBelowZMeters before the respawn. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Recovery", meta=(ClampMin="0.0", Units="s"))
+	float FallSeconds = 0.4f;
+
+	/** Height above the road center line where the car is put back, meters. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Recovery", meta=(ClampMin="0.0"))
+	float RespawnLiftMeters = 1.2f;
+
+	/** Fade from black after a respawn, seconds. 0 skips the fade. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Recovery", meta=(ClampMin="0.0", Units="s"))
+	float RespawnFadeSeconds = 0.6f;
+
+	/** Seconds after a respawn before the automatic checks run again, so the car can settle. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Recovery", meta=(ClampMin="0.0", Units="s"))
+	float RespawnGraceSeconds = 1.5f;
+
 	UDSVehicleTuning();
 };

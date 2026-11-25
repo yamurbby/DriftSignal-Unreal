@@ -29,6 +29,12 @@ Default map and game mode are still the template until the Graybox level exists:
 
 The drivable Blueprint is the sports-car pawn wired to `DA_Tuning_Default`.
 
+## Recovery
+
+`UDSRecoveryComponent` ticks on `ADSVehiclePawn`. It counts seconds while up·worldUp < `FlipUpDot` and speed < `FlipMaxSpeedKmh`, and seconds while the actor is below `FallBelowZMeters`. Past `FlipSeconds` or `FallSeconds` it calls `RespawnNow`: the nearest point on any builder road center line (`FindNearestRoadPoint`), lifted `RespawnLiftMeters`, yaw along the road in the direction nearer the car's heading, velocities zeroed, Chaos inputs cleared, then a camera fade from black. If there is no road it uses a player start; if there is neither, it uprights the car in place. After a respawn, `RespawnGraceSeconds` pauses the checks. The template's `FlippedCheck` (a timer, dot < -0.2, in-place lift) is overridden empty, and `DoResetVehicle` (Backspace) plus the controller's R action call `RespawnNow`.
+
+The sea in the Graybox map: the ground ends at the pier edge (y -207.5 m), a `Quay wall` (Curb) drops 3.5 m, and the `Sea` box (Water part, no collision) sits at -1.5 m and runs 2 km out. `M_DS_Water` has `bTangentSpaceNormal` off. One Custom node sums six sine waves in world XY: its inputs are WorldPosition, Time, `WaveStrength`, `WaveSpeed`, and CameraPositionWS, and distant waves fade to 30%. `BaseColor` and `Roughness` are parameters; the builder sets them from `WaterColor` and `WaterRoughness`.
+
 ## Signal Lock
 
 `FDSClarityMath::Step` is the clarity step: any drift adds, the required band is full rate, other bands use `WrongBandRate`, no decay while drifting, a new spin subtracts `SpinPenalty` once.

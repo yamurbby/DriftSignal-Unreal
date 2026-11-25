@@ -80,6 +80,7 @@ void ADriftSignalPlayerController::SetupInputComponent()
 			EnhancedInput->BindAction(MenuAcceptAction, ETriggerEvent::Started, this, &ADriftSignalPlayerController::MenuAccept);
 			EnhancedInput->BindAction(MenuBackAction, ETriggerEvent::Started, this, &ADriftSignalPlayerController::MenuBack);
 			EnhancedInput->BindAction(ScanAction, ETriggerEvent::Started, this, &ADriftSignalPlayerController::ScanSignal);
+			EnhancedInput->BindAction(RespawnAction, ETriggerEvent::Started, this, &ADriftSignalPlayerController::RespawnCar);
 		}
 	}
 
@@ -200,6 +201,7 @@ void ADriftSignalPlayerController::EnsureMenuInput()
 	MenuAcceptAction = MakeAction(TEXT("MenuAccept"));
 	MenuBackAction = MakeAction(TEXT("MenuBack"));
 	ScanAction = MakeAction(TEXT("ScanSignal"));
+	RespawnAction = MakeAction(TEXT("RespawnCar"));
 
 	MenuContext = NewObject<UInputMappingContext>(this, TEXT("MenuContext"));
 	MenuContext->MapKey(MenuUpAction, EKeys::Up);
@@ -209,6 +211,7 @@ void ADriftSignalPlayerController::EnsureMenuInput()
 	PauseContext = NewObject<UInputMappingContext>(this, TEXT("PauseContext"));
 	PauseContext->MapKey(MenuBackAction, EKeys::Escape);
 	PauseContext->MapKey(ScanAction, ScanKey);
+	PauseContext->MapKey(RespawnAction, RespawnKey);
 
 	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
 	{
@@ -516,64 +519,23 @@ void ADriftSignalPlayerController::DS_UnlockAll()
 
 void ADriftSignalPlayerController::DS_Respawn()
 {
-	if (VehiclePawn == nullptr || GetWorld() == nullptr)
+	// ADSVehiclePawn overrides this to respawn on the nearest road (UDSRecoveryComponent).
+	if (VehiclePawn != nullptr)
+	{
+		VehiclePawn->DoResetVehicle();
+	}
+}
+
+void ADriftSignalPlayerController::RespawnCar()
+{
+	if (MenuMode != EDSMenuMode::Playing)
 	{
 		return;
 	}
-
-	const FVector From = VehiclePawn->GetActorLocation();
-	float BestDistSq = TNumericLimits<float>::Max();
-	FVector BestPoint = From;
-	FVector BestDir = VehiclePawn->GetActorForwardVector();
-	bool bFoundRoad = false;
-
-	TArray<AActor*> Builders;
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), ADSGrayboxBuilder::StaticClass(), Builders);
-	for (AActor* Actor : Builders)
+	if (VehiclePawn != nullptr)
 	{
-		const ADSGrayboxBuilder* Builder = Cast<ADSGrayboxBuilder>(Actor);
-		if (Builder == nullptr)
-		{
-			continue;
-		}
-		const FTransform ToWorld = Builder->GetActorTransform();
-		for (const FDSGrayboxRoad& Road : Builder->Roads)
-		{
-			const FVector Start = ToWorld.TransformPosition(Road.StartMeters * 100.0f);
-			const FVector End = ToWorld.TransformPosition(Road.EndMeters * 100.0f);
-			if (Start.Equals(End, 1.0f))
-			{
-				continue;
-			}
-			const FVector Point = FMath::ClosestPointOnSegment(From, Start, End);
-			const float DistSq = FVector::DistSquared(From, Point);
-			if (DistSq < BestDistSq)
-			{
-				BestDistSq = DistSq;
-				BestPoint = Point;
-				BestDir = End - Start;
-				bFoundRoad = true;
-			}
-		}
+		VehiclePawn->DoResetVehicle();
 	}
-
-	if (bFoundRoad)
-	{
-		PlaceCar(BestPoint + FVector(0.0f, 0.0f, 120.0f), BestDir.Rotation());
-		UE_LOG(LogDriftSignal, Log, TEXT("ds.Respawn placed the car on the nearest road."));
-		return;
-	}
-
-	TArray<AActor*> Starts;
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), APlayerStart::StaticClass(), Starts);
-	if (Starts.Num() > 0 && Starts[0] != nullptr)
-	{
-		PlaceCar(Starts[0]->GetActorLocation(), Starts[0]->GetActorRotation());
-		UE_LOG(LogDriftSignal, Log, TEXT("ds.Respawn placed the car at the player start."));
-		return;
-	}
-
-	UE_LOG(LogDriftSignal, Warning, TEXT("ds.Respawn found no road and no player start."));
 }
 
 void ADriftSignalPlayerController::ScanSignal()

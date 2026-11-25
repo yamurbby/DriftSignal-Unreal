@@ -18,6 +18,8 @@ namespace DSLook
 	extern const TCHAR* WetAsphaltPath;
 	/** Lit material with a vector parameter "BaseColor". Walls, curbs, rails, poles. */
 	extern const TCHAR* ConcretePath;
+	/** Lit material with "BaseColor" and "Roughness" and procedural waves in its world-space normal. The sea. */
+	extern const TCHAR* WaterPath;
 
 	/** Parameter names the project materials share with their engine fallbacks. */
 	extern const TCHAR* EmissiveColorParam;

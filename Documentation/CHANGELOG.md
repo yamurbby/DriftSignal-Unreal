@@ -443,3 +443,17 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 84.91 s.
 - PIE through MCP, checked with `au.DumpActiveSounds`. The layer volumes, ducking, the Concrete Echo fragment, and the reset fade-out all behaved as designed.
 - Not checked: four locks, the 120 s loop point, the ending with its voice line. Nobody on the coding side has listened to any of it.
+
+## 2026-11-25 — Sea and respawn
+
+- Owner: the car fell into the sea, the sea looked like a flat blue road, and a flipped car should respawn.
+- Graybox map (through MCP): the ground now ends at the pier edge. A 3.5 m `Quay wall` replaces the old water strip, and the `Sea` sits 1.5 m below the pier.
+- New `M_DS_Water` material, used by the builder's Water part. Its procedural waves come from one Custom node with world-space normals. New builder setting `WaterRoughness` 0.06.
+- New `UDSRecoveryComponent` on the car. It respawns on the nearest road after 2 s flipped (on its side counts) or 0.4 s in the sea or off the map, then fades in from black. R and Backspace respawn too. Settings are in `UDSVehicleTuning`, category Recovery.
+- `ds.Respawn` uses the same path. The template's timer flip check is turned off.
+- `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 61.47 s.
+- PIE through MCP:
+  - A car dropped over the sea came back on the pier road, upright.
+  - A car turned upside down on the road was back on its wheels about 2 s later.
+  - The view from the hill shows the sea as a dark band with moon glints (`Saved/MCPShots/sea/`).
+- Not checked: the R and Backspace keys, driving off the pier for real, the sea up close while moving.

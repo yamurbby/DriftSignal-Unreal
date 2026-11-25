@@ -4,6 +4,7 @@
 #include "DSVehicleTuning.h"
 #include "DSDriftComponent.h"
 #include "DSDriftAssistComponent.h"
+#include "DSRecoveryComponent.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "ChaosVehicleWheel.h"
 #include "DriftSignal.h"
@@ -14,6 +15,7 @@ ADSVehiclePawn::ADSVehiclePawn()
 {
 	Drift = CreateDefaultSubobject<UDSDriftComponent>(TEXT("Drift"));
 	DriftAssist = CreateDefaultSubobject<UDSDriftAssistComponent>(TEXT("DriftAssist"));
+	Recovery = CreateDefaultSubobject<UDSRecoveryComponent>(TEXT("Recovery"));
 
 	CarFillLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("CarFillLight"));
 	if (USpringArmComponent* Arm = GetBackSpringArm())
@@ -24,6 +26,14 @@ ADSVehiclePawn::ADSVehiclePawn()
 	CarFillLight->SetCastShadows(false);
 	CarFillLight->SetIntensity(0.0f);
 	CarFillLight->SetLightingChannels(false, true, false);
+}
+
+void ADSVehiclePawn::DoResetVehicle()
+{
+	if (Recovery != nullptr)
+	{
+		Recovery->RespawnNow(TEXT("respawn key"));
+	}
 }
 
 void ADSVehiclePawn::BeginPlay()

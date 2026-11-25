@@ -80,6 +80,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category="Input")
 	FKey ScanKey = EKeys::E;
 
+	/** Puts the car back on the nearest road (UDSRecoveryComponent). Mapped in the always-on context; ignored outside driving. Backspace (template reset) does the same. */
+	UPROPERTY(EditDefaultsOnly, Category="Input")
+	FKey RespawnKey = EKeys::R;
+
 	/** Graphics level (0 Low, 1 Medium, 2 High) applied when the player has never picked one in the menu. */
 	UPROPERTY(EditDefaultsOnly, Category="Menu", meta=(ClampMin="0", ClampMax="2"))
 	int32 FirstRunGraphicsLevel = 1;
@@ -133,6 +137,7 @@ protected:
 	void MenuAccept();
 	void MenuBack();
 	void ScanSignal();
+	void RespawnCar();
 	void ApplyGraphicsLevel(int32 Level);
 	void EnsureDefaultGraphicsOnFirstRun();
 	void PlaceCar(const FVector& Location, const FRotator& Rotation);
@@ -154,6 +159,9 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<UInputAction> ScanAction;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> RespawnAction;
 
 	UPROPERTY()
 	TObjectPtr<UInputMappingContext> MenuContext;

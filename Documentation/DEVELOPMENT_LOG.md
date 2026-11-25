@@ -700,3 +700,13 @@ The fragment is a separate field (`LockFragment`), not `ClearSound`. A `ClearSou
 MCP has no import tool. Copying the files into `Content/` triggers the content-folder watcher. Its "N changes … import them?" notification needed the SlateInspector click and then Enter on the focused button. The status-bar Cmd box now needs a `Click` before `Type`; `Type` alone returned false.
 
 The first PIE check ran with the editor in the background at about 3 fps. The duck level said a fragment was playing while the active sound list did not show it. With `bThrottleCPUWhenNotForeground` off, the fragment showed up in the list (`SW_Voice_ConcreteEcho - FragmentAudio`, 1.0) and the numbers lined up. The setting was restored afterwards. `ds.ResetSignals` at the end left `Saved/SaveGames` empty.
+
+## 2026-11-25 — Sea and recovery
+
+The builder's `Boxes` in the map had moved away from the C++ defaults: the map has `Sea` (4 km wide, at z 0) plus edge barriers. The old `Water` strip lay on the ground at road height. The ground ran to y -250 m, past the pier barrier, and after that there was nothing. So the car went over the 0.8 m barrier, crossed a blue surface it could not tell from road, then fell out of the world. The fix drops the sea below a quay wall instead of adding collision to the water, so falling in still reads as falling in.
+
+The Water plugin has wave normal textures, but it is off in this project. Turning on an experimental plugin for one texture was not worth it, so the waves are analytic sine sums in the material (no texture, license-clean).
+
+The Custom node's `Inputs` array only grows when the whole existing element is sent back with it (each element carries an `input` struct). Sending just `inputName` fails with "elements changed alongside the size change".
+
+The PIE car can be moved with `ActorTools.set_actor_transform` on `UEDPIE_0_Graybox…BP_DS_SportsCar_C_0`. That made the sea and flip tests possible without driving. The editor started on VehicleBasic twice after a restart, so the tests loaded Graybox first.

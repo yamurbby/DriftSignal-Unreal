@@ -177,8 +177,10 @@ void ADSGrayboxBuilder::ApplyDefaultLayout()
 	};
 
 	// Every signal sits on a flat pad, and roads only connect pads. Sketch: Documentation/M3_GRAYBOX.md.
-	Box(TEXT("Ground"), FVector(0.0f, 0.0f, -0.25f), FVector(700.0f, 500.0f, 0.5f), EDSGrayboxPart::Ground);
-	Box(TEXT("Water"), FVector(0.0f, -230.0f, 0.04f), FVector(700.0f, 40.0f, 0.08f), EDSGrayboxPart::Water);
+	// The ground stops at the pier edge (y -207.5). A quay wall drops to the sea, 1.5 m down, which runs to the horizon.
+	Box(TEXT("Ground"), FVector(0.0f, 21.25f, -0.25f), FVector(700.0f, 457.5f, 0.5f), EDSGrayboxPart::Ground);
+	Box(TEXT("Quay wall"), FVector(0.0f, -208.0f, -1.75f), FVector(700.0f, 1.0f, 3.5f), EDSGrayboxPart::Curb);
+	Box(TEXT("Water"), FVector(0.0f, -700.0f, -1.5f), FVector(3000.0f, 985.0f, 0.1f), EDSGrayboxPart::Water);
 	Box(TEXT("Player start marker"), FVector(0.0f, 16.0f, 1.52f), FVector(1.0f, 1.0f, 3.0f), EDSGrayboxPart::Marker);
 
 	Box(TEXT("Warehouse west"), FVector(26.5f, -92.5f, 6.0f), FVector(33.0f, 65.0f, 12.0f), EDSGrayboxPart::Building);
@@ -433,6 +435,7 @@ bool ADSGrayboxBuilder::EnsureMeshAndMaterials()
 	UMaterialInterface* Neon = DSLook::LoadOptionalMaterial(DSLook::NeonPath);
 	UMaterialInterface* Asphalt = DSLook::LoadLitMaterial(DSLook::WetAsphaltPath);
 	UMaterialInterface* Concrete = DSLook::LoadLitMaterial(DSLook::ConcretePath);
+	UMaterialInterface* Water = DSLook::LoadOptionalMaterial(DSLook::WaterPath);
 	UMaterialInterface* Basic = DSLook::LoadBasicMaterial();
 	if (Basic == nullptr)
 	{
@@ -476,6 +479,10 @@ bool ADSGrayboxBuilder::EnsureMeshAndMaterials()
 		case EDSGrayboxPart::Skyline:
 			Base = Concrete != nullptr ? Concrete : Basic;
 			break;
+		case EDSGrayboxPart::Water:
+			// M_DS_Water when it exists; the wet asphalt otherwise, so the sea still reflects.
+			Base = Water != nullptr ? Water : (Asphalt != nullptr ? Asphalt : Basic);
+			break;
 		case EDSGrayboxPart::Neon:
 		case EDSGrayboxPart::LampHead:
 		case EDSGrayboxPart::Window:
@@ -516,6 +523,10 @@ bool ADSGrayboxBuilder::EnsureMeshAndMaterials()
 			else if (Part == EDSGrayboxPart::Road)
 			{
 				Material->SetScalarParameterValue(DSLook::RoughnessParam, RoadRoughness);
+			}
+			else if (Part == EDSGrayboxPart::Water)
+			{
+				Material->SetScalarParameterValue(DSLook::RoughnessParam, WaterRoughness);
 			}
 		}
 	}
@@ -1144,6 +1155,32 @@ UInstancedStaticMeshComponent* ADSGrayboxBuilder::GetPartMesh(EDSGrayboxPart Par
 {
 	const int32 Index = PartIndex(Part);
 	return PartMeshes.IsValidIndex(Index) ? PartMeshes[Index].Get() : nullptr;
+}
+
+bool ADSGrayboxBuilder::FindNearestRoadPoint(const FVector& FromWorld, FVector& OutPoint, FVector& OutDirection) const
+{
+	const FTransform ToWorld = GetActorTransform();
+	float BestDistSq = TNumericLimits<float>::Max();
+	bool bFound = false;
+	for (const FDSGrayboxRoad& Road : Roads)
+	{
+		const FVector Start = ToWorld.TransformPosition(Road.StartMeters * DSGraybox::CentimetersPerMeter);
+		const FVector End = ToWorld.TransformPosition(Road.EndMeters * DSGraybox::CentimetersPerMeter);
+		if (Start.Equals(End, 1.0f))
+		{
+			continue;
+		}
+		const FVector Point = FMath::ClosestPointOnSegment(FromWorld, Start, End);
+		const float DistSq = FVector::DistSquared(FromWorld, Point);
+		if (DistSq < BestDistSq)
+		{
+			BestDistSq = DistSq;
+			OutPoint = Point;
+			OutDirection = End - Start;
+			bFound = true;
+		}
+	}
+	return bFound;
 }
 
 void ADSGrayboxBuilder::GetLampPlacements(TArray<FDSLampPlacement>& OutLamps) const
