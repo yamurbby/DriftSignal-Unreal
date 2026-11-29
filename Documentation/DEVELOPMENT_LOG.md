@@ -726,3 +726,9 @@ Both corners are drawn on the canvas, no UMG. Filled shapes go into persistent `
 The first PIE run laid 144 strips that could not be seen. The dresser's Fab surface tiles sit above the collision top: roads 2 cm, pads 3.4 cm. Strips at contact + 1.5 cm were under them, so `MarkLiftCm` is now 5. They were still invisible, even with `M_DS_Neon` swapped in through MCP. Swapping the mesh to the engine Cube made them show at once, so the engine Plane was being seen from its culled side. The strips are now a cube 1 cm thick. With the real material the marks read as dark grey, because the wet road's specular still lifts them a little.
 
 During this session the editor's main window dropped out of the SlateInspector tree and a "Memory Pressure Warning" came up. The console box was unreachable until the owner brought the window to the front.
+
+## 2026-11-30 — Tire smoke
+
+Several PIE shots showed no smoke even though the pool reported live puffs with fade near 1. Swapping in `M_DS_Neon` showed the quads only in the bottom-left corner. At drift speed the puffs, which kept 20% of the car's speed at first, fall behind the chase camera within a fraction of a second. Two changes were made while looking: the fade now goes through a VertexInterpolator (PerInstanceCustomData is reliable in the vertex shader), and the code was briefly run without the fade. The real answer came from holding the puffs for 30 s (`PuffLifeSeconds` in memory) and parking the car in front of them with `ds.Goto 1`: the puffs render. Inherit velocity went to 0.5 and the end size to 4 m so more of the cloud stays in view. The glow, raised to 0.6 for the test, settled at 0.2.
+
+The scripted drift (`ds.Drive 1 0 0 3 1 1 1 1.0 0.6 D 0 2.5`) only reaches a drift from a fresh PIE start; after a respawn or a second run it rarely does. Assets still cannot be saved during PIE.

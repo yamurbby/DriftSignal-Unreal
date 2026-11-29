@@ -6,6 +6,7 @@
 #include "DSDriftAssistComponent.h"
 #include "DSRecoveryComponent.h"
 #include "DSSkidMarkComponent.h"
+#include "DSTireSmokeComponent.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "ChaosVehicleWheel.h"
 #include "DriftSignal.h"
@@ -18,6 +19,7 @@ ADSVehiclePawn::ADSVehiclePawn()
 	DriftAssist = CreateDefaultSubobject<UDSDriftAssistComponent>(TEXT("DriftAssist"));
 	Recovery = CreateDefaultSubobject<UDSRecoveryComponent>(TEXT("Recovery"));
 	SkidMarks = CreateDefaultSubobject<UDSSkidMarkComponent>(TEXT("SkidMarks"));
+	TireSmoke = CreateDefaultSubobject<UDSTireSmokeComponent>(TEXT("TireSmoke"));
 
 	CarFillLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("CarFillLight"));
 	if (USpringArmComponent* Arm = GetBackSpringArm())

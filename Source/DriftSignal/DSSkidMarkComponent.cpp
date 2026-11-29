@@ -6,7 +6,6 @@
 #include "DSLookMaterials.h"
 #include "DSVehiclePawn.h"
 #include "DriftSignal.h"
-#include "ChaosVehicleWheel.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -55,22 +54,7 @@ void UDSSkidMarkComponent::CreateTrails()
 		return;
 	}
 
-	// Rear wheels by axle type; a car without axle types uses its last two wheels.
-	WheelIndices.Reset();
-	for (int32 Index = 0; Index < Movement->Wheels.Num(); ++Index)
-	{
-		if (Movement->Wheels[Index] != nullptr && Movement->Wheels[Index]->GetAxleType() == EAxleType::Rear)
-		{
-			WheelIndices.Add(Index);
-		}
-	}
-	if (WheelIndices.Num() == 0)
-	{
-		for (int32 Index = FMath::Max(0, Movement->Wheels.Num() - 2); Index < Movement->Wheels.Num(); ++Index)
-		{
-			WheelIndices.Add(Index);
-		}
-	}
+	DSDriftFX::FindRearWheels(*Movement, WheelIndices);
 
 	const UDSDriftFXSettings& S = GetSettings();
 	UMaterialInterface* Base = DSLook::LoadLitMaterial(DSLook::WetAsphaltPath);

@@ -504,3 +504,16 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
   - After switching to the cube strips: `Result: Succeeded`, 53.67 s.
 - PIE through MCP: after a scripted drift, two dark curved marks show in the headlights (`Saved/MCPShots/skid/07_*`).
 - Not seen: marks on the roads and the hill, and the strip limit being reached.
+
+## 2026-11-30 — Tire smoke
+
+- New `M_DS_Smoke` material, made through MCP: translucent, lit, and two-sided, so the city and headlights light it. The puff shape is a soft round mask with light moving noise. Per-instance fade goes in through a VertexInterpolator, plus a per-instance random value. Parameters: `BaseColor`, `Opacity`, `EmissiveStrength` (0.2).
+- New `UDSTireSmokeComponent` on the car.
+  - While drifting above 20 km/h, each rear wheel puts out 12 puffs per second from a fixed pool of 64 camera-facing quads in one instanced mesh.
+  - Each puff keeps half the car's speed, rises, grows from 0.6 m to 4 m, and fades over 2 s.
+  - Each frame the pool is moved with one batch update; instances are never added or removed.
+- Smoke settings added to `DA_DriftFX`. The asset stores the tuned values (life 2 s, inherit 0.5, end size 4 m). The rear-wheel lookup is shared with the skid marks (`DSDriftFX::FindRearWheels`).
+- `Build.bat -NoHotReloadFromIDE`, editor closed: `Result: Succeeded`, 38.76 s. No later C++ change.
+- PIE through MCP: 20–46 puffs alive during a drift.
+  - For the screenshot the puffs were held for 30 s and the car was stopped in front of them. A soft white-blue trail of puffs shows along the drift line (`Saved/MCPShots/smoke/12_frozen.png`).
+- Not checked: how much smoke the chase camera sees in a normal fast drift, and the frame cost.

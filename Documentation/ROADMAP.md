@@ -66,7 +66,7 @@ Claude's suggestions, owner to decide:
 
 4. **Out of the water / back on the wheels.** *Done 2026-11-25: falling into the sea respawns; R and Backspace respawn.* Respawn on the nearest road automatically when the car is in the water, with the same code as the flip respawn in 2, plus a player key. The dev-only `ds.Respawn` already finds the road point.
 5. **Packaging and a test on the Abra A5.** `Tools/package_win64.bat` has never been run. *Owner decision 2026-11-30: package last, after the features and polish; the project is no longer run against the gift deadline.*
-6. **Skid marks and tire smoke** while drifting, light enough for the RTX 3050. *Skid marks done 2026-11-30 (UDSSkidMarkComponent, DA_DriftFX). Smoke next; it needs an editor-made material.*
+6. **Skid marks and tire smoke** while drifting, light enough for the RTX 3050. *Skid marks done 2026-11-30 (UDSSkidMarkComponent, DA_DriftFX). Tire smoke done 2026-11-30 (UDSTireSmokeComponent, M_DS_Smoke); owner to judge the amount in play.*
 7. **Audio mix pass** after the owner listens: music, static and voice levels; whether the 120 s loop is heard; the car's own engine sound, which has not been checked.
 8. **Start and ending polish.** A short fade-in from the title, and the music fading out under the ending screen.
 9. **Credits screen** for the public build: audio models, Fab packs, template car.

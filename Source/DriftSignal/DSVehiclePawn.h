@@ -13,6 +13,7 @@ class UDSDriftComponent;
 class UDSDriftAssistComponent;
 class UDSRecoveryComponent;
 class UDSSkidMarkComponent;
+class UDSTireSmokeComponent;
 class UChaosWheeledVehicleMovementComponent;
 
 /**
@@ -52,6 +53,10 @@ public:
 	/** Rubber strips behind the rear wheels while drifting (DA_DriftFX). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
 	TObjectPtr<UDSSkidMarkComponent> SkidMarks;
+
+	/** Smoke puffs from the rear wheels while drifting (DA_DriftFX, M_DS_Smoke). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
+	TObjectPtr<UDSTireSmokeComponent> TireSmoke;
 
 	/** The template reset key (Backspace) respawns on the nearest road instead of lifting the car in place. */
 	virtual void DoResetVehicle() override;

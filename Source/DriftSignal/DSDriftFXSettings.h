@@ -6,8 +6,10 @@
 #include "Engine/DataAsset.h"
 #include "DSDriftFXSettings.generated.h"
 
+class UMaterialInterface;
+
 /**
- * Drift visuals on the car: skid marks (UDSSkidMarkComponent). The car loads DA_DriftFX; without it the class defaults
+ * Drift visuals on the car: skid marks (UDSSkidMarkComponent) and tire smoke (UDSTireSmokeComponent). The car loads DA_DriftFX; without it the class defaults
  * below are used.
  */
 UCLASS(BlueprintType)
@@ -60,4 +62,72 @@ public:
 	/** Matte rubber on the glossy wet road, so the marks read as breaks in the reflections. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skid Marks", meta=(ClampMin="0.0", ClampMax="1.0"))
 	float MarkRoughness = 0.8f;
+
+	// Tire smoke (UDSTireSmokeComponent)
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke")
+	bool bSmoke = true;
+
+	/** Translucent puff material with "BaseColor" and "Opacity"; per-instance custom data 0 is the puff's fade. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke")
+	TSoftObjectPtr<UMaterialInterface> SmokeMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/DriftSignal/Materials/M_DS_Smoke.M_DS_Smoke")));
+
+	/** Puffs alive at once, for both rear wheels together. The pool never grows. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="4", ClampMax="256"))
+	int32 MaxPuffs = 64;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.0"))
+	float PuffsPerSecondPerWheel = 12.0f;
+
+	/** No smoke below this speed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.0", Units="km/h"))
+	float SmokeMinSpeedKmh = 20.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.1", Units="s"))
+	float PuffLifeSeconds = 1.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.05"))
+	float PuffStartSizeMeters = 0.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.05"))
+	float PuffEndSizeMeters = 3.2f;
+
+	/** Height above the tire contact point where a puff starts. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.0"))
+	float PuffSpawnHeightMeters = 0.35f;
+
+	/** Upward drift, meters per second. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.0"))
+	float PuffRiseSpeed = 0.7f;
+
+	/** Share of the car's velocity a new puff keeps. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float PuffInheritVelocity = 0.2f;
+
+	/** Random start speed, meters per second, so the puffs spread. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.0"))
+	float PuffSpreadSpeed = 0.8f;
+
+	/** How fast a puff's own speed dies away, per second. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.0"))
+	float PuffDrag = 1.6f;
+
+	/** Share of a puff's life spent fading in; the rest fades out. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.01", ClampMax="0.9"))
+	float PuffFadeInShare = 0.15f;
+
+	/** Pale blue-grey, so it reads against the night and takes the city's blue light. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke")
+	FLinearColor SmokeColor = FLinearColor(0.42f, 0.46f, 0.55f, 1.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float SmokeOpacity = 0.5f;
 };
+
+class UChaosWheeledVehicleMovementComponent;
+
+namespace DSDriftFX
+{
+	/** Indices of the rear wheels by axle type; a car without axle types gives its last two wheels. */
+	void FindRearWheels(UChaosWheeledVehicleMovementComponent& Movement, TArray<int32>& OutIndices);
+}
