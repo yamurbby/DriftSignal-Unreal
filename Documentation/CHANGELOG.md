@@ -489,3 +489,18 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
   - After `ds.Lock` the dial read 1/5 and the label moved on.
   - Neither corner shows on the title screen.
 - Not seen: the match pulse during a real drift, the dimmer track, the ending.
+
+## 2026-11-30 — Skid marks
+
+- Owner decision: package last, after the features and polish. Recorded in `ROADMAP.md`.
+- New `UDSSkidMarkComponent` on the car. While `UDSDriftComponent` reports a drift above 15 km/h, each rear wheel on the ground lays a 22 cm rubber strip every 35 cm.
+  - Rear wheels are found by axle type.
+  - Each wheel has one world-space instanced mesh of up to 500 strips; after that the oldest strips are reused.
+  - There is no collision or shadow.
+- New `UDSDriftFXSettings` data asset (`DA_DriftFX`, created through MCP). It holds color, roughness, width, segment length, lift, thickness, the limit, and an option to also mark on wheel skids (off).
+- `Build.bat -NoHotReloadFromIDE`:
+  - First run: compile OK, link failed with `LNK1104` because the editor was open.
+  - Second run, editor closed: `Result: Succeeded`.
+  - After switching to the cube strips: `Result: Succeeded`, 53.67 s.
+- PIE through MCP: after a scripted drift, two dark curved marks show in the headlights (`Saved/MCPShots/skid/07_*`).
+- Not seen: marks on the roads and the hill, and the strip limit being reached.

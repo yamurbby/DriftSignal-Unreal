@@ -720,3 +720,9 @@ At scale 1.5 the engine large font came out about as tall as the small font. The
 ## 2026-11-25 — Dial and sonar
 
 Both corners are drawn on the canvas, no UMG. Filled shapes go into persistent `FCanvasTriangleItem` lists that are reset each frame, so the triangle arrays stop allocating after warm-up; the arc, rings and clipped roads are canvas lines. Labels such as "KM/H" are static FStrings, because a `TEXT()` literal passed to `GetTextSize` builds a temporary FString every frame. The speed, the count and the sonar label are rebuilt only when their value changes. The sonar collects its geometry once, in `ADSHUD::BeginPlay`. In the first PIE look the empty arc track was almost as bright as the fill; `DialTrackAlpha` 0.35 was added after the screenshots. One `ds.Lock` missed because a 2 s `ds.Drive` had already carried the car out of the zone. Tests ended with `ds.ResetSignals`, so `Saved/SaveGames` is empty.
+
+## 2026-11-30 — Skid marks
+
+The first PIE run laid 144 strips that could not be seen. The dresser's Fab surface tiles sit above the collision top: roads 2 cm, pads 3.4 cm. Strips at contact + 1.5 cm were under them, so `MarkLiftCm` is now 5. They were still invisible, even with `M_DS_Neon` swapped in through MCP. Swapping the mesh to the engine Cube made them show at once, so the engine Plane was being seen from its culled side. The strips are now a cube 1 cm thick. With the real material the marks read as dark grey, because the wet road's specular still lifts them a little.
+
+During this session the editor's main window dropped out of the SlateInspector tree and a "Memory Pressure Warning" came up. The console box was unreachable until the owner brought the window to the front.

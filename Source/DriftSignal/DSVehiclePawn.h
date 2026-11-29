@@ -12,6 +12,7 @@ class UDSVehicleTuning;
 class UDSDriftComponent;
 class UDSDriftAssistComponent;
 class UDSRecoveryComponent;
+class UDSSkidMarkComponent;
 class UChaosWheeledVehicleMovementComponent;
 
 /**
@@ -47,6 +48,10 @@ public:
 	/** Flip, sea, and respawn-key recovery onto the nearest road. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
 	TObjectPtr<UDSRecoveryComponent> Recovery;
+
+	/** Rubber strips behind the rear wheels while drifting (DA_DriftFX). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
+	TObjectPtr<UDSSkidMarkComponent> SkidMarks;
 
 	/** The template reset key (Backspace) respawns on the nearest road instead of lifting the car in place. */
 	virtual void DoResetVehicle() override;

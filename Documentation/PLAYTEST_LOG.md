@@ -710,3 +710,39 @@ Switchback  need DEEP
 LAST TRANSMISSION  need MID
   inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
 
+## 2026-11-30 00:33  v11  b1b8adc
+
+DRIFT//SIGNAL session
+length 209.9s
+drifts 1  clean 1  spins 0
+drift duration  median 3.55s  max 3.55s
+drifting  SHALLOW 0.6s  MID 1.6s  DEEP 1.3s  other 0.0s
+First Contact  need DEEP
+  inside 162.3s  drifting 2.2s  max clarity 72%  locked no  wrong-band 58%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+
+## 2026-11-30 00:43  v11  b1b8adc
+
+DRIFT//SIGNAL session
+length 115.1s
+drifts 1  clean 1  spins 0
+drift duration  median 3.73s  max 3.73s
+drifting  SHALLOW 0.6s  MID 1.8s  DEEP 1.3s  other 0.0s
+First Contact  need DEEP
+  inside 28.6s  drifting 2.1s  max clarity 66%  locked no  wrong-band 61%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+
