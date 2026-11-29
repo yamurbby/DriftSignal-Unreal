@@ -71,6 +71,12 @@ Claude's suggestions, owner to decide:
 8. **Start and ending polish.** A short fade-in from the title, and the music fading out under the ending screen.
 9. **Credits screen** for the public build: audio models, Fab packs, template car.
 
+Owner playtest notes, 2026-11-30 (not started):
+
+10. **Smoke does not come out while drifting, only after hitting something.** To check: the emit test (`UDSDriftComponent::bIsDrifting` plus rear wheel `bInContact`, above `SmokeMinSpeedKmh` 20) against the telemetry of a real drift. Consider emitting on wheel slip/skid (`FWheelStatus::bIsSkidding`, `SlipMagnitude`) as well.
+11. **The sea does not move or look wavy.** To check in PIE: whether `M_DS_Water` reached the `Sea` box (the builder MID may be on the fallback material), and whether `WaveStrength`/`WaveSpeed` are visible from the pier. The waves may be too small, or faded out by the distance term.
+12. **The signal column stands at the zone's rim, not its center.** Drivers aim at it and end up drifting at the edge of the zone. Move the column (or add an option for it) to the zone center; today it sits `AntennaInsetMeters` inside the boundary.
+
 ## After the gift
 Public build (neutral ending, credits, license-clean assets) on itch.io + GitHub repo + 30–60 s gameplay video for the portfolio.
 
