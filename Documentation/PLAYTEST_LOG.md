@@ -1106,3 +1106,57 @@ Switchback  need DEEP
 LAST TRANSMISSION  need MID
   inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
 
+## 2026-11-30 16:56  v11  cc982a1
+
+DRIFT//SIGNAL session
+length 79.1s
+drifts 1  clean 1  spins 0
+drift duration  median 0.93s  max 0.93s
+drifting  SHALLOW 0.0s  MID 0.0s  DEEP 0.7s  other 0.3s
+First Contact  need DEEP
+  inside 1.6s  drifting 0.0s  max clarity 100%  locked yes (already saved)  wrong-band 0%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+Switchback  need DEEP
+  inside 5.8s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 4.7s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+
+## 2026-11-30 17:00  v11  cc982a1
+
+DRIFT//SIGNAL session
+length 174.1s
+drifts 0  clean 0  spins 0
+drift duration  median 0.00s  max 0.00s
+drifting  SHALLOW 0.0s  MID 0.0s  DEEP 0.0s  other 0.0s
+First Contact  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 134.7s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+
+## 2026-11-30 17:00  v11  cc982a1
+
+DRIFT//SIGNAL session
+length 21.1s
+drifts 0  clean 0  spins 0
+drift duration  median 0.00s  max 0.00s
+drifting  SHALLOW 0.0s  MID 0.0s  DEEP 0.0s  other 0.0s
+First Contact  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Harbor Static  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked yes (already saved)  wrong-band 0%
+Concrete Echo  need SHALLOW
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+Switchback  need DEEP
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+LAST TRANSMISSION  need MID
+  inside 0.0s  drifting 0.0s  max clarity 0%  locked no  wrong-band 0%
+

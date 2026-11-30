@@ -552,3 +552,12 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - Cause: the six waves in `M_DS_Water` pointed in nearly opposite directions (+X and −X, +Y and −Y), and opposing waves make standing waves.
 - All six now run toward the shore (+Y), spread within about 35°, with the same wavelengths and heights. Changed in both Custom nodes and saved.
 - PIE from the pier: parallel swells of varied size (`Saved/MCPShots/sea5/seq.png`). Stills cannot show the motion, so the owner should confirm it.
+
+## 2026-11-30 — Sea: no blinking to black
+
+- Owner: from LAST TRANSMISSION the sea went black for a moment, then came back.
+- Owner video (`Screen Recording 2026-11-30 165147.mp4`, 123 frames): the band just under the horizon drops from about 59 to 54 luma on single frames (15, 18, 23, 40, 109) and recovers on the next frame.
+- Likely cause: screen-space reflections. The night look turns SSR on for the wet roads, and at grazing angles the far sea's SSR keeps hitting and missing the sky, falling back to near-black on a miss.
+- `WaterRoughness` on the map's builder went from 0.15 to 0.65, above SSR's default `ScreenSpaceReflectionMaxRoughness` 0.6 (`Scene.cpp`). The project does not change that value. Roads keep their SSR.
+- `CrestStrength` went from 0.03 to 0.06, so the wave texture still reads without the reflection.
+- I could not reproduce the blink in PIE (still and slightly turning views were steady), so the fix is not proven. The owner should check from the same spot.
