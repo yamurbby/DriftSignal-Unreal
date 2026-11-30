@@ -77,6 +77,8 @@ Owner playtest notes, 2026-11-30 (not started):
 11. **The sea does not move or look wavy.** *Changed 2026-12-01: `M_DS_Water` was applied. Waves raised (strength 3, speed 1.2). An emissive node was added: moon glints, which never land on this sea because the moon is over land, wave crests (0.3), and a grazing sheen (0.12). From the hill the sea reads lighter but still as a band; the owner should judge it in motion.* *Root cause found 2026-12-01: the map's `Outer apron` covered the sea out to y −750 m, and the skyline cards stood on it. The apron now ends at the pier edge and the skyline stays north; from the pier the sea now shows waves to the horizon.* To check in PIE: whether `M_DS_Water` reached the `Sea` box (the builder MID may be on the fallback material), and whether `WaveStrength`/`WaveSpeed` are visible from the pier. The waves may be too small, or faded out by the distance term.
 12. **The signal column stands at the zone's rim, not its center.** *Changed 2026-12-01: `bColumnAtCenter` (default on) in `UDSSignalScanSettings`. Built; not seen in PIE.* Drivers aim at it and end up drifting at the edge of the zone. Move the column (or add an option for it) to the zone center; today it sits `AntennaInsetMeters` inside the boundary.
 
+13. **Sea horizon still blinks a little (owner, 2026-11-30, low priority).** The SSR roughness change removed the drops I could measure in the same hill view (355 frames steady). The owner still sees a mild blink. Next step: a new short recording made after the fix, measured frame by frame, to find which band and which view it is.
+
 ## After the gift
 Public build (neutral ending, credits, license-clean assets) on itch.io + GitHub repo + 30–60 s gameplay video for the portfolio.
 
