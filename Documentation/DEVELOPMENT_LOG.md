@@ -747,3 +747,7 @@ The sea work on 2026-11-25 read the map's boxes, `Outer apron` included (center 
 ## 2026-12-01 — Sea moiré
 
 Once the apron no longer covered it, the sea showed the six-wave sum at full strength out to the horizon. The 0.75–1.9 m waves are smaller than a pixel past a few hundred meters, so they aliased into a screen-like pattern, and the crest and sheen terms made the whole surface silver. Each wave is now weighted by `saturate(1 - dist / (wavelength * 60 m))` in both the normal and the emissive node.
+
+## 2026-11-30 — Checking the sea blink
+
+The owner's video had five single-frame drops of 5–13 luma in the horizon band (rows 630–690) in 123 frames. After the roughness change, the same hill view (car at −150, 180, 29 m, yaw −90) was recorded at 30 fps with ffmpeg `gdigrab` on the editor window. Measured only over the part of the game the chat window did not cover, the band held at 50.26 in all 355 frames, with no single-frame drops, standing and with a scripted throttle; the car barely moved in the second run. With SSR on or off (`r.SSR.Quality 0`) the band was identical, so SSR no longer touches the sea. `gdigrab` with a window title captures whatever covers that screen area, so the first measurement was taken over the chat window and was invalid. The recordings were deleted because they contained the chat.
