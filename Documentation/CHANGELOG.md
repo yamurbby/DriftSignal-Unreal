@@ -545,3 +545,10 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - Glow mostly off: `CrestStrength` 0.03, `SheenStrength` 0.02. On the map's builder `WaterRoughness` went from 0.06 to 0.15.
 - PIE from the pier: dark navy sea with soft swells, no moiré (`Saved/MCPShots/sea4/01_pier.png`).
 - Not checked: the sea in motion while driving.
+
+## 2026-11-30 — Sea: waves run one way
+
+- Owner video: the sea seemed to rock back and forth.
+- Cause: the six waves in `M_DS_Water` pointed in nearly opposite directions (+X and −X, +Y and −Y), and opposing waves make standing waves.
+- All six now run toward the shore (+Y), spread within about 35°, with the same wavelengths and heights. Changed in both Custom nodes and saved.
+- PIE from the pier: parallel swells of varied size (`Saved/MCPShots/sea5/seq.png`). Stills cannot show the motion, so the owner should confirm it.
