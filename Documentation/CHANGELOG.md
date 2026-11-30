@@ -529,3 +529,11 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 74.44 s. Two other UnrealEditor processes were running and did not lock the DLL.
 - PIE through MCP: from the hill the sea reads as a lighter band. At car height on the pier, the barrier hides most of the water.
 - Not seen: the centered column, the smoke in a real drift, the sea in motion. The owner's playtest save (2 of 5 locked) was left as it is.
+
+## 2026-12-01 — Sea uncovered
+
+- Owner screenshot: "this doesn't look like sea, and why are there houses in the middle of it?"
+- Cause: the map's `Outer apron` reached south to y −750 m. It lay over the sea (which is 1.5 m lower) from the pier out to about 540 m, so what looked like flat sea was the apron. The skyline cards (ring 900–1700 m, `SkylineMinDirectionY` −0.3) partly stood on that southern part.
+- Fixed through MCP and saved in `Graybox.umap`: the apron now runs from the pier edge (−207.5 m) to +2250 m, and `SkylineMinDirectionY` is 0.15 on the map's builder.
+- PIE: from the pier the sea shows waves to the horizon with nothing on it (`Saved/MCPShots/sea3/01_pier.png`).
+- The C++ default `SkylineMinDirectionY` is still −0.3. Only a newly placed builder uses it.

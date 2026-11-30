@@ -739,3 +739,7 @@ At night the waves in `M_DS_Water` only show where something bright reflects in 
 - A first sheen at power 5 and strength 0.35 made a white stripe at the horizon from the hill.
 - Power 8 at 0.12, with crests at 0.3, is the state handed to the owner.
 - The main window dropped out of the SlateInspector tree twice while a "Message Log" window was open; the owner brought it back. A ProgrammaticToolset script that asks for a material expression that does not exist fails the whole script, even inside a Python `try`.
+
+## 2026-12-01 — The apron over the sea
+
+The sea work on 2026-11-25 read the map's boxes, `Outer apron` included (center y 750, size 3000), and still missed that it reached y −750, over the lowered sea. Every later sea test was looking at the apron's flat Skyline-material top, so neither wave strength nor emissive terms changed what showed near the pier. With the apron cut at the pier edge, the existing material reads as water. The emissive glints, crests and sheen from earlier today may now be too strong close up; the owner should judge.
