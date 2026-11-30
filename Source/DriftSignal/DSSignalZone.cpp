@@ -436,8 +436,9 @@ void ADSSignalZone::BuildAntenna()
 	AntennaPole->SetStaticMesh(Cube);
 	AntennaLamp->SetStaticMesh(Cube);
 
-	// The engine cube is 1 m, so scale is meters. The antenna stands just inside the rim, on +X.
-	const float Edge = FMath::Max(Radius - S.AntennaInsetMeters * DSZone::Cm, 0.0f);
+	// The engine cube is 1 m, so scale is meters. The antenna stands just inside the rim, on +X; a column can stand at the center.
+	const bool bCentered = S.bColumnMode && S.bColumnAtCenter;
+	const float Edge = bCentered ? 0.0f : FMath::Max(Radius - S.AntennaInsetMeters * DSZone::Cm, 0.0f);
 	const float Height = S.AntennaHeightMeters;
 	AntennaPole->SetRelativeLocation(FVector(Edge, 0.0f, GroundZ + Height * 0.5f * DSZone::Cm));
 	AntennaPole->SetRelativeScale3D(FVector(S.AntennaPoleWidthMeters, S.AntennaPoleWidthMeters, Height));

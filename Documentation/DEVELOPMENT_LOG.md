@@ -732,3 +732,10 @@ During this session the editor's main window dropped out of the SlateInspector t
 Several PIE shots showed no smoke even though the pool reported live puffs with fade near 1. Swapping in `M_DS_Neon` showed the quads only in the bottom-left corner. At drift speed the puffs, which kept 20% of the car's speed at first, fall behind the chase camera within a fraction of a second. Two changes were made while looking: the fade now goes through a VertexInterpolator (PerInstanceCustomData is reliable in the vertex shader), and the code was briefly run without the fade. The real answer came from holding the puffs for 30 s (`PuffLifeSeconds` in memory) and parking the car in front of them with `ds.Goto 1`: the puffs render. Inherit velocity went to 0.5 and the end size to 4 m so more of the cloud stays in view. The glow, raised to 0.6 for the test, settled at 0.2.
 
 The scripted drift (`ds.Drive 1 0 0 3 1 1 1 1.0 0.6 D 0 2.5`) only reaches a drift from a fresh PIE start; after a respawn or a second run it rarely does. Assets still cannot be saved during PIE.
+
+## 2026-12-01 — Sea readability
+
+At night the waves in `M_DS_Water` only show where something bright reflects in them. The sky is near black and the moon sits over land (`MoonDirection` 0.91, 0.33, 0.26), so the sea stayed a flat dark band at any wave strength. Emissive terms were added instead.
+- A first sheen at power 5 and strength 0.35 made a white stripe at the horizon from the hill.
+- Power 8 at 0.12, with crests at 0.3, is the state handed to the owner.
+- The main window dropped out of the SlateInspector tree twice while a "Message Log" window was open; the owner brought it back. A ProgrammaticToolset script that asks for a material expression that does not exist fails the whole script, even inside a Python `try`.

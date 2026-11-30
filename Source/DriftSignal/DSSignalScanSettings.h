@@ -53,6 +53,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna")
 	bool bColumnMode = true;
 
+	/** Column mode: the column stands at the zone center, so heading for it puts the drift in the middle of the zone
+	 *  (owner playtest 2026-11-30). Off: just inside the rim, AntennaInsetMeters in. It has no collision. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(EditCondition="bColumnMode"))
+	bool bColumnAtCenter = true;
+
 	/** Column mode: a locked signal's column switches off; only its blue ground ring stays. Open signals stay easy to spot. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Antenna", meta=(EditCondition="bColumnMode"))
 	bool bHideColumnWhenLocked = true;

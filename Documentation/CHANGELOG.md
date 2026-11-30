@@ -517,3 +517,15 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - PIE through MCP: 20–46 puffs alive during a drift.
   - For the screenshot the puffs were held for 30 s and the car was stopped in front of them. A soft white-blue trail of puffs shows along the drift line (`Saved/MCPShots/smoke/12_frozen.png`).
 - Not checked: how much smoke the chase camera sees in a normal fast drift, and the frame cost.
+
+## 2026-12-01 — Owner playtest fixes (smoke, sea, column)
+
+- **Smoke.** The owner's telemetry (`drift_20261130_005944.csv`) shows 12 detected drifts at 60–190 km/h, so the smoke was being made. The puffs kept only half the car's speed and fell behind the chase camera. `PuffInheritVelocity` is now 0.9 (C++ default and `DA_DriftFX`) and `PuffDrag` 0.5.
+- **Sea.** `M_DS_Water` was on the sea; the waves were just too weak to read on a dark sea with a dark sky.
+  - `WaveStrength` is now 3 and `WaveSpeed` 1.2.
+  - A second Custom node adds emissive: moon glints, wave crests, and a grazing sheen. Parameters: `GlintStrength` 2, `CrestStrength` 0.3, `SheenStrength` 0.12, `GlintColor`, `MoonDirection` (copied from `M_DS_NightSky`).
+  - The moon is over land, so its glints do not fall on this sea.
+- **Column.** New `bColumnAtCenter` (default on). In column mode the light column stands at the zone center, so heading for it puts the drift in the middle of the zone. It has no collision.
+- `Build.bat -NoHotReloadFromIDE`: `Result: Succeeded`, 74.44 s. Two other UnrealEditor processes were running and did not lock the DLL.
+- PIE through MCP: from the hill the sea reads as a lighter band. At car height on the pier, the barrier hides most of the water.
+- Not seen: the centered column, the smoke in a real drift, the sea in motion. The owner's playtest save (2 of 5 locked) was left as it is.

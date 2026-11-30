@@ -100,9 +100,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.0"))
 	float PuffRiseSpeed = 0.7f;
 
-	/** Share of the car's velocity a new puff keeps. */
+	/** Share of the car's velocity a new puff keeps. High, so the smoke stays behind the car in the chase camera instead of
+	 *  falling behind the camera at drift speed (owner playtest 2026-11-30: 60-190 km/h drifts showed no smoke). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.0", ClampMax="1.0"))
-	float PuffInheritVelocity = 0.2f;
+	float PuffInheritVelocity = 0.9f;
 
 	/** Random start speed, meters per second, so the puffs spread. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.0"))
@@ -110,7 +111,7 @@ public:
 
 	/** How fast a puff's own speed dies away, per second. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.0"))
-	float PuffDrag = 1.6f;
+	float PuffDrag = 0.5f;
 
 	/** Share of a puff's life spent fading in; the rest fades out. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Smoke", meta=(ClampMin="0.01", ClampMax="0.9"))
