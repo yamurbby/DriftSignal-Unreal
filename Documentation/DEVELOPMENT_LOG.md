@@ -743,3 +743,7 @@ At night the waves in `M_DS_Water` only show where something bright reflects in 
 ## 2026-12-01 — The apron over the sea
 
 The sea work on 2026-11-25 read the map's boxes, `Outer apron` included (center y 750, size 3000), and still missed that it reached y −750, over the lowered sea. Every later sea test was looking at the apron's flat Skyline-material top, so neither wave strength nor emissive terms changed what showed near the pier. With the apron cut at the pier edge, the existing material reads as water. The emissive glints, crests and sheen from earlier today may now be too strong close up; the owner should judge.
+
+## 2026-12-01 — Sea moiré
+
+Once the apron no longer covered it, the sea showed the six-wave sum at full strength out to the horizon. The 0.75–1.9 m waves are smaller than a pixel past a few hundred meters, so they aliased into a screen-like pattern, and the crest and sheen terms made the whole surface silver. Each wave is now weighted by `saturate(1 - dist / (wavelength * 60 m))` in both the normal and the emissive node.

@@ -537,3 +537,11 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - Fixed through MCP and saved in `Graybox.umap`: the apron now runs from the pier edge (−207.5 m) to +2250 m, and `SkylineMinDirectionY` is 0.15 on the map's builder.
 - PIE: from the pier the sea shows waves to the horizon with nothing on it (`Saved/MCPShots/sea3/01_pier.png`).
 - The C++ default `SkylineMinDirectionY` is still −0.3. Only a newly placed builder uses it.
+
+## 2026-12-01 — Sea: darker, no moiré
+
+- Owner: the sea looked too bright, and from a distance it looked like a pixelated screen.
+- `M_DS_Water`: in both Custom nodes each wave now fades out at about 60 of its own wavelengths from the camera (band-limiting). Small waves no longer alias into moiré at a distance.
+- Glow mostly off: `CrestStrength` 0.03, `SheenStrength` 0.02. On the map's builder `WaterRoughness` went from 0.06 to 0.15.
+- PIE from the pier: dark navy sea with soft swells, no moiré (`Saved/MCPShots/sea4/01_pier.png`).
+- Not checked: the sea in motion while driving.
