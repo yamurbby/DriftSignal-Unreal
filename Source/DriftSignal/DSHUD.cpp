@@ -17,6 +17,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
+#include "Components/PostProcessComponent.h"
 
 static TAutoConsoleVariable<int32> CVarDSHUD(
 	TEXT("ds.HUD"),
@@ -48,6 +49,18 @@ namespace DSHUDDraw
 	}
 }
 
+ADSHUD::ADSHUD()
+{
+	BlurVolume = CreateDefaultSubobject<UPostProcessComponent>(TEXT("BlurVolume"));
+	RootComponent = BlurVolume;
+	BlurVolume->bUnbound = true;
+	BlurVolume->Priority = 50.0f;
+	BlurVolume->BlendWeight = 0.0f;
+	// AHUD hides itself, and a post process component on a hidden actor is disabled (USceneComponent::ShouldRender).
+	// The HUD has nothing else that renders in the world, so showing the actor only enables the volume.
+	SetHidden(false);
+}
+
 void ADSHUD::DrawHUD()
 {
 	Super::DrawHUD();
@@ -67,7 +80,11 @@ void ADSHUD::DrawHUD()
 	if (ADriftSignalPlayerController* MenuController = Cast<ADriftSignalPlayerController>(GetOwningPlayerController()))
 	{
 		TrackScreenFade(MenuController, RealNow);
-		if (MenuController->GetMenuMode() != EDSMenuMode::Playing)
+		if (MenuController->GetMenuMode() == EDSMenuMode::Playing)
+		{
+			UpdateBackgroundBlur(false);
+		}
+		else
 		{
 			DrawMenuOverlay(Font, MenuController);
 			DrawScreenFade(RealNow);
@@ -266,7 +283,6 @@ void ADSHUD::DrawHUD()
 		}
 	}
 	DrawSignalTooWeak(Font, Zone, Signals);
-	DrawLastTransmission(Font, Signals, Now);
 	DrawScreenFade(RealNow);
 }
 
@@ -382,10 +398,18 @@ void ADSHUD::DrawMenuOverlay(UFont* Font, ADriftSignalPlayerController* Controll
 	const EDSMenuMode Mode = Controller->GetMenuMode();
 	if (Mode == EDSMenuMode::Credits)
 	{
+		UpdateBackgroundBlur(true);
 		DrawCredits(Font, GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f);
 		return;
 	}
 	CreditsStartedAt = -1.0f;
+
+	if (Mode == EDSMenuMode::Ending)
+	{
+		DrawEndingScreen(Controller, GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f);
+		return;
+	}
+	UpdateBackgroundBlur(false);
 
 	if (Mode == EDSMenuMode::Title || Mode == EDSMenuMode::Frequencies)
 	{
@@ -540,99 +564,4 @@ void ADSHUD::DrawSignalTooWeak(UFont* Font, const ADSSignalZone* Zone, const UDS
 	float TextH = 0.0f;
 	GetTextSize(Line, TextW, TextH, Font, 1.2f);
 	DrawText(Line, SignalColor, Screen.X - TextW * 0.5f, Screen.Y - TextH - 8.0f, Font, 1.2f, false);
-}
-
-void ADSHUD::DrawLastTransmission(UFont* Font, UDSSignalSubsystem* Signals, float Now)
-{
-	if (Font == nullptr || Signals == nullptr)
-	{
-		return;
-	}
-	if (!Signals->IsEndingReady())
-	{
-		EndingShownAt = -1.0f;
-		bEndingDismissed = false;
-		return;
-	}
-	if (bEndingDismissed)
-	{
-		return;
-	}
-
-	if (EndingShownAt < 0.0f)
-	{
-		EndingShownAt = Now;
-	}
-
-	const float Elapsed = FMath::Max(0.0f, Now - EndingShownAt);
-	const float Fade = FMath::Clamp(Elapsed / 2.0f, 0.0f, 1.0f);
-	DrawRect(FLinearColor(0.0f, 0.0f, 0.0f, 0.92f * Fade), 0.0f, 0.0f, Canvas->SizeX, Canvas->SizeY);
-
-	const FString Full = Signals->GetEndingText().ToString();
-	const int32 Revealed = FMath::Clamp(FMath::FloorToInt(Elapsed * 25.0f), 0, Full.Len());
-
-	TArray<FString> Lines;
-	FString Line;
-	for (int32 Index = 0; Index < Full.Len(); ++Index)
-	{
-		const TCHAR Char = Full[Index];
-		if (Char == '\n' || (Line.Len() >= 46 && Char == ' '))
-		{
-			Lines.Add(Line);
-			Line.Reset();
-			continue;
-		}
-		Line.AppendChar(Char);
-	}
-	Lines.Add(Line);
-
-	const float LineH = 28.0f;
-	float BlockH = Lines.Num() * LineH;
-	const bool bDone = Fade >= 1.0f && Revealed >= Full.Len();
-	if (bDone)
-	{
-		BlockH += LineH * 2.0f;
-	}
-	float CursorY = (Canvas->SizeY - BlockH) * 0.5f;
-	int32 Used = 0;
-	for (const FString& Wrapped : Lines)
-	{
-		if (Used >= Revealed)
-		{
-			break;
-		}
-		const int32 Take = FMath::Min(Wrapped.Len(), Revealed - Used);
-		const FString Shown = Wrapped.Left(Take);
-		float TextW = 0.0f;
-		float TextH = 0.0f;
-		GetTextSize(Shown, TextW, TextH, Font, 1.35f);
-		DrawText(Shown, DSHUDColors::Text, (Canvas->SizeX - TextW) * 0.5f, CursorY, Font, 1.35f, false);
-		Used += Wrapped.Len();
-		CursorY += LineH;
-	}
-
-	if (!bDone)
-	{
-		return;
-	}
-
-	const FString Prompt = TEXT("Press Enter to continue");
-	float PromptW = 0.0f;
-	float PromptH = 0.0f;
-	GetTextSize(Prompt, PromptW, PromptH, Font, 1.0f);
-	DrawText(Prompt, DSHUDColors::Blue, (Canvas->SizeX - PromptW) * 0.5f, CursorY + 12.0f, Font, 1.0f, false);
-
-	if (APlayerController* Controller = GetOwningPlayerController())
-	{
-		if (Controller->WasInputKeyJustPressed(EKeys::Enter))
-		{
-			bEndingDismissed = true;
-			Signals->DismissEnding();
-			// Roll the credits after the last transmission; closing them returns to driving.
-			if (ADriftSignalPlayerController* DSController = Cast<ADriftSignalPlayerController>(Controller))
-			{
-				DSController->OpenCredits(true);
-			}
-		}
-	}
 }

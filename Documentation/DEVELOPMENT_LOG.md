@@ -773,3 +773,13 @@ The first composition put the column 35 m away; the column mesh from `DA_SignalS
 After `ds.Play` the look-only column was still standing in front of the car, which would read as an unscanned signal, so it is now hidden outside the title.
 
 A vertical canvas line at 0.67 px (1 px × the 1280-wide PIE scale) did not show in the capture while the diagonal did; the frame line has a 1.5 px floor.
+
+## 2026-12-02 — Final screen
+
+The ending moved from a HUD-only overlay polling `WasInputKeyJustPressed` into a controller menu mode, so it uses the same Enter action as the menus, turns driving off, and the corners and radio panel drop out on their own.
+
+Canvas cannot blur the scene, and a Slate `SBackgroundBlur` on the viewport would also blur the HUD text, which is drawn into the viewport before Slate overlays. Depth of field through a post process component keeps the text sharp. The first PIE look showed no blur at all: `AHUD`'s constructor calls `SetHidden(true)`, and `UPostProcessComponent::GetProperties` reports enabled only when `ShouldRender()`, which is false on a hidden actor. `ADSHUD` now calls `SetHidden(false)`.
+
+The first captures came out lighter and bluer than the reference at `EndingDarken` 0.62, so the ini sets 0.8. The bar glow reads as faint square frames rather than a soft glow; left as is for the owner to judge.
+
+The Unreal editor showed a "Memory Pressure Warning" during this PIE session.

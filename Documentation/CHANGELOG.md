@@ -578,3 +578,13 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - Fonts: `DisplayFont`, `BodyFont`, `DisplayTypeface`, `BodyTypeface` in `DefaultGame.ini`; empty uses engine Roboto (BoldItalic and Regular). Colors: `MenuAccentColor`, `MenuTextColor`, `MenuMutedColor`, `MenuShadeColor`, `MenuLineColor`.
 - Music on the title: only the first stem, at `TitleFirstStemShare` 0.35 (`UDSMusicSettings`).
 - Built `DriftSignalEditor` Win64 Development: succeeded. Seen in PIE through MCP: title layout, car, column, and `ds.Play` blending to the chase camera with the HUD back. The column-hiding and frame-line fixes were built after those captures and not seen. Not heard: static or stem. FPS not measured.
+
+## 2026-12-02 — Final screen (step 2 of 3)
+
+- Title wave: its height now eases to nothing on the way right, so it settles into the flat line without a kink (owner: the wave went flat abruptly).
+- New menu mode `Ending`. When the last transmission locks, driving stops and the scene blurs and darkens (`EndingBlurSeconds` 1.5, `EndingDarken` 0.8 in `DefaultGame.ini`). The message types out as before (Enter skips the typing), then Enter shows the 5/5 screen: "● LAST TRANSMISSION — LOCKED", five rising bars that light one by one (four whitish blue, the last orange, soft glow), the count, FREQUENCIES, a calm blue wave, "All signals locked. The city is quiet now.", and "ENTER CONTINUE" bottom left. Enter goes to the credits (rework in step 3). Lines are `EndingLockedLine` and `EndingQuietLine` in the HUD config.
+- Blur: depth of field on an unbound post process component on the HUD (focus 10 cm, f/1, 120 mm sensor). The HUD actor is no longer hidden, because a hidden actor's post process component is disabled. Low quality has no depth of field, so there it only darkens.
+- Music: every stem plays under the ending screens (`EndingShare` now 1, all layers forced in); the lock fragment still ducks it.
+- Dev console `ds.Enter`: presses Enter in the open menu or ending.
+- The old canvas ending (`DrawLastTransmission`) is gone.
+- Built: succeeded. Seen in PIE through MCP after `ds.UnlockAll`, `ds.Goto 5`, `ds.Lock`, `ds.Enter`: the darkened message with ENTER CONTINUE, then the blurred 5/5 screen with bars lighting in turn (`Saved/MCPShots/ending/`). Those shots had `EndingDarken` 0.62; 0.8 is not seen. Not heard: all stems under the ending. `ds.ResetSignals` ran after the check, so the editor save is empty.

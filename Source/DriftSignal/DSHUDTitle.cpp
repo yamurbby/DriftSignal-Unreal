@@ -23,7 +23,6 @@ namespace DSTitleLayout
 	constexpr float MenuStep = 84.0f;
 	constexpr float MenuSize = 38.0f;
 	constexpr float WaveY = 921.0f;
-	constexpr float WaveEndX = 520.0f;
 	constexpr float LineEndX = 760.0f;
 	constexpr float HintY = 990.0f;
 	constexpr float HintSize = 18.0f;
@@ -57,6 +56,26 @@ float ADSHUD::DrawLogo(float X, float Y, float SizePx, float RealNow)
 
 	const FVector2D Signal = MenuText.Draw(Canvas, TEXT("SIGNAL"), Font, X + Drift.X + Slashes.X, Y, MenuTextColor);
 	return FMath::Max3(Drift.Y, Slashes.Y, Signal.Y);
+}
+
+void ADSHUD::DrawWaveLine(float X0, float X1, float Y, float Amplitude, float Wavelength, float RealNow, const FLinearColor& Color, float Thickness, float CalmFrom, float FadeFrom)
+{
+	const int32 Steps = FMath::Clamp(FMath::RoundToInt((X1 - X0) / 4.0f), 16, 240);
+	float PrevX = X0;
+	float PrevY = Y;
+	for (int32 Step = 1; Step <= Steps; ++Step)
+	{
+		const float T = static_cast<float>(Step) / Steps;
+		const float X = FMath::Lerp(X0, X1, T);
+		// 1 up to CalmFrom, smoothly 0 by the end of the calm stretch, so the wave flattens without a kink.
+		const float Height = 1.0f - FMath::SmoothStep(CalmFrom, FMath::Min(1.0f, CalmFrom + 0.4f), T);
+		const float Fy = Y - Amplitude * Height * FMath::Sin((X - X0) / Wavelength * 2.0f * PI - RealNow * 1.2f);
+		FLinearColor Segment = Color;
+		Segment.A *= 1.0f - FMath::SmoothStep(FadeFrom, 1.0f, T);
+		DrawLine(PrevX, PrevY, X, Fy, Segment, Thickness);
+		PrevX = X;
+		PrevY = Fy;
+	}
 }
 
 void ADSHUD::DrawKeyHint(float X, float Y, const TCHAR* Action, const TCHAR* KeyWord, const TCHAR* KeyAction, bool bArrows)
@@ -141,34 +160,9 @@ void ADSHUD::DrawTitleScreen(ADriftSignalPlayerController* Controller, float Rea
 	DrawLine(FrameX * S, (FrameTop + 20.0f) * S, FrameX * S, FrameBottom * S, Frame, FrameThickness);
 	DrawLine(FrameX * S, (FrameTop + 20.0f) * S, (FrameX + 20.0f) * S, FrameTop * S, Frame, FrameThickness);
 
-	// Wave along the bottom, drifting slowly, then a straight line that fades out.
-	{
-		const int32 Steps = 80;
-		const float X0 = FrameX * S;
-		const float X1 = WaveEndX * S;
-		const float Amplitude = 11.0f * S;
-		const float Wavelength = 52.0f * S;
-		float PrevX = X0;
-		float PrevY = WaveY * S;
-		for (int32 Step = 1; Step <= Steps; ++Step)
-		{
-			const float X = FMath::Lerp(X0, X1, static_cast<float>(Step) / Steps);
-			const float Y = WaveY * S - Amplitude * FMath::Sin((X - X0) / Wavelength * 2.0f * PI - RealNow * 1.2f);
-			DrawLine(PrevX, PrevY, X, Y, MenuLineColor, 1.4f * S);
-			PrevX = X;
-			PrevY = Y;
-		}
-		const int32 Fades = 8;
-		for (int32 Step = 0; Step < Fades; ++Step)
-		{
-			const float A0 = static_cast<float>(Step) / Fades;
-			const float XA = FMath::Lerp(X1, LineEndX * S, A0);
-			const float XB = FMath::Lerp(X1, LineEndX * S, A0 + 1.0f / Fades);
-			FLinearColor Fade = MenuLineColor;
-			Fade.A *= 0.6f * (1.0f - A0);
-			DrawLine(XA, WaveY * S, XB, WaveY * S, Fade, 1.0f * S);
-		}
-	}
+	// Wave along the bottom, drifting slowly. Its height eases to nothing on the way right, so it settles into a
+	// flat line, which then fades out.
+	DrawWaveLine(FrameX * S, LineEndX * S, WaveY * S, 11.0f * S, 52.0f * S, RealNow, MenuLineColor, 1.4f * S, 0.45f, 0.8f);
 
 	// Radio line, logo, tagline.
 	MenuText.Draw(Canvas, TitleRadioLine, SmallFont, (TextX + 18.0f) * S, RadioLineY * S, MenuMutedColor);

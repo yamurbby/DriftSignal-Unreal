@@ -129,7 +129,8 @@ void ADSMusicDirector::Tick(float DeltaSeconds)
 	const float DuckRate = Settings->DuckFadeSeconds > 0.0f ? 1.0f / Settings->DuckFadeSeconds : 1000.0f;
 	Duck = FMath::FInterpConstantTo(Duck, TargetDuck(), DeltaSeconds, DuckRate);
 
-	const float EndingTarget = (Signals != nullptr && Signals->IsEndingReady()) ? Settings->EndingShare : 1.0f;
+	const bool bEnding = Signals != nullptr && Signals->IsEndingReady();
+	const float EndingTarget = bEnding ? Settings->EndingShare : 1.0f;
 	const float EndingRate = Settings->EndingFadeSeconds > 0.0f ? 1.0f / Settings->EndingFadeSeconds : 1000.0f;
 	EndingGain = FMath::FInterpConstantTo(EndingGain, EndingTarget, DeltaSeconds, EndingRate);
 
@@ -145,8 +146,8 @@ void ADSMusicDirector::Tick(float DeltaSeconds)
 			continue;
 		}
 		const FDSMusicLayer& Layer = Settings->Layers[Index];
-		const float Target = bTitle
-			? (Index == 0 ? Settings->TitleFirstStemShare : 0.0f)
+		const float Target = bEnding ? 1.0f
+			: bTitle ? (Index == 0 ? Settings->TitleFirstStemShare : 0.0f)
 			: (Locked >= Layer.LocksNeeded ? 1.0f : 0.0f);
 		LayerGains[Index] = FMath::FInterpConstantTo(LayerGains[Index], Target, DeltaSeconds, LayerRate);
 		Stem->SetVolumeMultiplier(Settings->MasterVolume * Layer.Volume * LayerGains[Index] * Duck * EndingGain);

@@ -128,6 +128,18 @@ void ADriftSignalPlayerController::Tick(float Delta)
 {
 	Super::Tick(Delta);
 
+	// The last transmission locked: take the player to the ending screens.
+	if (MenuMode == EDSMenuMode::Playing && GetWorld() != nullptr)
+	{
+		if (const UDSSignalSubsystem* Signals = GetWorld()->GetSubsystem<UDSSignalSubsystem>())
+		{
+			if (Signals->IsEndingReady())
+			{
+				OpenEnding();
+			}
+		}
+	}
+
 	// Possession resets the view to the car; keep the title camera while the title is up.
 	if (IsTitleMode())
 	{
@@ -196,6 +208,7 @@ int32 ADriftSignalPlayerController::GetMenuOptionCount() const
 	case EDSMenuMode::Title: return 3;
 	case EDSMenuMode::Frequencies: return 1;
 	case EDSMenuMode::Credits: return 1;
+	case EDSMenuMode::Ending: return 1;
 	case EDSMenuMode::Pause: return 5;
 	case EDSMenuMode::Graphics: return 3;
 	case EDSMenuMode::ResetConfirm: return 2;
@@ -384,6 +397,51 @@ void ADriftSignalPlayerController::CloseMenuToDriving()
 	SetDrivingEnabled(true);
 }
 
+float ADriftSignalPlayerController::RealNow() const
+{
+	return GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f;
+}
+
+float ADriftSignalPlayerController::GetEndingMessageSeconds() const
+{
+	const UDSSignalSubsystem* Signals = GetWorld() != nullptr ? GetWorld()->GetSubsystem<UDSSignalSubsystem>() : nullptr;
+	const int32 Chars = Signals != nullptr ? Signals->GetEndingText().ToString().Len() : 0;
+	return EndingFadeSeconds + Chars / FMath::Max(1.0f, EndingCharsPerSecond);
+}
+
+void ADriftSignalPlayerController::OpenEnding()
+{
+	SetPause(false);
+	MenuMode = EDSMenuMode::Ending;
+	MenuSelection = 0;
+	EndingPhase = 0;
+	EndingPhaseStartedAt = RealNow();
+	SetDrivingEnabled(false);
+}
+
+void ADriftSignalPlayerController::EndingAccept()
+{
+	const float Elapsed = RealNow() - EndingPhaseStartedAt;
+	if (EndingPhase == 0)
+	{
+		if (Elapsed < GetEndingMessageSeconds())
+		{
+			// First Enter while typing shows the whole message.
+			EndingPhaseStartedAt = RealNow() - GetEndingMessageSeconds();
+			return;
+		}
+		EndingPhase = 1;
+		EndingPhaseStartedAt = RealNow();
+		return;
+	}
+
+	if (UDSSignalSubsystem* Signals = GetWorld() != nullptr ? GetWorld()->GetSubsystem<UDSSignalSubsystem>() : nullptr)
+	{
+		Signals->DismissEnding();
+	}
+	OpenCredits(true);
+}
+
 void ADriftSignalPlayerController::OpenCredits(bool bAfterEnding)
 {
 	bCreditsReturnToDriving = bAfterEnding;
@@ -453,6 +511,9 @@ void ADriftSignalPlayerController::MenuAccept()
 		break;
 	case EDSMenuMode::Credits:
 		CloseCredits();
+		break;
+	case EDSMenuMode::Ending:
+		EndingAccept();
 		break;
 	case EDSMenuMode::Pause:
 		if (MenuSelection == 0)
@@ -652,6 +713,15 @@ void ADriftSignalPlayerController::DS_Play()
 
 #if !UE_BUILD_SHIPPING
 
+static void DSConsoleEnter(const TArray<FString>& Args, UWorld* World)
+{
+	(void)Args;
+	if (ADriftSignalPlayerController* Controller = World != nullptr ? Cast<ADriftSignalPlayerController>(World->GetFirstPlayerController()) : nullptr)
+	{
+		Controller->DS_Enter();
+	}
+}
+
 static void DSConsolePlay(const TArray<FString>& Args, UWorld* World)
 {
 	(void)Args;
@@ -783,6 +853,7 @@ static FAutoConsoleCommandWithWorldAndArgs GDSReset(TEXT("ds.ResetSignals"), TEX
 static FAutoConsoleCommandWithWorldAndArgs GDSUnlock(TEXT("ds.UnlockAll"), TEXT("Lock every signal except the last transmission."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleUnlock));
 static FAutoConsoleCommandWithWorldAndArgs GDSLock(TEXT("ds.Lock"), TEXT("Lock the signal the car is in, as a real lock: fragment, music layer, save."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleLock));
 static FAutoConsoleCommandWithWorldAndArgs GDSPlay(TEXT("ds.Play"), TEXT("Close the title or pause menu and drive, as if TUNE IN was picked."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsolePlay));
+static FAutoConsoleCommandWithWorldAndArgs GDSEnter(TEXT("ds.Enter"), TEXT("Press Enter in the open menu or ending screen."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleEnter));
 static FAutoConsoleCommandWithWorldAndArgs GDSRespawn(TEXT("ds.Respawn"), TEXT("Put the car upright on the nearest road, or at the player start."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DSConsoleRespawn));
 
 #endif

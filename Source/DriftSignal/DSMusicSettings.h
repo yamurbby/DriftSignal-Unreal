@@ -59,11 +59,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Title", meta=(ClampMin="0.0", ClampMax="1.0"))
 	float TitleFirstStemShare = 0.35f;
 
-	/** Music level while the last transmission's ending screen is up. 0 fades the music out under it; it comes back after Enter. */
+	/** Music level while the ending screens are up. Every stem plays there, whatever its LocksNeeded. 1: full mix. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Ending", meta=(ClampMin="0.0", ClampMax="1.0"))
-	float EndingShare = 0.0f;
+	float EndingShare = 1.0f;
 
-	/** Seconds for the music to fade to EndingShare once the ending is up, and back after it is dismissed. */
+	/** Seconds for the music to move to EndingShare once the ending is up, and back after it is dismissed. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Ending", meta=(ClampMin="0.0"))
 	float EndingFadeSeconds = 6.0f;
 

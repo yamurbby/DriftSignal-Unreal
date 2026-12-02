@@ -115,6 +115,34 @@ public:
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
 	FString TitleRadioLine = TEXT("98.7 MHz — STATIC");
 
+	/** Final screen lines. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Ending")
+	FString EndingLockedLine = TEXT("LAST TRANSMISSION — LOCKED");
+
+	UPROPERTY(Config, EditDefaultsOnly, Category="Ending")
+	FString EndingQuietLine = TEXT("All signals locked. The city is quiet now.");
+
+	/** How dark the scene gets behind the ending screens, 0..1. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Ending", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float EndingDarken = 0.62f;
+
+	/** Background blur through depth of field: aperture (lower = stronger) and sensor width (larger = stronger). Off on Low quality, which has no depth of field. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Ending", meta=(ClampMin="1.0"))
+	float EndingBlurFstop = 1.0f;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category="Ending", meta=(ClampMin="1.0"))
+	float EndingBlurSensorWidthMm = 120.0f;
+
+	/** Seconds for the scene to blur and darken (and to clear again). */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Ending", meta=(ClampMin="0.05"))
+	float EndingBlurSeconds = 1.5f;
+
+	/** Seconds between signal bars lighting up on the 5/5 screen. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Ending", meta=(ClampMin="0.0"))
+	float EndingBarStepSeconds = 0.35f;
+
+	ADSHUD();
+
 	virtual void BeginPlay() override;
 	virtual void DrawHUD() override;
 
@@ -130,10 +158,8 @@ private:
 
 	float LockMessageEndsAt = -1.0f;
 	float DriftFlashEndsAt = -1.0f;
-	float EndingShownAt = -1.0f;
 	bool bSawLocked = false;
 	bool bSawDrifting = false;
-	bool bEndingDismissed = false;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UDSHUDStyle> Style;
@@ -150,6 +176,8 @@ private:
 	void DrawTitleScreen(class ADriftSignalPlayerController* Controller, float RealNow);
 	/** Logo: DRIFT, accent slashes with a short flicker, SIGNAL. Returns the drawn height. */
 	float DrawLogo(float X, float Y, float SizePx, float RealNow);
+	/** A sine line from X0 to X1 that calms to flat from CalmFrom (0..1 along it) and fades out from FadeFrom. */
+	void DrawWaveLine(float X0, float X1, float Y, float Amplitude, float Wavelength, float RealNow, const FLinearColor& Color, float Thickness, float CalmFrom, float FadeFrom);
 	/** Up/down arrows, SELECT, accent ENTER, CONFIRM (or the given words). */
 	void DrawKeyHint(float X, float Y, const TCHAR* Action, const TCHAR* KeyWord, const TCHAR* KeyAction, bool bArrows);
 
@@ -159,5 +187,17 @@ private:
 	void TrackScreenFade(class ADriftSignalPlayerController* Controller, float RealNow);
 	void DrawScreenFade(float RealNow);
 	void DrawSignalTooWeak(UFont* Font, const class ADSSignalZone* Zone, const class UDSSignalSubsystem* Signals);
-	void DrawLastTransmission(UFont* Font, class UDSSignalSubsystem* Signals, float Now);
+	/** Ending screens (DSHUDEnding.cpp): blurred, darkened scene, then the message or the 5/5 screen. */
+	void DrawEndingScreen(class ADriftSignalPlayerController* Controller, float RealNow);
+	void DrawEndingMessage(class ADriftSignalPlayerController* Controller, float Elapsed);
+	void DrawEndingSummary(float Elapsed, float RealNow);
+	/** Sets the blur and returns 0..1 how far the background has gone (blurred and dark). */
+	float UpdateBackgroundBlur(bool bOn);
+
+	/** Depth-of-field blur behind the ending and credits; weight 0 while playing. */
+	UPROPERTY(VisibleAnywhere, Category="Ending")
+	TObjectPtr<class UPostProcessComponent> BlurVolume;
+
+	float BlurAmount = 0.0f;
+	float LastBlurUpdate = -1.0f;
 };

@@ -22,7 +22,9 @@ enum class EDSMenuMode : uint8
 	Pause,
 	Graphics,
 	ResetConfirm,
-	Credits
+	Credits,
+	/** Last transmission locked: the message types out, then the 5/5 screen. Enter moves on. */
+	Ending
 };
 
 /**
@@ -118,6 +120,23 @@ public:
 	void DS_UnlockAll();
 	void DS_Respawn();
 	void DS_Play();
+	/** Same as pressing Enter in a menu (dev console ds.Enter, for checks without a keyboard). */
+	void DS_Enter() { MenuAccept(); }
+
+	/** Seconds the ending takes to darken and blur before the message types out. */
+	UPROPERTY(EditDefaultsOnly, Config, Category="Ending", meta=(ClampMin="0.0"))
+	float EndingFadeSeconds = 2.0f;
+
+	/** Typing speed of the last transmission message. */
+	UPROPERTY(EditDefaultsOnly, Config, Category="Ending", meta=(ClampMin="1.0"))
+	float EndingCharsPerSecond = 25.0f;
+
+	/** 0: the message, 1: the 5/5 screen. */
+	int32 GetEndingPhase() const { return EndingPhase; }
+	/** Real time (unpaused) when the current ending phase began. */
+	float GetEndingPhaseStartedAt() const { return EndingPhaseStartedAt; }
+	/** Seconds from the phase start until the whole message is shown. */
+	float GetEndingMessageSeconds() const;
 
 	/** Shows the credits roll. After the ending it returns to driving; from the title it returns to the title. */
 	void OpenCredits(bool bAfterEnding);
@@ -151,6 +170,12 @@ protected:
 
 	EDSMenuMode MenuMode = EDSMenuMode::Title;
 	bool bCreditsReturnToDriving = false;
+
+	int32 EndingPhase = 0;
+	float EndingPhaseStartedAt = 0.0f;
+	void OpenEnding();
+	void EndingAccept();
+	float RealNow() const;
 
 	/** Title scene in the level (ADSTitleStage), found once; null in levels without one. */
 	TWeakObjectPtr<class ADSTitleStage> TitleStage;
