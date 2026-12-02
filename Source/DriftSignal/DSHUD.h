@@ -95,9 +95,9 @@ public:
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
 	FName BodyLightTypeface;
 
-	/** Accent only: the logo's slashes, the selection arrow, ENTER in hints, the last signal bar. Linear color: (1, 0.12, 0.01) shows as a vivid orange; the earlier (1, 0.36, 0.08) read as peach. */
+	/** Accent only: the logo's slashes, the selection arrow, ENTER in hints, the last signal bar. Linear color; (1, 0.12, 0.01) is a more vivid orange. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
-	FLinearColor MenuAccentColor = FLinearColor(1.0f, 0.12f, 0.01f, 1.0f);
+	FLinearColor MenuAccentColor = FLinearColor(1.0f, 0.36f, 0.08f, 1.0f);
 
 	/** Selected menu line and logo letters. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
@@ -143,7 +143,7 @@ public:
 
 	/** Edge darkening behind the ending screens, 0..1 at the edges. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Ending", meta=(ClampMin="0.0", ClampMax="1.0"))
-	float EndingVignette = 0.55f;
+	float EndingVignette = 0.0f;
 
 	/** Thin wave on the final screen: electric blue. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Ending")

@@ -402,11 +402,80 @@ float ADriftSignalPlayerController::RealNow() const
 	return GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f;
 }
 
-float ADriftSignalPlayerController::GetEndingMessageSeconds() const
+void ADriftSignalPlayerController::GetEndingTypingWindow(float& OutStart, float& OutEnd) const
 {
 	const UDSSignalSubsystem* Signals = GetWorld() != nullptr ? GetWorld()->GetSubsystem<UDSSignalSubsystem>() : nullptr;
+	const float Voice = Signals != nullptr ? Signals->GetEndingVoiceSeconds() : 0.0f;
+	if (Voice > EndingVoiceLeadSeconds + 0.5f)
+	{
+		// The voice starts with the lock; type along with it and finish when it ends.
+		OutStart = EndingVoiceLeadSeconds;
+		OutEnd = Voice;
+		return;
+	}
 	const int32 Chars = Signals != nullptr ? Signals->GetEndingText().ToString().Len() : 0;
-	return EndingFadeSeconds + Chars / FMath::Max(1.0f, EndingCharsPerSecond);
+	OutStart = EndingFadeSeconds;
+	OutEnd = EndingFadeSeconds + Chars / FMath::Max(1.0f, EndingCharsPerSecond);
+}
+
+float ADriftSignalPlayerController::GetEndingMessageSeconds() const
+{
+	float Start = 0.0f;
+	float End = 0.0f;
+	GetEndingTypingWindow(Start, End);
+	return End;
+}
+
+int32 ADriftSignalPlayerController::GetEndingRevealedChars(float Elapsed) const
+{
+	const UDSSignalSubsystem* Signals = GetWorld() != nullptr ? GetWorld()->GetSubsystem<UDSSignalSubsystem>() : nullptr;
+	if (Signals == nullptr)
+	{
+		return 0;
+	}
+	const FString Text = Signals->GetEndingText().ToString();
+	float Start = 0.0f;
+	float End = 0.0f;
+	GetEndingTypingWindow(Start, End);
+	if (Elapsed <= Start)
+	{
+		return 0;
+	}
+	if (Elapsed >= End || End <= Start)
+	{
+		return Text.Len();
+	}
+
+	// Each character costs 1; a full stop, question or exclamation mark, or line break adds the sentence pause,
+	// a comma the comma pause, so the letters hold where a speaker breathes.
+	auto Weight = [this](TCHAR Char)
+	{
+		if (Char == TEXT('.') || Char == TEXT('!') || Char == TEXT('?') || Char == TEXT('\n'))
+		{
+			return 1.0f + EndingSentencePauseChars;
+		}
+		if (Char == TEXT(',') || Char == TEXT(';') || Char == TEXT(':'))
+		{
+			return 1.0f + EndingCommaPauseChars;
+		}
+		return 1.0f;
+	};
+	float Total = 0.0f;
+	for (const TCHAR Char : Text)
+	{
+		Total += Weight(Char);
+	}
+	const float Target = Total * (Elapsed - Start) / (End - Start);
+	float Sum = 0.0f;
+	for (int32 Index = 0; Index < Text.Len(); ++Index)
+	{
+		Sum += Weight(Text[Index]);
+		if (Sum > Target)
+		{
+			return Index;
+		}
+	}
+	return Text.Len();
 }
 
 void ADriftSignalPlayerController::OpenEnding()

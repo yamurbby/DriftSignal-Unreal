@@ -596,3 +596,9 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - Font styles in `FDSHUDText`: Logo, Heavy, Body, Light. `BodyLightTypeface` in the HUD config picks the light weight of a custom body font; without one, Roboto Light.
 - `MenuAccentColor` is now linear (1, 0.12, 0.01), a vivid orange; (1, 0.36, 0.08) showed as peach. This also changes the title's slashes, arrow, and ENTER.
 - Built: succeeded. Seen in PIE through MCP before the last size step: the shared backdrop under the message, and the 5/5 group with rounded glowing bars and the vivid orange (`Saved/MCPShots/ending/06`–`08`). The final sizes (group about 47% of the height) and the thinner wave were built after that and not seen. `ds.ResetSignals` ran after the check.
+
+## 2026-12-02 — 5/5 screen back to its first version; message typed with the voice
+
+- Owner: the first 5/5 screen was better and the purple looked artificial. The 5/5 screen and its background are back to the first version (large layout, square bars, `EndingDarken` 0.62, no vignette, accent orange (1, 0.36, 0.08) as before, which also covers the title). The ending screens still share one backdrop function, `DrawEndingBackdrop`; its vignette (`EndingVignette`) stays in the code at 0 (off). The font styles and rounded-rect helper stay for later use.
+- Owner: the text did not match the voice. The last transmission message now types along with its voice: it starts `EndingVoiceLeadSeconds` (0.3 s) after the lock and finishes when the lock fragment ends (`USoundBase::GetDuration`, stored by `UDSSignalSubsystem` as `GetEndingVoiceSeconds`). Full stops, question and exclamation marks, and line breaks hold for `EndingSentencePauseChars` (8) characters of time, commas for `EndingCommaPauseChars` (4). Without a voice the old fade plus 25 characters per second applies.
+- Built: succeeded. Not seen or heard in PIE; nobody on the coding side has heard whether the letters now land with the words.

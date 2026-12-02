@@ -131,6 +131,20 @@ public:
 	UPROPERTY(EditDefaultsOnly, Config, Category="Ending", meta=(ClampMin="1.0"))
 	float EndingCharsPerSecond = 25.0f;
 
+	/** With a voice on the last transmission: seconds after the lock before the first letter shows (the voice's lead-in). */
+	UPROPERTY(EditDefaultsOnly, Config, Category="Ending", meta=(ClampMin="0.0"))
+	float EndingVoiceLeadSeconds = 0.3f;
+
+	/** Extra typing weight, in characters, for the pause after a full stop and after a comma, so the text waits where the voice pauses. */
+	UPROPERTY(EditDefaultsOnly, Config, Category="Ending", meta=(ClampMin="0.0"))
+	float EndingSentencePauseChars = 8.0f;
+
+	UPROPERTY(EditDefaultsOnly, Config, Category="Ending", meta=(ClampMin="0.0"))
+	float EndingCommaPauseChars = 4.0f;
+
+	/** Characters of the message shown Elapsed seconds into the ending. */
+	int32 GetEndingRevealedChars(float Elapsed) const;
+
 	/** 0: the message, 1: the 5/5 screen. */
 	int32 GetEndingPhase() const { return EndingPhase; }
 	/** Real time (unpaused) when the current ending phase began. */
@@ -174,6 +188,8 @@ protected:
 	int32 EndingPhase = 0;
 	float EndingPhaseStartedAt = 0.0f;
 	void OpenEnding();
+	/** When the message starts and finishes typing, seconds after the lock: the voice's length when there is one, else fade plus characters per second. */
+	void GetEndingTypingWindow(float& OutStart, float& OutEnd) const;
 	void EndingAccept();
 	float RealNow() const;
 

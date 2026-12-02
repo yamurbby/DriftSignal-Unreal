@@ -791,3 +791,7 @@ Canvas colors are linear and shown through the sRGB conversion, so (1, 0.36, 0.0
 In a single MCP script, several `ds.*` console lines run on consecutive frames. `ds.Enter` sent right after `ds.Lock` landed before the controller's Tick had opened the ending, so the screens were skipped; one command per call, with a capture between, steps through them.
 
 The bash tool failed twice on heredocs holding this C++ (an "unexpected EOF while looking for matching quote" before anything ran); the edits went through Python script files in the scratchpad instead.
+
+## 2026-12-02 — Voice-timed typing
+
+Before, typing waited 2 s for the fade and then ran at 25 characters per second, about 8 s for the four lines, while the 8.9 s voice started at the lock, so the text trailed the voice by about 2 s at the start. The reveal is now a share of the voice's length, with pauses weighted on punctuation. The reverted 5/5 code is the `ff71d33` version of `DrawEndingSummary`.

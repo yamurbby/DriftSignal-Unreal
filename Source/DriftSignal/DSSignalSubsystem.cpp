@@ -7,6 +7,7 @@
 #include "DSSignalData.h"
 #include "DriftSignal.h"
 #include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 
 namespace DSSignal
 {
@@ -68,6 +69,7 @@ void UDSSignalSubsystem::NotifyLocked(FName SignalId)
 			const EDSEndingState Next = FDSSignalRules::NoteNewLock(DSSignal::ToEnding(bEndingReady, bEndingDismissed), true);
 			DSSignal::ApplyEnding(Next, bEndingReady, bEndingDismissed);
 			EndingText = Zone->SignalData->TransmissionText;
+			EndingVoiceSeconds = Zone->SignalData->LockFragment != nullptr ? Zone->SignalData->LockFragment->GetDuration() : 0.0f;
 			if (EndingText.IsEmpty())
 			{
 				EndingText = FText::FromString(TEXT("LAST TRANSMISSION — message goes here"));
@@ -242,6 +244,7 @@ void UDSSignalSubsystem::ResetAllSignals()
 	LockedIds.Reset();
 	DSSignal::ApplyEnding(FDSSignalRules::Reset(), bEndingReady, bEndingDismissed);
 	EndingText = FText::GetEmpty();
+	EndingVoiceSeconds = 0.0f;
 	ObservedSignalId = NAME_None;
 	ObservedClarity = 0.0f;
 	UGameplayStatics::DeleteGameInSlot(DSSignal::SaveSlot, DSSignal::SaveUserIndex);

@@ -62,6 +62,8 @@ public:
 
 	bool IsEndingReady() const { return bEndingReady && !bEndingDismissed; }
 	FText GetEndingText() const { return EndingText; }
+	/** Seconds of the last transmission's lock fragment (its voice); 0 when it has none. The message typing follows it. */
+	float GetEndingVoiceSeconds() const { return EndingVoiceSeconds; }
 	void DismissEnding();
 
 	/** Empties the save and turns every beacon back to orange. */
@@ -99,4 +101,5 @@ private:
 	bool bEndingReady = false;
 	bool bEndingDismissed = false;
 	FText EndingText;
+	float EndingVoiceSeconds = 0.0f;
 };
