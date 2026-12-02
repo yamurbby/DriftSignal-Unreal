@@ -41,6 +41,9 @@ private:
 	TArray<float> LayerGains;
 
 	float Duck = 1.0f;
+
+	/** 1 while playing, fades to Settings->EndingShare under the ending screen. */
+	float EndingGain = 1.0f;
 	bool bWarnedOutOfSync = false;
 
 	void StartAllStems();

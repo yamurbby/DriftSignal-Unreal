@@ -561,3 +561,11 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - `WaterRoughness` on the map's builder went from 0.15 to 0.65, above SSR's default `ScreenSpaceReflectionMaxRoughness` 0.6 (`Scene.cpp`). The project does not change that value. Roads keep their SSR.
 - `CrestStrength` went from 0.03 to 0.06, so the wave texture still reads without the reflection.
 - I could not reproduce the blink in PIE (still and slightly turning views were steady), so the fix is not proven. The owner should check from the same spot.
+
+## 2026-12-02 — Start and ending polish, credits
+
+- Owner, 2026-12-02: smoke (10), the sea (11), and the centered signal column (12) are fine in play. Audio (7): the owner remembers nothing wrong; no mix change.
+- The title screen comes up out of black when the level starts (`TitleFadeInSeconds` 1.5) and after Quit to title. TUNE IN fades the scene in from black (`DriveFadeInSeconds` 1.2). Real time, so pause does not stop it. Both are config values on `ADSHUD` in `DefaultGame.ini`.
+- Music fades out under the last transmission ending screen (`EndingShare` 0, `EndingFadeSeconds` 6 in `UDSMusicSettings`; `DA_Music` gets the C++ defaults until it is saved with other values) and comes back after Enter.
+- Credits: a new title option CREDITS (title is now TUNE IN / FREQUENCIES / CREDITS / QUIT) shows a looping credits roll; Enter or Esc goes back. The roll also opens after the ending is dismissed and returns to driving. Text is `CreditsLines` in `DefaultGame.ini` (`#` = heading, empty = gap), taken from `ASSET_REGISTRY.md` for the assets in use.
+- Built `DriftSignalEditor` Win64 Development: succeeded. Not seen in PIE or played.

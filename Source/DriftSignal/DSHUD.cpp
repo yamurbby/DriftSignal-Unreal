@@ -63,11 +63,14 @@ void ADSHUD::DrawHUD()
 		return;
 	}
 
+	const float RealNow = GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f;
 	if (ADriftSignalPlayerController* MenuController = Cast<ADriftSignalPlayerController>(GetOwningPlayerController()))
 	{
+		TrackScreenFade(MenuController, RealNow);
 		if (MenuController->GetMenuMode() != EDSMenuMode::Playing)
 		{
 			DrawMenuOverlay(Font, MenuController);
+			DrawScreenFade(RealNow);
 			return;
 		}
 	}
@@ -264,6 +267,109 @@ void ADSHUD::DrawHUD()
 	}
 	DrawSignalTooWeak(Font, Zone, Signals);
 	DrawLastTransmission(Font, Signals, Now);
+	DrawScreenFade(RealNow);
+}
+
+void ADSHUD::TrackScreenFade(ADriftSignalPlayerController* Controller, float RealNow)
+{
+	const EDSMenuMode Mode = Controller->GetMenuMode();
+	if (Mode == EDSMenuMode::Playing && LastMenuMode == EDSMenuMode::Title)
+	{
+		FadeStartedAt = RealNow;
+		FadeSeconds = DriveFadeInSeconds;
+	}
+	else if (Mode == EDSMenuMode::Title && LastMenuMode != EDSMenuMode::Title && LastMenuMode != EDSMenuMode::Frequencies && LastMenuMode != EDSMenuMode::Credits)
+	{
+		// Quit to title from the pause menu: bring the title up out of black too.
+		FadeStartedAt = RealNow;
+		FadeSeconds = TitleFadeInSeconds;
+	}
+	LastMenuMode = Mode;
+}
+
+void ADSHUD::DrawScreenFade(float RealNow)
+{
+	if (FadeStartedAt < 0.0f || Canvas == nullptr)
+	{
+		return;
+	}
+	const float Elapsed = RealNow - FadeStartedAt;
+	if (FadeSeconds <= KINDA_SMALL_NUMBER || Elapsed >= FadeSeconds)
+	{
+		FadeStartedAt = -1.0f;
+		return;
+	}
+	// Ease out: most of the black lifts early, the last of it slowly.
+	const float Linear = 1.0f - FMath::Clamp(Elapsed / FadeSeconds, 0.0f, 1.0f);
+	const float Alpha = Linear * Linear;
+	DrawRect(FLinearColor(0.0f, 0.0f, 0.0f, Alpha), 0.0f, 0.0f, Canvas->SizeX, Canvas->SizeY);
+}
+
+void ADSHUD::DrawCredits(UFont* Font, float RealNow)
+{
+	if (CreditsStartedAt < 0.0f)
+	{
+		CreditsStartedAt = RealNow;
+	}
+
+	DrawRect(FLinearColor(0.0f, 0.0f, 0.0f, 0.9f), 0.0f, 0.0f, Canvas->SizeX, Canvas->SizeY);
+
+	const float ScreenScale = Canvas->SizeY / 1080.0f;
+	const float HeadingScale = 1.3f;
+	const float BodyScale = 1.1f;
+	float SampleW = 0.0f;
+	float SampleH = 0.0f;
+	GetTextSize(TEXT("Ag"), SampleW, SampleH, Font, BodyScale);
+	const float LineH = SampleH + 10.0f;
+	const float GapH = LineH * 0.8f;
+
+	// Title block, then the configured lines; the whole block scrolls up from the bottom edge and loops.
+	float BlockH = LineH * 3.0f;
+	for (const FString& Entry : CreditsLines)
+	{
+		BlockH += Entry.IsEmpty() ? GapH : LineH;
+	}
+	const float Travel = Canvas->SizeY + BlockH;
+	const float Scrolled = FMath::Fmod((RealNow - CreditsStartedAt) * CreditsScrollSpeed * ScreenScale, Travel);
+	float CursorY = Canvas->SizeY - Scrolled;
+
+	auto DrawCentered = [&](const FString& Text, float Scale, const FLinearColor& Color)
+	{
+		float TextW = 0.0f;
+		float TextH = 0.0f;
+		GetTextSize(Text, TextW, TextH, Font, Scale);
+		if (CursorY > -TextH && CursorY < Canvas->SizeY)
+		{
+			DrawText(Text, Color, (Canvas->SizeX - TextW) * 0.5f, CursorY, Font, Scale, false);
+		}
+	};
+
+	DrawCentered(TEXT("DRIFT//SIGNAL"), 2.2f, SignalColor);
+	CursorY += LineH * 3.0f;
+	for (const FString& Entry : CreditsLines)
+	{
+		if (Entry.IsEmpty())
+		{
+			CursorY += GapH;
+			continue;
+		}
+		if (Entry.StartsWith(TEXT("#")))
+		{
+			DrawCentered(Entry.RightChop(1).TrimStart(), HeadingScale, SignalColor);
+		}
+		else
+		{
+			DrawCentered(Entry, BodyScale, DSHUDColors::Text);
+		}
+		CursorY += LineH;
+	}
+
+	static const FString Hint = TEXT("Enter / Esc");
+	float HintW = 0.0f;
+	float HintH = 0.0f;
+	GetTextSize(Hint, HintW, HintH, Font, 0.9f);
+	const FLinearColor HintColor(DSHUDColors::Text.R, DSHUDColors::Text.G, DSHUDColors::Text.B, 0.45f);
+	DrawText(Hint, HintColor, Canvas->SizeX - HintW - 18.0f, Canvas->SizeY - HintH - 16.0f, Font, 0.9f, false);
 }
 
 void ADSHUD::DrawMenuOverlay(UFont* Font, ADriftSignalPlayerController* Controller)
@@ -274,6 +380,13 @@ void ADSHUD::DrawMenuOverlay(UFont* Font, ADriftSignalPlayerController* Controll
 	}
 
 	const EDSMenuMode Mode = Controller->GetMenuMode();
+	if (Mode == EDSMenuMode::Credits)
+	{
+		DrawCredits(Font, GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f);
+		return;
+	}
+	CreditsStartedAt = -1.0f;
+
 	const float Dim = Mode == EDSMenuMode::Title || Mode == EDSMenuMode::Frequencies ? 0.55f : 0.72f;
 	DrawRect(FLinearColor(0.02f, 0.01f, 0.05f, Dim), 0.0f, 0.0f, Canvas->SizeX, Canvas->SizeY);
 
@@ -314,7 +427,8 @@ void ADSHUD::DrawMenuOverlay(UFont* Font, ADriftSignalPlayerController* Controll
 	{
 		DrawLine(TEXT("TUNE IN"), 1.35f, DSHUDColors::Text, Selected == 0);
 		DrawLine(TEXT("FREQUENCIES"), 1.35f, DSHUDColors::Text, Selected == 1);
-		DrawLine(TEXT("QUIT"), 1.35f, DSHUDColors::Text, Selected == 2);
+		DrawLine(TEXT("CREDITS"), 1.35f, DSHUDColors::Text, Selected == 2);
+		DrawLine(TEXT("QUIT"), 1.35f, DSHUDColors::Text, Selected == 3);
 	}
 	else if (Mode == EDSMenuMode::Frequencies)
 	{
@@ -386,6 +500,10 @@ void ADSHUD::BeginPlay()
 		UE_LOG(LogDriftSignal, Log, TEXT("HUD style %s not found; using UDSHUDStyle defaults."), *StyleAsset.ToString());
 	}
 	Sonar.Build(GetWorld());
+
+	// The level opens on the title screen: bring it up out of black.
+	FadeStartedAt = GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f;
+	FadeSeconds = TitleFadeInSeconds;
 }
 
 const UDSHUDStyle& ADSHUD::GetStyle() const
@@ -503,6 +621,11 @@ void ADSHUD::DrawLastTransmission(UFont* Font, UDSSignalSubsystem* Signals, floa
 		{
 			bEndingDismissed = true;
 			Signals->DismissEnding();
+			// Roll the credits after the last transmission; closing them returns to driving.
+			if (ADriftSignalPlayerController* DSController = Cast<ADriftSignalPlayerController>(Controller))
+			{
+				DSController->OpenCredits(true);
+			}
 		}
 	}
 }

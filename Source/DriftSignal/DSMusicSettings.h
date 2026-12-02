@@ -55,6 +55,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Ducking", meta=(ClampMin="0.0", ClampMax="1.0"))
 	float FragmentShare = 0.3f;
 
+	/** Music level while the last transmission's ending screen is up. 0 fades the music out under it; it comes back after Enter. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Ending", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float EndingShare = 0.0f;
+
+	/** Seconds for the music to fade to EndingShare once the ending is up, and back after it is dismissed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Ending", meta=(ClampMin="0.0"))
+	float EndingFadeSeconds = 6.0f;
+
 	/** Seconds for the ducking to move between levels. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Ducking", meta=(ClampMin="0.0"))
 	float DuckFadeSeconds = 0.8f;

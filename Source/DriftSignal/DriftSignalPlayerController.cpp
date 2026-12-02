@@ -173,8 +173,9 @@ int32 ADriftSignalPlayerController::GetMenuOptionCount() const
 {
 	switch (MenuMode)
 	{
-	case EDSMenuMode::Title: return 3;
+	case EDSMenuMode::Title: return 4;
 	case EDSMenuMode::Frequencies: return 1;
+	case EDSMenuMode::Credits: return 1;
 	case EDSMenuMode::Pause: return 5;
 	case EDSMenuMode::Graphics: return 3;
 	case EDSMenuMode::ResetConfirm: return 2;
@@ -324,6 +325,29 @@ void ADriftSignalPlayerController::CloseMenuToDriving()
 	SetDrivingEnabled(true);
 }
 
+void ADriftSignalPlayerController::OpenCredits(bool bAfterEnding)
+{
+	bCreditsReturnToDriving = bAfterEnding;
+	if (bAfterEnding)
+	{
+		SetDrivingEnabled(false);
+	}
+	MenuMode = EDSMenuMode::Credits;
+	MenuSelection = 0;
+}
+
+void ADriftSignalPlayerController::CloseCredits()
+{
+	if (bCreditsReturnToDriving)
+	{
+		bCreditsReturnToDriving = false;
+		CloseMenuToDriving();
+		return;
+	}
+	MenuMode = EDSMenuMode::Title;
+	MenuSelection = 2;
+}
+
 void ADriftSignalPlayerController::MenuUp()
 {
 	const int32 Count = GetMenuOptionCount();
@@ -359,6 +383,10 @@ void ADriftSignalPlayerController::MenuAccept()
 			MenuMode = EDSMenuMode::Frequencies;
 			MenuSelection = 0;
 		}
+		else if (MenuSelection == 2)
+		{
+			OpenCredits(false);
+		}
 		else
 		{
 			UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false);
@@ -367,6 +395,9 @@ void ADriftSignalPlayerController::MenuAccept()
 	case EDSMenuMode::Frequencies:
 		MenuMode = EDSMenuMode::Title;
 		MenuSelection = 1;
+		break;
+	case EDSMenuMode::Credits:
+		CloseCredits();
 		break;
 	case EDSMenuMode::Pause:
 		if (MenuSelection == 0)
@@ -420,6 +451,9 @@ void ADriftSignalPlayerController::MenuBack()
 	case EDSMenuMode::Frequencies:
 		MenuMode = EDSMenuMode::Title;
 		MenuSelection = 1;
+		break;
+	case EDSMenuMode::Credits:
+		CloseCredits();
 		break;
 	case EDSMenuMode::Graphics:
 	case EDSMenuMode::ResetConfirm:

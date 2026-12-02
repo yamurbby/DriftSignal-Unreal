@@ -21,7 +21,8 @@ enum class EDSMenuMode : uint8
 	Frequencies,
 	Pause,
 	Graphics,
-	ResetConfirm
+	ResetConfirm,
+	Credits
 };
 
 /**
@@ -115,6 +116,9 @@ public:
 	void DS_Respawn();
 	void DS_Play();
 
+	/** Shows the credits roll. After the ending it returns to driving; from the title it returns to the title. */
+	void OpenCredits(bool bAfterEnding);
+
 protected:
 
 	/** Pawn setup */
@@ -143,6 +147,8 @@ protected:
 	void PlaceCar(const FVector& Location, const FRotator& Rotation);
 
 	EDSMenuMode MenuMode = EDSMenuMode::Title;
+	bool bCreditsReturnToDriving = false;
+	void CloseCredits();
 	int32 MenuSelection = 0;
 
 	UPROPERTY()

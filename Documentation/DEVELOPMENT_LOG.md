@@ -751,3 +751,13 @@ Once the apron no longer covered it, the sea showed the six-wave sum at full str
 ## 2026-11-30 — Checking the sea blink
 
 The owner's video had five single-frame drops of 5–13 luma in the horizon band (rows 630–690) in 123 frames. After the roughness change, the same hill view (car at −150, 180, 29 m, yaw −90) was recorded at 30 fps with ffmpeg `gdigrab` on the editor window. Measured only over the part of the game the chat window did not cover, the band held at 50.26 in all 355 frames, with no single-frame drops, standing and with a scripted throttle; the car barely moved in the second run. With SSR on or off (`r.SSR.Quality 0`) the band was identical, so SSR no longer touches the sea. `gdigrab` with a window title captures whatever covers that screen area, so the first measurement was taken over the chat window and was invalid. The recordings were deleted because they contained the chat.
+
+## 2026-12-02 — Fades, ending music, credits
+
+The fade is drawn by the HUD, not a camera fade, because the title is a HUD overlay and the HUD already knows the menu mode. It watches the mode change from Title to Playing instead of adding a call in the controller. It runs on `UWorld::GetRealTimeSeconds` so it does not stall if the game is paused.
+
+The credits lines use the `.` config prefix. With `+` an entry is only added when it is not already in the array, so repeated empty lines (the gaps) would have collapsed into one.
+
+After the ending's Enter, the HUD opens the credits through the controller, which turns driving off. The same Enter press does not also close the credits: the menu context is added while Enter is down, and Enhanced Input's `FModifyContextOptions::bIgnoreAllPressedKeysUntilRelease` defaults to true. Not checked in PIE.
+
+The "GAME" credit is the git user name; the owner may want a different name there.

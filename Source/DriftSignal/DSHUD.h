@@ -6,6 +6,7 @@
 #include "GameFramework/HUD.h"
 #include "DSHUDDial.h"
 #include "DSHUDSonar.h"
+#include "DriftSignalPlayerController.h"
 #include "DSHUD.generated.h"
 
 /**
@@ -54,10 +55,34 @@ public:
 	UPROPERTY(Config, EditDefaultsOnly, Category="Corners")
 	FSoftObjectPath StyleAsset = FSoftObjectPath(TEXT("/Game/DriftSignal/DA_HUD.DA_HUD"));
 
+	/** Seconds the title screen takes to come up out of black when the level starts. 0: no fade. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Screen Fade", meta=(ClampMin="0.0"))
+	float TitleFadeInSeconds = 1.5f;
+
+	/** Seconds from black to the scene after TUNE IN. 0: no fade. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Screen Fade", meta=(ClampMin="0.0"))
+	float DriveFadeInSeconds = 1.2f;
+
+	/** Credits roll text, one entry per line. A line starting with '#' is a heading; an empty line is a gap. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Credits")
+	TArray<FString> CreditsLines;
+
+	/** Credits roll speed, in pixels per second at 1080 lines (scaled with the screen height). */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Credits", meta=(ClampMin="1.0"))
+	float CreditsScrollSpeed = 45.0f;
+
 	virtual void BeginPlay() override;
 	virtual void DrawHUD() override;
 
 private:
+
+	/** Real time (unpaused) when the current fade from black started; negative when none runs. */
+	float FadeStartedAt = -1.0f;
+	float FadeSeconds = 0.0f;
+	EDSMenuMode LastMenuMode = EDSMenuMode::Title;
+
+	/** Real time when the credits roll started; negative while it is not shown. */
+	float CreditsStartedAt = -1.0f;
 
 	float LockMessageEndsAt = -1.0f;
 	float DriftFlashEndsAt = -1.0f;
@@ -76,6 +101,9 @@ private:
 	const class UDSHUDStyle& GetStyle() const;
 
 	void DrawMenuOverlay(UFont* Font, class ADriftSignalPlayerController* Controller);
+	void DrawCredits(UFont* Font, float RealNow);
+	void TrackScreenFade(class ADriftSignalPlayerController* Controller, float RealNow);
+	void DrawScreenFade(float RealNow);
 	void DrawSignalTooWeak(UFont* Font, const class ADSSignalZone* Zone, const class UDSSignalSubsystem* Signals);
 	void DrawLastTransmission(UFont* Font, class UDSSignalSubsystem* Signals, float Now);
 };
