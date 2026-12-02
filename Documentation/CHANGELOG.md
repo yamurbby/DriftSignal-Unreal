@@ -613,3 +613,8 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - Logo weight: the Roboto fallback typeface for the logo was "BoldItalic", which Roboto does not have (its names are "Regular", "Bold", "Italic", "Bold Italic", "Light"), so the logo and the 5/5 count had dropped to Regular since the font-style change. Back to "Bold". The title wave has a 1.5 px floor so its thin end does not break into dashes in small windows. Built after the credits check; not seen.
 - After the roll the title came back (seen, with the blur still clearing).
 - Credits closing line: "Thanks for tuning in." (owner, 2026-12-02), matching TUNE IN on the title. Set in `DA_Credits` through MCP and saved; the C++ default in `UDSCreditsData` changed to the same text but was not built (the editor was open).
+
+## 2026-12-02 — Car underglow
+
+- `ADSVehiclePawn::UnderglowLight`: a shadowless rect light under the body, facing the ground, blue. Static; it does not react to signals (owner). Values on `BP_DS_SportsCar`, set through MCP and saved: intensity 1100 (unitless), color (0.04, 0.24, 1), attenuation 520 cm, source 220 × 420 cm, 32 cm above the mesh origin. The C++ defaults (40 unitless, lighter blue) were too weak to see.
+- Built: succeeded. Seen in PIE through MCP on the title stage: a blue pool under and around the car (`Saved/MCPShots/underglow/04_wide.png`). Not seen: while driving and drifting, Low quality, cost on the RTX 3050.

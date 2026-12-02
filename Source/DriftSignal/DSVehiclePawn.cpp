@@ -11,6 +11,7 @@
 #include "ChaosVehicleWheel.h"
 #include "DriftSignal.h"
 #include "Components/PointLightComponent.h"
+#include "Components/RectLightComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 
 ADSVehiclePawn::ADSVehiclePawn()
@@ -30,6 +31,19 @@ ADSVehiclePawn::ADSVehiclePawn()
 	CarFillLight->SetCastShadows(false);
 	CarFillLight->SetIntensity(0.0f);
 	CarFillLight->SetLightingChannels(false, true, false);
+
+	// Rect lights emit along +X; pitched -90 they face down, with SourceHeight along the car and SourceWidth across it.
+	UnderglowLight = CreateDefaultSubobject<URectLightComponent>(TEXT("UnderglowLight"));
+	UnderglowLight->SetupAttachment(GetMesh());
+	UnderglowLight->SetRelativeLocation(FVector(0.0f, 0.0f, 20.0f));
+	UnderglowLight->SetRelativeRotation(FRotator(-90.0f, 0.0f, 0.0f));
+	UnderglowLight->SetMobility(EComponentMobility::Movable);
+	UnderglowLight->SetCastShadows(false);
+	UnderglowLight->SetLightColor(FLinearColor(0.08f, 0.35f, 1.0f));
+	UnderglowLight->SetIntensity(40.0f);
+	UnderglowLight->SetAttenuationRadius(350.0f);
+	UnderglowLight->SetSourceWidth(170.0f);
+	UnderglowLight->SetSourceHeight(380.0f);
 }
 
 void ADSVehiclePawn::DoResetVehicle()

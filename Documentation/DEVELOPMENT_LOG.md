@@ -801,3 +801,7 @@ Before, typing waited 2 s for the fade and then ran at 25 characters per second,
 The credits text moved into a data asset rather than an ini list: the owner wants to edit it later, and the names carry ğ, Ö, ü, which an ini without a BOM may not read as UTF-8. The C++ defaults spell them with `\u` escapes so the source stays ASCII. The asset was created through MCP `DataAssetTools.create` and saved; its defaults came from the class constructor.
 
 The 5/5 screen had no minimum time, so the Enter that moved off the message, pressed twice, went straight on to the credits. The hold and grace times fix that without auto-advancing anything.
+
+## 2026-12-02 — Underglow
+
+At 40 unitless the light did not show at all; 3000 showed a white pool, because the blue clipped to white under the fixed exposure; 700 to 1100 keeps it blue. Through MCP `set_properties`, `LightColor` (an FColor) takes 0..1 floats in lowercase `r`, `g`, `b`, `a`; uppercase 0..255 keys were read as white. The Blueprint's inherited component is reachable as `Default__BP_DS_SportsCar_C.UnderglowLight`.

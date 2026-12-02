@@ -38,7 +38,7 @@ Out (for now): garage, customization, multiple cars, highway, replay, PCG, World
 - Base vehicle: Chaos Vehicles (`ChaosVehicles` plugin/module). Extend the template's wheeled vehicle pawn rather than rewriting physics.
 - Prefix: `DS` for all project C++ types.
 - Current gameplay classes (details in `Documentation/TECHNICAL_ARCHITECTURE.md`):
-  - `ADSVehiclePawn` — sports-car subclass. Owns tuning, `UDSDriftComponent`, `UDSDriftAssistComponent`, and `CarFillLight` (point light on the chase camera arm, lighting channel 1 only; values on `BP_DS_SportsCar`).
+  - `ADSVehiclePawn` — sports-car subclass. Owns tuning, `UDSDriftComponent`, `UDSDriftAssistComponent`, `CarFillLight` (point light on the chase camera arm, lighting channel 1 only; values on `BP_DS_SportsCar`), and `UnderglowLight` (static blue shadowless rect light under the body; values on `BP_DS_SportsCar`).
   - `UDSVehicleTuning` — data asset. Do not change saved tuning numbers unless the owner asks.
   - `UDSRecoveryComponent` (on the pawn) — respawn on the nearest road (`ADSGrayboxBuilder::FindNearestRoadPoint`) after a flip (`FlipUpDot`, `FlipSeconds`), a fall below `FallBelowZMeters` (the sea), R (`RespawnKey`), or Backspace (template reset, `DoResetVehicle` overridden). Values in `UDSVehicleTuning`, category Recovery. The template timer flip check is off in `ADSVehiclePawn`.
   - `UDSSkidMarkComponent` (on the pawn) — rubber strips behind the rear wheels while drifting: one world-space instanced mesh per rear wheel (thin engine cube; the engine Plane showed its culled side), ring buffer, values in `UDSDriftFXSettings` (`DA_DriftFX`). Lift must clear the Fab surface tiles (pads sit 3.4 cm above the collision).

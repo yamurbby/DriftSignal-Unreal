@@ -7,6 +7,7 @@
 #include "DSVehiclePawn.generated.h"
 
 class UPointLightComponent;
+class URectLightComponent;
 
 class UDSVehicleTuning;
 class UDSDriftComponent;
@@ -72,6 +73,11 @@ public:
 	 *  Lighting channel 1 only: give the car's meshes channel 1 so it lights nothing else. Off (0) until the Blueprint sets it. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
 	TObjectPtr<UPointLightComponent> CarFillLight;
+
+	/** Blue underglow: a shadowless rect light under the body, facing the ground, the size of the car's footprint.
+	 *  Static (owner, 2026-12-02: it does not react to signals). Color, intensity, size, and height are set on the Blueprint. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="DriftSignal")
+	TObjectPtr<URectLightComponent> UnderglowLight;
 
 private:
 
