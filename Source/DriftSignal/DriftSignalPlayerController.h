@@ -142,6 +142,17 @@ public:
 	UPROPERTY(EditDefaultsOnly, Config, Category="Ending", meta=(ClampMin="0.0"))
 	float EndingCommaPauseChars = 4.0f;
 
+	/** The 5/5 screen stays at least this long; Enter before it is ignored, so a quick double press cannot skip it. */
+	UPROPERTY(EditDefaultsOnly, Config, Category="Ending", meta=(ClampMin="0.0"))
+	float EndingSummaryHoldSeconds = 4.0f;
+
+	/** Enter is ignored this long after any ending screen or the credits open (a press meant for the screen before). */
+	UPROPERTY(EditDefaultsOnly, Config, Category="Ending", meta=(ClampMin="0.0"))
+	float EndingInputGraceSeconds = 0.6f;
+
+	/** The credits roll has left the screen: back to the title. */
+	void FinishCredits();
+
 	/** Characters of the message shown Elapsed seconds into the ending. */
 	int32 GetEndingRevealedChars(float Elapsed) const;
 

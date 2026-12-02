@@ -22,7 +22,9 @@ void FDSHUDText::Load(const FSoftObjectPath& DisplayFontPath, const FSoftObjectP
 	DisplayFont = Display != nullptr ? Display : Fallback;
 	BodyFont = Body != nullptr ? Body : Fallback;
 	// A typeface name only applies to the font it was written for; the fallback uses Roboto's names.
-	DisplayTypefaceName = Display != nullptr ? DisplayTypeface : FName(TEXT("BoldItalic"));
+	// Roboto's typefaces are "Regular", "Bold", "Italic", "Bold Italic", "Light"; an unknown name falls back to Regular.
+	// The logo uses Bold, the upright weight the owner approved on the title.
+	DisplayTypefaceName = Display != nullptr ? DisplayTypeface : FName(TEXT("Bold"));
 	HeavyTypefaceName = Display != nullptr ? DisplayTypeface : FName(TEXT("Bold"));
 	BodyTypefaceName = Body != nullptr ? BodyTypeface : FName(TEXT("Regular"));
 	LightTypefaceName = Body != nullptr ? (BodyLightTypeface.IsNone() ? BodyTypeface : BodyLightTypeface) : FName(TEXT("Light"));

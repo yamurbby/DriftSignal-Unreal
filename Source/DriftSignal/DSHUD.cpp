@@ -9,6 +9,7 @@
 #include "DSSignalZone.h"
 #include "DSVehiclePawn.h"
 #include "DSHUDStyle.h"
+#include "DSCreditsData.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -294,7 +295,7 @@ void ADSHUD::TrackScreenFade(ADriftSignalPlayerController* Controller, float Rea
 		FadeStartedAt = RealNow;
 		FadeSeconds = DriveFadeInSeconds;
 	}
-	else if (Mode == EDSMenuMode::Title && LastMenuMode != EDSMenuMode::Title && LastMenuMode != EDSMenuMode::Frequencies && LastMenuMode != EDSMenuMode::Credits)
+	else if (Mode == EDSMenuMode::Title && LastMenuMode != EDSMenuMode::Title && LastMenuMode != EDSMenuMode::Frequencies)
 	{
 		// Quit to title from the pause menu: bring the title up out of black too.
 		FadeStartedAt = RealNow;
@@ -321,73 +322,6 @@ void ADSHUD::DrawScreenFade(float RealNow)
 	DrawRect(FLinearColor(0.0f, 0.0f, 0.0f, Alpha), 0.0f, 0.0f, Canvas->SizeX, Canvas->SizeY);
 }
 
-void ADSHUD::DrawCredits(UFont* Font, float RealNow)
-{
-	if (CreditsStartedAt < 0.0f)
-	{
-		CreditsStartedAt = RealNow;
-	}
-
-	DrawRect(FLinearColor(0.0f, 0.0f, 0.0f, 0.9f), 0.0f, 0.0f, Canvas->SizeX, Canvas->SizeY);
-
-	const float ScreenScale = Canvas->SizeY / 1080.0f;
-	const float HeadingScale = 1.3f;
-	const float BodyScale = 1.1f;
-	float SampleW = 0.0f;
-	float SampleH = 0.0f;
-	GetTextSize(TEXT("Ag"), SampleW, SampleH, Font, BodyScale);
-	const float LineH = SampleH + 10.0f;
-	const float GapH = LineH * 0.8f;
-
-	// Title block, then the configured lines; the whole block scrolls up from the bottom edge and loops.
-	float BlockH = LineH * 3.0f;
-	for (const FString& Entry : CreditsLines)
-	{
-		BlockH += Entry.IsEmpty() ? GapH : LineH;
-	}
-	const float Travel = Canvas->SizeY + BlockH;
-	const float Scrolled = FMath::Fmod((RealNow - CreditsStartedAt) * CreditsScrollSpeed * ScreenScale, Travel);
-	float CursorY = Canvas->SizeY - Scrolled;
-
-	auto DrawCentered = [&](const FString& Text, float Scale, const FLinearColor& Color)
-	{
-		float TextW = 0.0f;
-		float TextH = 0.0f;
-		GetTextSize(Text, TextW, TextH, Font, Scale);
-		if (CursorY > -TextH && CursorY < Canvas->SizeY)
-		{
-			DrawText(Text, Color, (Canvas->SizeX - TextW) * 0.5f, CursorY, Font, Scale, false);
-		}
-	};
-
-	DrawCentered(TEXT("DRIFT//SIGNAL"), 2.2f, SignalColor);
-	CursorY += LineH * 3.0f;
-	for (const FString& Entry : CreditsLines)
-	{
-		if (Entry.IsEmpty())
-		{
-			CursorY += GapH;
-			continue;
-		}
-		if (Entry.StartsWith(TEXT("#")))
-		{
-			DrawCentered(Entry.RightChop(1).TrimStart(), HeadingScale, SignalColor);
-		}
-		else
-		{
-			DrawCentered(Entry, BodyScale, DSHUDColors::Text);
-		}
-		CursorY += LineH;
-	}
-
-	static const FString Hint = TEXT("Enter / Esc");
-	float HintW = 0.0f;
-	float HintH = 0.0f;
-	GetTextSize(Hint, HintW, HintH, Font, 0.9f);
-	const FLinearColor HintColor(DSHUDColors::Text.R, DSHUDColors::Text.G, DSHUDColors::Text.B, 0.45f);
-	DrawText(Hint, HintColor, Canvas->SizeX - HintW - 18.0f, Canvas->SizeY - HintH - 16.0f, Font, 0.9f, false);
-}
-
 void ADSHUD::DrawMenuOverlay(UFont* Font, ADriftSignalPlayerController* Controller)
 {
 	if (Font == nullptr || Controller == nullptr || Canvas == nullptr)
@@ -398,8 +332,7 @@ void ADSHUD::DrawMenuOverlay(UFont* Font, ADriftSignalPlayerController* Controll
 	const EDSMenuMode Mode = Controller->GetMenuMode();
 	if (Mode == EDSMenuMode::Credits)
 	{
-		UpdateBackgroundBlur(true);
-		DrawCredits(Font, GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f);
+		DrawCredits(Controller, GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f);
 		return;
 	}
 	CreditsStartedAt = -1.0f;
@@ -531,6 +464,11 @@ void ADSHUD::BeginPlay()
 	}
 	Sonar.Build(GetWorld());
 	MenuText.Load(DisplayFont, BodyFont, DisplayTypeface, BodyTypeface, BodyLightTypeface);
+	Credits = Cast<UDSCreditsData>(CreditsAsset.TryLoad());
+	if (Credits == nullptr)
+	{
+		UE_LOG(LogDriftSignal, Log, TEXT("Credits %s not found; using UDSCreditsData defaults."), *CreditsAsset.ToString());
+	}
 
 	// The level opens on the title screen: bring it up out of black.
 	FadeStartedAt = GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f;

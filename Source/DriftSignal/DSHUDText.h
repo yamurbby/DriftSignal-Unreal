@@ -11,7 +11,7 @@ class UObject;
 /** Which slot and weight a line uses. Logo and Heavy use the display font; Body and Light the body font. */
 enum class EDSTextStyle : uint8
 {
-	Logo,	// display font, its typeface (fallback Roboto BoldItalic)
+	Logo,	// display font, its typeface (fallback Roboto Bold)
 	Heavy,	// display font, upright (fallback Roboto Bold)
 	Body,	// body font (fallback Roboto Regular)
 	Light	// body font, light typeface (fallback Roboto Light)

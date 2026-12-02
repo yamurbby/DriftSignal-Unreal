@@ -31,30 +31,32 @@ namespace DSTitleLayout
 	constexpr float GlitchBurst = 0.14f;
 }
 
-float ADSHUD::DrawLogo(float X, float Y, float SizePx, float RealNow)
+float ADSHUD::DrawLogo(float X, float Y, float SizePx, float RealNow, float Alpha)
 {
 	const float S = Canvas->ClipY / 1080.0f;
 	const FSlateFontInfo Font = MenuText.Make(true, SizePx, S, 20);
 
-	const FVector2D Drift = MenuText.Draw(Canvas, TEXT("DRIFT"), Font, X, Y, MenuTextColor);
+	FLinearColor Letters = MenuTextColor;
+	Letters.A *= Alpha;
+	const FVector2D Drift = MenuText.Draw(Canvas, TEXT("DRIFT"), Font, X, Y, Letters);
 
 	// Slashes: steady with a faint shimmer, and a short jittered burst every few seconds.
 	const float Cycle = FMath::Fmod(RealNow, DSTitleLayout::GlitchPeriod);
 	const bool bBurst = Cycle < DSTitleLayout::GlitchBurst;
 	FLinearColor Slash = MenuAccentColor;
-	Slash.A *= 0.9f + 0.1f * FMath::Sin(RealNow * 7.0f);
+	Slash.A *= (0.9f + 0.1f * FMath::Sin(RealNow * 7.0f)) * Alpha;
 	float JitterX = 0.0f;
 	if (bBurst)
 	{
 		JitterX = FMath::Sin(RealNow * 97.0f) * 4.0f * S;
 		FLinearColor Ghost = MenuLineColor;
-		Ghost.A = 0.55f;
+		Ghost.A = 0.55f * Alpha;
 		MenuText.Draw(Canvas, TEXT("//"), Font, X + Drift.X - JitterX * 1.5f, Y, Ghost);
 		Slash.A *= 0.6f;
 	}
 	const FVector2D Slashes = MenuText.Draw(Canvas, TEXT("//"), Font, X + Drift.X + JitterX, Y, Slash);
 
-	const FVector2D Signal = MenuText.Draw(Canvas, TEXT("SIGNAL"), Font, X + Drift.X + Slashes.X, Y, MenuTextColor);
+	const FVector2D Signal = MenuText.Draw(Canvas, TEXT("SIGNAL"), Font, X + Drift.X + Slashes.X, Y, Letters);
 	return FMath::Max3(Drift.Y, Slashes.Y, Signal.Y);
 }
 
@@ -166,7 +168,7 @@ void ADSHUD::DrawTitleScreen(ADriftSignalPlayerController* Controller, float Rea
 
 	// Wave along the bottom, drifting slowly. Its height eases to nothing on the way right, so it settles into a
 	// flat line, which then fades out.
-	DrawWaveLine(FrameX * S, LineEndX * S, WaveY * S, 11.0f * S, 52.0f * S, RealNow, MenuLineColor, 1.4f * S, 0.45f, 0.8f);
+	DrawWaveLine(FrameX * S, LineEndX * S, WaveY * S, 11.0f * S, 52.0f * S, RealNow, MenuLineColor, FMath::Max(1.5f, 1.4f * S), 0.45f, 0.8f);
 
 	// Radio line, logo, tagline.
 	MenuText.Draw(Canvas, TitleRadioLine, SmallFont, (TextX + 18.0f) * S, RadioLineY * S, MenuMutedColor);

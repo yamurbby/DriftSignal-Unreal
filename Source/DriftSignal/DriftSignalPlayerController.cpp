@@ -491,6 +491,10 @@ void ADriftSignalPlayerController::OpenEnding()
 void ADriftSignalPlayerController::EndingAccept()
 {
 	const float Elapsed = RealNow() - EndingPhaseStartedAt;
+	if (Elapsed < EndingInputGraceSeconds)
+	{
+		return;
+	}
 	if (EndingPhase == 0)
 	{
 		if (Elapsed < GetEndingMessageSeconds())
@@ -503,6 +507,10 @@ void ADriftSignalPlayerController::EndingAccept()
 		EndingPhaseStartedAt = RealNow();
 		return;
 	}
+	if (Elapsed < EndingSummaryHoldSeconds)
+	{
+		return;
+	}
 
 	if (UDSSignalSubsystem* Signals = GetWorld() != nullptr ? GetWorld()->GetSubsystem<UDSSignalSubsystem>() : nullptr)
 	{
@@ -513,25 +521,30 @@ void ADriftSignalPlayerController::EndingAccept()
 
 void ADriftSignalPlayerController::OpenCredits(bool bAfterEnding)
 {
-	bCreditsReturnToDriving = bAfterEnding;
-	if (bAfterEnding)
-	{
-		SetDrivingEnabled(false);
-	}
+	bCreditsReturnToDriving = false;
+	(void)bAfterEnding;
+	SetDrivingEnabled(false);
 	MenuMode = EDSMenuMode::Credits;
 	MenuSelection = 0;
+	EndingPhaseStartedAt = RealNow();
 }
 
 void ADriftSignalPlayerController::CloseCredits()
 {
-	if (bCreditsReturnToDriving)
+	// Enter or Esc skips the roll; a press left over from the 5/5 screen does not.
+	if (RealNow() - EndingPhaseStartedAt < EndingInputGraceSeconds)
 	{
-		bCreditsReturnToDriving = false;
-		CloseMenuToDriving();
 		return;
 	}
-	MenuMode = EDSMenuMode::Title;
-	MenuSelection = 0;
+	FinishCredits();
+}
+
+void ADriftSignalPlayerController::FinishCredits()
+{
+	if (MenuMode == EDSMenuMode::Credits)
+	{
+		OpenTitle();
+	}
 }
 
 void ADriftSignalPlayerController::MenuUp()

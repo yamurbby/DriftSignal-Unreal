@@ -22,7 +22,7 @@ namespace DSEndingLayout
 	constexpr float BarPitch = 69.0f;
 	constexpr float BarFirstHeight = 50.0f;
 	constexpr float BarHeightStep = 35.0f;
-	constexpr float BarFadeSeconds = 0.25f;
+	constexpr float BarFadeSeconds = 0.4f;
 	constexpr float CountY = 440.0f;
 	constexpr float CountSize = 170.0f;
 	constexpr float WordY = 640.0f;
@@ -31,7 +31,7 @@ namespace DSEndingLayout
 	constexpr float WaveWidthShare = 0.56f;
 	constexpr float QuietY = 860.0f;
 	constexpr float QuietSize = 30.0f;
-	constexpr float TextFadeSeconds = 0.8f;
+	constexpr float TextFadeSeconds = 1.2f;
 }
 
 float ADSHUD::UpdateBackgroundBlur(bool bOn)
@@ -101,7 +101,7 @@ void ADSHUD::DrawEndingScreen(ADriftSignalPlayerController* Controller, float Re
 	}
 	else
 	{
-		DrawEndingSummary(Elapsed, RealNow);
+		DrawEndingSummary(Elapsed, RealNow, Controller->EndingSummaryHoldSeconds);
 	}
 }
 
@@ -178,7 +178,7 @@ void ADSHUD::DrawEndingMessage(ADriftSignalPlayerController* Controller, float E
 	}
 }
 
-void ADSHUD::DrawEndingSummary(float Elapsed, float RealNow)
+void ADSHUD::DrawEndingSummary(float Elapsed, float RealNow, float HintAt)
 {
 	using namespace DSEndingLayout;
 	const float S = Canvas->ClipY / 1080.0f;
@@ -247,7 +247,8 @@ void ADSHUD::DrawEndingSummary(float Elapsed, float RealNow)
 
 	DrawCentered(EndingQuietLine, MenuText.Make(false, QuietSize, S, 10), QuietY * S, Faded(MenuMutedColor));
 
-	if (Elapsed >= FirstBarAt + Total * EndingBarStepSeconds)
+	// The hint shows once Enter is taken (the controller holds this screen for EndingSummaryHoldSeconds).
+	if (Elapsed >= FMath::Max(HintAt, FirstBarAt + Total * EndingBarStepSeconds))
 	{
 		DrawKeyHint(HintX * S, HintY * S, TEXT(""), TEXT("ENTER"), TEXT("CONTINUE"), false);
 	}

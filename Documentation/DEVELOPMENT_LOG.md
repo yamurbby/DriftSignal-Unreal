@@ -795,3 +795,9 @@ The bash tool failed twice on heredocs holding this C++ (an "unexpected EOF whil
 ## 2026-12-02 — Voice-timed typing
 
 Before, typing waited 2 s for the fade and then ran at 25 characters per second, about 8 s for the four lines, while the 8.9 s voice started at the lock, so the text trailed the voice by about 2 s at the start. The reveal is now a share of the voice's length, with pauses weighted on punctuation. The reverted 5/5 code is the `ff71d33` version of `DrawEndingSummary`.
+
+## 2026-12-02 — Credits
+
+The credits text moved into a data asset rather than an ini list: the owner wants to edit it later, and the names carry ğ, Ö, ü, which an ini without a BOM may not read as UTF-8. The C++ defaults spell them with `\u` escapes so the source stays ASCII. The asset was created through MCP `DataAssetTools.create` and saved; its defaults came from the class constructor.
+
+The 5/5 screen had no minimum time, so the Enter that moved off the message, pressed twice, went straight on to the credits. The hold and grace times fix that without auto-advancing anything.

@@ -65,13 +65,25 @@ public:
 	UPROPERTY(Config, EditDefaultsOnly, Category="Screen Fade", meta=(ClampMin="0.0"))
 	float DriveFadeInSeconds = 1.2f;
 
-	/** Credits roll text, one entry per line. A line starting with '#' is a heading; an empty line is a gap. */
+	/** Credits text (UDSCreditsData). Missing: the class defaults. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Credits")
-	TArray<FString> CreditsLines;
+	FSoftObjectPath CreditsAsset = FSoftObjectPath(TEXT("/Game/DriftSignal/DA_Credits.DA_Credits"));
 
 	/** Credits roll speed, in pixels per second at 1080 lines (scaled with the screen height). */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Credits", meta=(ClampMin="1.0"))
-	float CreditsScrollSpeed = 45.0f;
+	float CreditsScrollSpeed = 40.0f;
+
+	/** Seconds the credits stand still in their designed place before they start to roll. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Credits", meta=(ClampMin="0.0"))
+	float CreditsHoldSeconds = 4.0f;
+
+	/** Small headings above each credit. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Credits")
+	FLinearColor CreditsHeadingColor = FLinearColor(0.17f, 0.32f, 0.78f, 1.0f);
+
+	/** "Thanks for listening." and its glow. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Credits")
+	FLinearColor CreditsClosingColor = FLinearColor(0.55f, 0.72f, 1.0f, 1.0f);
 
 	// Menu screens (title, frequencies, later ending and credits). Fonts change here only.
 
@@ -83,7 +95,7 @@ public:
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
 	FSoftObjectPath BodyFont;
 
-	/** Typeface inside DisplayFont (for example Bold). Ignored when DisplayFont is empty (Roboto BoldItalic is used). */
+	/** Typeface inside DisplayFont (for example Bold). Ignored when DisplayFont is empty (Roboto Bold is used). */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
 	FName DisplayTypeface;
 
@@ -151,7 +163,7 @@ public:
 
 	/** Seconds between signal bars lighting up on the 5/5 screen. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Ending", meta=(ClampMin="0.0"))
-	float EndingBarStepSeconds = 0.35f;
+	float EndingBarStepSeconds = 0.55f;
 
 	ADSHUD();
 
@@ -187,7 +199,7 @@ private:
 	/** Title and frequencies screen (DSHUDTitle.cpp). */
 	void DrawTitleScreen(class ADriftSignalPlayerController* Controller, float RealNow);
 	/** Logo: DRIFT, accent slashes with a short flicker, SIGNAL. Returns the drawn height. */
-	float DrawLogo(float X, float Y, float SizePx, float RealNow);
+	float DrawLogo(float X, float Y, float SizePx, float RealNow, float Alpha = 1.0f);
 	/** A sine line from X0 to X1 that calms to flat from CalmFrom (0..1 along it) and fades out from FadeFrom. */
 	void DrawWaveLine(float X0, float X1, float Y, float Amplitude, float Wavelength, float RealNow, const FLinearColor& Color, float Thickness, float CalmFrom, float FadeFrom, float FadeInTo = 0.0f);
 	/** Up/down arrows, SELECT, accent ENTER, CONFIRM (or the given words). */
@@ -195,14 +207,20 @@ private:
 
 	FDSHUDText MenuText;
 	FDSHUDCanvasBatch MenuBatch;
-	void DrawCredits(UFont* Font, float RealNow);
+	/** Two-column credits over the ending backdrop (DSHUDCredits.cpp). Rolls up after a hold; when it has left the screen, the controller returns to the title. */
+	void DrawCredits(class ADriftSignalPlayerController* Controller, float RealNow);
+	/** DrawLogo centred on the screen at Y. Returns the drawn height. */
+	float DrawLogoCentered(float Y, float SizePx, float RealNow, float Alpha);
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UDSCreditsData> Credits;
 	void TrackScreenFade(class ADriftSignalPlayerController* Controller, float RealNow);
 	void DrawScreenFade(float RealNow);
 	void DrawSignalTooWeak(UFont* Font, const class ADSSignalZone* Zone, const class UDSSignalSubsystem* Signals);
 	/** Ending screens (DSHUDEnding.cpp): blurred, darkened scene, then the message or the 5/5 screen. */
 	void DrawEndingScreen(class ADriftSignalPlayerController* Controller, float RealNow);
 	void DrawEndingMessage(class ADriftSignalPlayerController* Controller, float Elapsed);
-	void DrawEndingSummary(float Elapsed, float RealNow);
+	void DrawEndingSummary(float Elapsed, float RealNow, float HintAt);
 	/** The one backdrop of every ending screen: depth-of-field blur, dark purple layer, vignette. Returns 0..1 how far it has come in. */
 	float DrawEndingBackdrop(bool bOn);
 	/** Sets the blur and returns 0..1 how far the background has gone (blurred and dark). */
