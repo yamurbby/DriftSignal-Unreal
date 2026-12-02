@@ -805,3 +805,7 @@ The 5/5 screen had no minimum time, so the Enter that moved off the message, pre
 ## 2026-12-02 — Underglow
 
 At 40 unitless the light did not show at all; 3000 showed a white pool, because the blue clipped to white under the fixed exposure; 700 to 1100 keeps it blue. Through MCP `set_properties`, `LightColor` (an FColor) takes 0..1 floats in lowercase `r`, `g`, `b`, `a`; uppercase 0..255 keys were read as white. The Blueprint's inherited component is reachable as `Default__BP_DS_SportsCar_C.UnderglowLight`.
+
+## 2026-12-02 — Livery by projection
+
+The template body has no UV layout made for a wrap, and a Gemini image cannot follow one, so the masks are projected in local space instead. `SKM_SportsCar` is only a 4-vertex placeholder; the visible body is the static mesh `SM_SportsCar` on the Blueprint component `Chassis_Main` (slot 1 is the paint, slot 0 the chassis). Its local bounds are x −223..248, y ±114, z −2..121 cm. The Custom node's `Inputs` array was grown in two `set_properties` calls (first keeping the existing element, then renaming), as on 2026-11-25. Blue on black read faintly at night until `LiveryGlow` added it as emissive.

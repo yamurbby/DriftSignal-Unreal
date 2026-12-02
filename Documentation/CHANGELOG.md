@@ -618,3 +618,10 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 
 - `ADSVehiclePawn::UnderglowLight`: a shadowless rect light under the body, facing the ground, blue. Static; it does not react to signals (owner). Values on `BP_DS_SportsCar`, set through MCP and saved: intensity 1100 (unitless), color (0.04, 0.24, 1), attenuation 520 cm, source 220 × 420 cm, 32 cm above the mesh origin. The C++ defaults (40 unitless, lighter blue) were too weak to see.
 - Built: succeeded. Seen in PIE through MCP on the title stage: a blue pool under and around the car (`Saved/MCPShots/underglow/04_wide.png`). Not seen: while driving and drifting, Low quality, cost on the RTX 3050.
+
+## 2026-12-02 — Black paint and blue livery
+
+- `M_DS_CarBody`: a copy of the template `M_SportsCarBase` (the template stays untouched) with a livery mask. A Custom node projects two masks in the body's local space, so the car's UVs do not matter: the side graphic from local ±Y (front of the graphic toward +X, the nose), the hood graphic from above (normal z > 0.6). The mask blends `Paint Tint` to `LiveryColor`, and `LiveryGlow` adds the livery color as emissive. Placement is `LiveryBoundsMin/Max` (the body's bounds) and `LiverySideRect` / `LiveryHoodRect` (0..1 ranges along length and height or width).
+- `MI_DS_CarBody_Livery`: near-black paint (0.008, 0.008, 0.012), metallic 0.75, livery (0.02, 0.25, 1), glow 0.6. `BP_DS_SportsCar` `Chassis_Main` slot 1 now uses it (was `MI_DS_CarBody_Gunmetal`, kept).
+- Masks from the owner's Gemini drawings; see `ASSET_REGISTRY.md`.
+- No C++. Seen in PIE through MCP on the title stage, the car turned side-on: black body, glowing blue blades on the side, blue underglow (`Saved/MCPShots/livery/04_glow.png`). Not seen: the hood graphic, the far side, close up while driving.
