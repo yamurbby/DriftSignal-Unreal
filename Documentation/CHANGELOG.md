@@ -612,3 +612,4 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - Built: succeeded. Seen in PIE through MCP: the message, a quick second Enter ignored on the 5/5 screen, then the credits fading in and rolling up (`Saved/MCPShots/credits/`).
 - Logo weight: the Roboto fallback typeface for the logo was "BoldItalic", which Roboto does not have (its names are "Regular", "Bold", "Italic", "Bold Italic", "Light"), so the logo and the 5/5 count had dropped to Regular since the font-style change. Back to "Bold". The title wave has a 1.5 px floor so its thin end does not break into dashes in small windows. Built after the credits check; not seen.
 - After the roll the title came back (seen, with the blur still clearing).
+- Credits closing line: "Thanks for tuning in." (owner, 2026-12-02), matching TUNE IN on the title. Set in `DA_Credits` through MCP and saved; the C++ default in `UDSCreditsData` changed to the same text but was not built (the editor was open).

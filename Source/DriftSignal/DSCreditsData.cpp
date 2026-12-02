@@ -21,5 +21,5 @@ UDSCreditsData::UDSCreditsData()
 	Add(TEXT("ENGINE"), TEXT("Unreal Engine 5"), 1);
 	Add(TEXT("FONTS"), TEXT("[font names]"), 1);
 
-	Closing = FText::FromString(TEXT("Thanks for listening."));
+	Closing = FText::FromString(TEXT("Thanks for tuning in."));
 }
