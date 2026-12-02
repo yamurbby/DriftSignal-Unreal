@@ -41,5 +41,18 @@ call "%UE%" BuildCookRun ^
 	-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=%MAP% ^
 	-unattended ^
 	-utf8output
+set "RESULT=%ERRORLEVEL%"
+if not "%RESULT%"=="0" exit /b %RESULT%
 
-exit /b %ERRORLEVEL%
+rem Font licenses (SIL OFL) must travel with the fonts. Copy them next to the exe, in Licenses\.
+rem The archive goes to %OUT%\Windows in UE5; fall back to %OUT% if that folder is not there.
+set "SHIP=%OUT%\Windows"
+if not exist "%SHIP%" set "SHIP=%OUT%"
+if not exist "%SHIP%\Licenses" mkdir "%SHIP%\Licenses"
+copy /Y "D:\DriftSignal\RawAssets\Fonts\OFL-*.txt" "%SHIP%\Licenses\" >nul
+if errorlevel 1 (
+	echo Could not copy the font licenses from D:\DriftSignal\RawAssets\Fonts.
+	exit /b 1
+)
+echo Font licenses copied to %SHIP%\Licenses
+exit /b 0

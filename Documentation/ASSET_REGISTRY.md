@@ -112,4 +112,4 @@ Generated 2026-12-02 by the owner with Google Gemini from a prompt asking for an
 | Exo 2 (Regular, Bold, Black Italic) | Natanael Gama | SIL Open Font License 1.1 | Google Fonts | `RawAssets/Fonts/Exo2-*.ttf` | `DS_Display`: logo, menu, numbers, text | Imported by the owner to `Content/DriftSignal/UI/Fonts` |
 | Share Tech Mono | Carrois Apostrophe | SIL Open Font License 1.1 | Google Fonts | `RawAssets/Fonts/ShareTechMono-Regular.ttf` | `DS_Mono`: small labels, key hints | Imported by the owner to `Content/DriftSignal/UI/Fonts` |
 
-The OFL requires the license text to travel with the fonts in a distributed build; the license files still have to be added to `RawAssets/Fonts`.
+The OFL license texts are `RawAssets/Fonts/OFL-Exo2.txt` and `OFL-ShareTechMono.txt`; `Tools/package_win64.bat` copies them into `Licenses` next to the packaged exe.

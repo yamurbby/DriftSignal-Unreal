@@ -634,3 +634,7 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - Credits FONTS line: "Exo 2 · Share Tech Mono (SIL Open Font License)" in `DA_Credits` (MCP) and the C++ default.
 - The TTFs are in `RawAssets/Fonts`; the OFL license texts are not there yet.
 - Built: succeeded. Seen in PIE through MCP: the title with the new fonts (`Saved/MCPShots/fonts/01_title.png`). Not seen: the ending, 5/5, and credits screens in the new fonts.
+
+## 2026-12-02 — Font licenses in the packaged build
+
+- `RawAssets/Fonts/OFL-Exo2.txt` and `OFL-ShareTechMono.txt` added by the owner. `Tools/package_win64.bat` now copies them into `Licenses\` next to the exe (`%OUT%\Windows`, or `%OUT%` if that folder is missing) after a successful package, and stops with an error if the copy fails. Not run: the packaging script has still never been run.
