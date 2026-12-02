@@ -14,20 +14,22 @@ namespace DSHUDTextDefaults
 	const TCHAR* EngineFont = TEXT("/Engine/EngineFonts/Roboto.Roboto");
 }
 
-void FDSHUDText::Load(const FSoftObjectPath& DisplayFontPath, const FSoftObjectPath& BodyFontPath, FName DisplayTypeface, FName BodyTypeface, FName BodyLightTypeface)
+void FDSHUDText::Load(const FDSHUDFontSetup& Setup)
 {
 	const UObject* Fallback = FSoftObjectPath(DSHUDTextDefaults::EngineFont).TryLoad();
-	const UObject* Display = DisplayFontPath.IsNull() ? nullptr : DisplayFontPath.TryLoad();
-	const UObject* Body = BodyFontPath.IsNull() ? nullptr : BodyFontPath.TryLoad();
+	const UObject* Display = Setup.DisplayFont.IsNull() ? nullptr : Setup.DisplayFont.TryLoad();
+	const UObject* Body = Setup.BodyFont.IsNull() ? nullptr : Setup.BodyFont.TryLoad();
+	const UObject* Mono = Setup.MonoFont.IsNull() ? nullptr : Setup.MonoFont.TryLoad();
 	DisplayFont = Display != nullptr ? Display : Fallback;
 	BodyFont = Body != nullptr ? Body : Fallback;
-	// A typeface name only applies to the font it was written for; the fallback uses Roboto's names.
-	// Roboto's typefaces are "Regular", "Bold", "Italic", "Bold Italic", "Light"; an unknown name falls back to Regular.
-	// The logo uses Bold, the upright weight the owner approved on the title.
-	DisplayTypefaceName = Display != nullptr ? DisplayTypeface : FName(TEXT("Bold"));
-	HeavyTypefaceName = Display != nullptr ? DisplayTypeface : FName(TEXT("Bold"));
-	BodyTypefaceName = Body != nullptr ? BodyTypeface : FName(TEXT("Regular"));
-	LightTypefaceName = Body != nullptr ? (BodyLightTypeface.IsNone() ? BodyTypeface : BodyLightTypeface) : FName(TEXT("Light"));
+	MonoFont = Mono != nullptr ? Mono : Fallback;
+	// A typeface name only applies to the font it was written for. Roboto's typefaces are "Regular", "Bold",
+	// "Italic", "Bold Italic", "Light"; an unknown name falls back to the first typeface.
+	DisplayTypefaceName = Display != nullptr ? Setup.LogoTypeface : FName(TEXT("Bold"));
+	HeavyTypefaceName = Display != nullptr ? Setup.HeavyTypeface : FName(TEXT("Bold"));
+	BodyTypefaceName = Body != nullptr ? Setup.BodyTypeface : FName(TEXT("Regular"));
+	LightTypefaceName = Body != nullptr ? (Setup.LightTypeface.IsNone() ? Setup.BodyTypeface : Setup.LightTypeface) : FName(TEXT("Light"));
+	MonoTypefaceName = Mono != nullptr ? Setup.MonoTypeface : FName(TEXT("Regular"));
 }
 
 FSlateFontInfo FDSHUDText::Make(bool bDisplay, float SizePx, float Scale, int32 LetterSpacing) const
@@ -38,13 +40,14 @@ FSlateFontInfo FDSHUDText::Make(bool bDisplay, float SizePx, float Scale, int32 
 FSlateFontInfo FDSHUDText::Make(EDSTextStyle Style, float SizePx, float Scale, int32 LetterSpacing) const
 {
 	const bool bDisplay = Style == EDSTextStyle::Logo || Style == EDSTextStyle::Heavy;
-	const UObject* Font = bDisplay ? DisplayFont.Get() : BodyFont.Get();
+	const UObject* Font = Style == EDSTextStyle::Mono ? MonoFont.Get() : (bDisplay ? DisplayFont.Get() : BodyFont.Get());
 	FName Typeface = BodyTypefaceName;
 	switch (Style)
 	{
 	case EDSTextStyle::Logo: Typeface = DisplayTypefaceName; break;
 	case EDSTextStyle::Heavy: Typeface = HeavyTypefaceName; break;
 	case EDSTextStyle::Light: Typeface = LightTypefaceName; break;
+	case EDSTextStyle::Mono: Typeface = MonoTypefaceName; break;
 	default: break;
 	}
 	// Slate sizes are points at 96 DPI: 1 pt = 4/3 px.

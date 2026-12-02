@@ -87,7 +87,7 @@ void ADSHUD::DrawWaveLine(float X0, float X1, float Y, float Amplitude, float Wa
 void ADSHUD::DrawKeyHint(float X, float Y, const TCHAR* Action, const TCHAR* KeyWord, const TCHAR* KeyAction, bool bArrows)
 {
 	const float S = Canvas->ClipY / 1080.0f;
-	const FSlateFontInfo Font = MenuText.Make(false, DSTitleLayout::HintSize, S, 120);
+	const FSlateFontInfo Font = MenuText.Make(EDSTextStyle::Mono, DSTitleLayout::HintSize, S, 120);
 	const FVector2D Probe = MenuText.Measure(TEXT("A"), Font);
 	float Cursor = X;
 
@@ -138,7 +138,7 @@ void ADSHUD::DrawTitleScreen(ADriftSignalPlayerController* Controller, float Rea
 	MenuBatch.AddTriangle(FVector2D(0.0f, 0.0f), FVector2D(ShadeW, H), FVector2D(0.0f, H), MenuShadeColor, Clear, MenuShadeColor);
 
 	// Radio dot before the frequency line.
-	const FSlateFontInfo SmallFont = MenuText.Make(false, 20.0f, S, 60);
+	const FSlateFontInfo SmallFont = MenuText.Make(EDSTextStyle::Mono, 20.0f, S, 60);
 	const FVector2D SmallSize = MenuText.Measure(TEXT("A"), SmallFont);
 	MenuBatch.AddDisc(FVector2D(TextX * S + 5.0f * S, RadioLineY * S + SmallSize.Y * 0.52f), 4.5f * S, 12, MenuMutedColor);
 
@@ -195,7 +195,7 @@ void ADSHUD::DrawTitleScreen(ADriftSignalPlayerController* Controller, float Rea
 	}
 
 	// Frequencies: the count, the locked names, then the hint to go back.
-	const FSlateFontInfo CountFont = MenuText.Make(true, 46.0f, S, 20);
+	const FSlateFontInfo CountFont = MenuText.Make(EDSTextStyle::Heavy, 46.0f, S, 20);
 	const FVector2D CountSize = MenuText.Draw(Canvas, FString::Printf(TEXT("%d/%d"), Locked, Total), CountFont, MenuX * S, (MenuY - 18.0f) * S, MenuTextColor);
 	const FSlateFontInfo NameFont = MenuText.Make(false, 26.0f, S, 40);
 	TArray<FString> Names;

@@ -87,25 +87,34 @@ public:
 
 	// Menu screens (title, frequencies, later ending and credits). Fonts change here only.
 
-	/** Logo and large numbers. A UFont asset (import the TTF in the editor). Empty: engine Roboto. */
+	/** Logo, big numbers, headings (DS_Display: Exo 2 Regular, Bold, BlackItalic). A UFont asset. Empty: engine Roboto. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
 	FSoftObjectPath DisplayFont;
 
-	/** Menu lines, tagline, hints. A UFont asset. Empty: engine Roboto. */
+	/** Menu lines, tagline, messages, credits text. A UFont asset. Empty: engine Roboto. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
 	FSoftObjectPath BodyFont;
 
-	/** Typeface inside DisplayFont (for example Bold). Ignored when DisplayFont is empty (Roboto Bold is used). */
+	/** Small labels and key hints (DS_Mono: Share Tech Mono). A UFont asset. Empty: engine Roboto. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
-	FName DisplayTypeface;
+	FSoftObjectPath MonoFont;
 
-	/** Typeface inside BodyFont. Ignored when BodyFont is empty (Roboto Regular). */
+	/** Typeface names inside those fonts, one per text style. Ignored for a slot whose font is empty (Roboto names are used). */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FName LogoTypeface;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FName HeavyTypeface;
+
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
 	FName BodyTypeface;
 
-	/** Light typeface inside BodyFont for wide, thin words (FREQUENCIES on the final screen). Empty: BodyTypeface (Roboto Light without a BodyFont). */
+	/** Empty: BodyTypeface. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
 	FName BodyLightTypeface;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FName MonoTypeface;
 
 	/** Accent only: the logo's slashes, the selection arrow, ENTER in hints, the last signal bar. Linear color; (1, 0.12, 0.01) is a more vivid orange. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")

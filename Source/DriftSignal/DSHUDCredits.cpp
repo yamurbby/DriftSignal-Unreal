@@ -62,13 +62,13 @@ void ADSHUD::DrawCredits(ADriftSignalPlayerController* Controller, float RealNow
 	float Y = TopY * S - Offset;
 	const float LogoH = DrawLogoCentered(Y, LogoSize, RealNow, Alpha);
 	Y += LogoH + BylineGap * S;
-	const FSlateFontInfo BylineFont = MenuText.Make(EDSTextStyle::Body, BylineSize, S, BylineSpacing);
+	const FSlateFontInfo BylineFont = MenuText.Make(EDSTextStyle::Mono, BylineSize, S, BylineSpacing);
 	const FString Byline = Data.Byline.ToString();
 	const FVector2D BylineSize2 = MenuText.Measure(Byline, BylineFont);
 	MenuText.Draw(Canvas, Byline, BylineFont, (W - BylineSize2.X) * 0.5f, Y, Faded(MenuMutedColor));
 
 	// Two columns meeting at the middle: left right-aligned, right left-aligned, rows at a fixed pitch.
-	const FSlateFontInfo HeadingFont = MenuText.Make(EDSTextStyle::Body, HeadingSize, S, HeadingSpacing);
+	const FSlateFontInfo HeadingFont = MenuText.Make(EDSTextStyle::Mono, HeadingSize, S, HeadingSpacing);
 	const FSlateFontInfo TextFont = MenuText.Make(EDSTextStyle::Body, TextSize, S, TextSpacing);
 	const float ColumnsTop = ColumnsY * S - Offset;
 	int32 Rows[2] = { 0, 0 };

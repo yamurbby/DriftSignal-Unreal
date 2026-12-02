@@ -463,7 +463,16 @@ void ADSHUD::BeginPlay()
 		UE_LOG(LogDriftSignal, Log, TEXT("HUD style %s not found; using UDSHUDStyle defaults."), *StyleAsset.ToString());
 	}
 	Sonar.Build(GetWorld());
-	MenuText.Load(DisplayFont, BodyFont, DisplayTypeface, BodyTypeface, BodyLightTypeface);
+	FDSHUDFontSetup Fonts;
+	Fonts.DisplayFont = DisplayFont;
+	Fonts.BodyFont = BodyFont;
+	Fonts.MonoFont = MonoFont;
+	Fonts.LogoTypeface = LogoTypeface;
+	Fonts.HeavyTypeface = HeavyTypeface;
+	Fonts.BodyTypeface = BodyTypeface;
+	Fonts.LightTypeface = BodyLightTypeface;
+	Fonts.MonoTypeface = MonoTypeface;
+	MenuText.Load(Fonts);
 	Credits = Cast<UDSCreditsData>(CreditsAsset.TryLoad());
 	if (Credits == nullptr)
 	{

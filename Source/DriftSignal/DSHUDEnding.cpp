@@ -196,7 +196,7 @@ void ADSHUD::DrawEndingSummary(float Elapsed, float RealNow, float HintAt)
 	};
 
 	// "● LAST TRANSMISSION — LOCKED"
-	const FSlateFontInfo SmallFont = MenuText.Make(false, LockedLineSize, S, 80);
+	const FSlateFontInfo SmallFont = MenuText.Make(EDSTextStyle::Mono, LockedLineSize, S, 80);
 	const FVector2D LockedSize = DrawCentered(EndingLockedLine, SmallFont, LockedLineY * S, Faded(MenuMutedColor));
 
 	// Bars rising left to right; each lights up in turn, the last one in the accent color, all with a soft glow.
@@ -234,7 +234,7 @@ void ADSHUD::DrawEndingSummary(float Elapsed, float RealNow, float HintAt)
 	MenuBatch.Draw(Canvas);
 
 	// "5/5", "FREQUENCIES", a calm wave with a soft glow, the closing line.
-	DrawCentered(FString::Printf(TEXT("%d/%d"), Locked, Total), MenuText.Make(true, CountSize, S, 0), CountY * S, Faded(MenuTextColor));
+	DrawCentered(FString::Printf(TEXT("%d/%d"), Locked, Total), MenuText.Make(EDSTextStyle::Heavy, CountSize, S, 0), CountY * S, Faded(MenuTextColor));
 	DrawCentered(TEXT("FREQUENCIES"), MenuText.Make(false, WordSize, S, 60), WordY * S, Faded(MenuTextColor));
 
 	const float WaveW = W * WaveWidthShare;

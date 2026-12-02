@@ -104,3 +104,12 @@ Generated 2026-12-02 by the owner with Google Gemini from a prompt asking for an
 |---|---|---|---|---|
 | `T_Livery_Side.png` | White tribal blade graphic on black, side view | PNG 8-bit gray, 2048 x 512 (scaled from 2000 x 496 WebP) | Side livery mask in `M_DS_CarBody` | Imported to `/Game/DriftSignal/Textures/T_Livery_Side` through MCP |
 | `T_Livery_Hood.png` | Symmetric white V graphic on black, top view | PNG 8-bit gray, 1024 x 1024 | Hood livery mask in `M_DS_CarBody` | Imported to `/Game/DriftSignal/Textures/T_Livery_Hood` through MCP |
+
+## Fonts
+
+| Name | Author | License | Source | Files | Use | Import status |
+|---|---|---|---|---|---|---|
+| Exo 2 (Regular, Bold, Black Italic) | Natanael Gama | SIL Open Font License 1.1 | Google Fonts | `RawAssets/Fonts/Exo2-*.ttf` | `DS_Display`: logo, menu, numbers, text | Imported by the owner to `Content/DriftSignal/UI/Fonts` |
+| Share Tech Mono | Carrois Apostrophe | SIL Open Font License 1.1 | Google Fonts | `RawAssets/Fonts/ShareTechMono-Regular.ttf` | `DS_Mono`: small labels, key hints | Imported by the owner to `Content/DriftSignal/UI/Fonts` |
+
+The OFL requires the license text to travel with the fonts in a distributed build; the license files still have to be added to `RawAssets/Fonts`.

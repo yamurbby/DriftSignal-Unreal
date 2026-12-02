@@ -625,3 +625,12 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - `MI_DS_CarBody_Livery`: near-black paint (0.008, 0.008, 0.012), metallic 0.75, livery (0.02, 0.25, 1), glow 0.6. `BP_DS_SportsCar` `Chassis_Main` slot 1 now uses it (was `MI_DS_CarBody_Gunmetal`, kept).
 - Masks from the owner's Gemini drawings; see `ASSET_REGISTRY.md`.
 - No C++. Seen in PIE through MCP on the title stage, the car turned side-on: black body, glowing blue blades on the side, blue underglow (`Saved/MCPShots/livery/04_glow.png`). Not seen: the hood graphic, the far side, close up while driving.
+
+## 2026-12-02 — Menu fonts: Exo 2 and Share Tech Mono
+
+- Owner imported Exo 2 (Regular, Bold, Black Italic) and Share Tech Mono into `Content/DriftSignal/UI/Fonts` (one Font Face and one Font per file). Two family fonts were made through MCP: `DS_Display` (typefaces Regular, Bold, BlackItalic) and `DS_Mono` (Regular). All saved.
+- One place for fonts: `[/Script/DriftSignal.DSHUD]` in `DefaultGame.ini` (`DisplayFont`, `BodyFont`, `MonoFont`, and a typeface per style: `LogoTypeface` BlackItalic, `HeavyTypeface` Bold, `BodyTypeface` / `BodyLightTypeface` Regular, `MonoTypeface` Regular). `FDSHUDText` gained a Mono style and loads all three through one `FDSHUDFontSetup`.
+- Styles: logo Exo 2 Black Italic; 5/5 count and the frequencies count Exo 2 Bold; menu lines, tagline, messages, FREQUENCIES, credits text Exo 2 Regular; the radio line, "LAST TRANSMISSION — LOCKED", key hints, credits byline and headings Share Tech Mono. The pause menu still uses the engine canvas font.
+- Credits FONTS line: "Exo 2 · Share Tech Mono (SIL Open Font License)" in `DA_Credits` (MCP) and the C++ default.
+- The TTFs are in `RawAssets/Fonts`; the OFL license texts are not there yet.
+- Built: succeeded. Seen in PIE through MCP: the title with the new fonts (`Saved/MCPShots/fonts/01_title.png`). Not seen: the ending, 5/5, and credits screens in the new fonts.

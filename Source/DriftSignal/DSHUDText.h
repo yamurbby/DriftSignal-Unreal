@@ -14,7 +14,21 @@ enum class EDSTextStyle : uint8
 	Logo,	// display font, its typeface (fallback Roboto Bold)
 	Heavy,	// display font, upright (fallback Roboto Bold)
 	Body,	// body font (fallback Roboto Regular)
-	Light	// body font, light typeface (fallback Roboto Light)
+	Light,	// body font, light typeface (fallback Roboto Light)
+	Mono	// mono font: small labels and key hints (fallback Roboto Regular)
+};
+
+/** Where each style's font comes from: three font assets and a typeface name per style. One place for all menu fonts. */
+struct FDSHUDFontSetup
+{
+	FSoftObjectPath DisplayFont;
+	FSoftObjectPath BodyFont;
+	FSoftObjectPath MonoFont;
+	FName LogoTypeface;
+	FName HeavyTypeface;
+	FName BodyTypeface;
+	FName LightTypeface;
+	FName MonoTypeface;
 };
 
 /**
@@ -25,7 +39,7 @@ enum class EDSTextStyle : uint8
 struct FDSHUDText
 {
 	/** Loads both slots. Call once (BeginPlay). */
-	void Load(const FSoftObjectPath& DisplayFontPath, const FSoftObjectPath& BodyFontPath, FName DisplayTypeface, FName BodyTypeface, FName BodyLightTypeface);
+	void Load(const FDSHUDFontSetup& Setup);
 
 	/** Font info for one slot. SizePx is at 1080 lines; Scale is the canvas scale (height / 1080). */
 	FSlateFontInfo Make(bool bDisplay, float SizePx, float Scale, int32 LetterSpacing = 0) const;
@@ -40,6 +54,8 @@ private:
 
 	TWeakObjectPtr<const UObject> DisplayFont;
 	TWeakObjectPtr<const UObject> BodyFont;
+	TWeakObjectPtr<const UObject> MonoFont;
+	FName MonoTypefaceName;
 	FName DisplayTypefaceName;
 	FName HeavyTypefaceName;
 	FName BodyTypefaceName;

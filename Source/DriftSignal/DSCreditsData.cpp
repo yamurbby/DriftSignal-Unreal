@@ -19,7 +19,7 @@ UDSCreditsData::UDSCreditsData()
 	Add(TEXT("MUSIC & VOICES"), TEXT("Generated with fal.ai"), 0);
 	Add(TEXT("ENVIRONMENT ASSETS"), TEXT("Fab · Quixel Megascans"), 0);
 	Add(TEXT("ENGINE"), TEXT("Unreal Engine 5"), 1);
-	Add(TEXT("FONTS"), TEXT("[font names]"), 1);
+	Add(TEXT("FONTS"), TEXT("Exo 2 \u00B7 Share Tech Mono (SIL Open Font License)"), 1);
 
 	Closing = FText::FromString(TEXT("Thanks for tuning in."));
 }
