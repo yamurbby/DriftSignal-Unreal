@@ -588,3 +588,11 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - Dev console `ds.Enter`: presses Enter in the open menu or ending.
 - The old canvas ending (`DrawLastTransmission`) is gone.
 - Built: succeeded. Seen in PIE through MCP after `ds.UnlockAll`, `ds.Goto 5`, `ds.Lock`, `ds.Enter`: the darkened message with ENTER CONTINUE, then the blurred 5/5 screen with bars lighting in turn (`Saved/MCPShots/ending/`). Those shots had `EndingDarken` 0.62; 0.8 is not seen. Not heard: all stems under the ending. `ds.ResetSignals` ran after the check, so the editor save is empty.
+
+## 2026-12-02 — Final screen polish (owner feedback)
+
+- One shared backdrop for both ending screens (`DrawEndingBackdrop`): depth-of-field blur, dark purple layer (`EndingDarken`), and a new vignette (`EndingVignette` 0.55, four edge bands blended to clear inside the middle).
+- 5/5 screen redrawn as one centred group sized to about half the screen height: small spaced label, five rounded bars without frames, with a soft three-layer glow, lighting left to right; "5/5" in a heavy upright weight; "FREQUENCIES" in a light weight with wide spacing; a thin (1.5 px) electric blue wave (`EndingWaveColor`), low and calm, about 1.35× the text width, fading at both ends; a smaller, dimmer closing line.
+- Font styles in `FDSHUDText`: Logo, Heavy, Body, Light. `BodyLightTypeface` in the HUD config picks the light weight of a custom body font; without one, Roboto Light.
+- `MenuAccentColor` is now linear (1, 0.12, 0.01), a vivid orange; (1, 0.36, 0.08) showed as peach. This also changes the title's slashes, arrow, and ENTER.
+- Built: succeeded. Seen in PIE through MCP before the last size step: the shared backdrop under the message, and the 5/5 group with rounded glowing bars and the vivid orange (`Saved/MCPShots/ending/06`–`08`). The final sizes (group about 47% of the height) and the thinner wave were built after that and not seen. `ds.ResetSignals` ran after the check.

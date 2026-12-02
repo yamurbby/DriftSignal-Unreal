@@ -91,9 +91,13 @@ public:
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
 	FName BodyTypeface;
 
-	/** Accent only: the logo's slashes, the selection arrow, ENTER in hints, the last signal bar. */
+	/** Light typeface inside BodyFont for wide, thin words (FREQUENCIES on the final screen). Empty: BodyTypeface (Roboto Light without a BodyFont). */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
-	FLinearColor MenuAccentColor = FLinearColor(1.0f, 0.36f, 0.08f, 1.0f);
+	FName BodyLightTypeface;
+
+	/** Accent only: the logo's slashes, the selection arrow, ENTER in hints, the last signal bar. Linear color: (1, 0.12, 0.01) shows as a vivid orange; the earlier (1, 0.36, 0.08) read as peach. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FLinearColor MenuAccentColor = FLinearColor(1.0f, 0.12f, 0.01f, 1.0f);
 
 	/** Selected menu line and logo letters. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
@@ -137,6 +141,14 @@ public:
 	UPROPERTY(Config, EditDefaultsOnly, Category="Ending", meta=(ClampMin="0.05"))
 	float EndingBlurSeconds = 1.5f;
 
+	/** Edge darkening behind the ending screens, 0..1 at the edges. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Ending", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float EndingVignette = 0.55f;
+
+	/** Thin wave on the final screen: electric blue. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Ending")
+	FLinearColor EndingWaveColor = FLinearColor(0.08f, 0.45f, 1.0f, 1.0f);
+
 	/** Seconds between signal bars lighting up on the 5/5 screen. */
 	UPROPERTY(Config, EditDefaultsOnly, Category="Ending", meta=(ClampMin="0.0"))
 	float EndingBarStepSeconds = 0.35f;
@@ -177,7 +189,7 @@ private:
 	/** Logo: DRIFT, accent slashes with a short flicker, SIGNAL. Returns the drawn height. */
 	float DrawLogo(float X, float Y, float SizePx, float RealNow);
 	/** A sine line from X0 to X1 that calms to flat from CalmFrom (0..1 along it) and fades out from FadeFrom. */
-	void DrawWaveLine(float X0, float X1, float Y, float Amplitude, float Wavelength, float RealNow, const FLinearColor& Color, float Thickness, float CalmFrom, float FadeFrom);
+	void DrawWaveLine(float X0, float X1, float Y, float Amplitude, float Wavelength, float RealNow, const FLinearColor& Color, float Thickness, float CalmFrom, float FadeFrom, float FadeInTo = 0.0f);
 	/** Up/down arrows, SELECT, accent ENTER, CONFIRM (or the given words). */
 	void DrawKeyHint(float X, float Y, const TCHAR* Action, const TCHAR* KeyWord, const TCHAR* KeyAction, bool bArrows);
 
@@ -191,6 +203,8 @@ private:
 	void DrawEndingScreen(class ADriftSignalPlayerController* Controller, float RealNow);
 	void DrawEndingMessage(class ADriftSignalPlayerController* Controller, float Elapsed);
 	void DrawEndingSummary(float Elapsed, float RealNow);
+	/** The one backdrop of every ending screen: depth-of-field blur, dark purple layer, vignette. Returns 0..1 how far it has come in. */
+	float DrawEndingBackdrop(bool bOn);
 	/** Sets the blur and returns 0..1 how far the background has gone (blurred and dark). */
 	float UpdateBackgroundBlur(bool bOn);
 

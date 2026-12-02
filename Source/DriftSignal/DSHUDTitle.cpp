@@ -58,7 +58,7 @@ float ADSHUD::DrawLogo(float X, float Y, float SizePx, float RealNow)
 	return FMath::Max3(Drift.Y, Slashes.Y, Signal.Y);
 }
 
-void ADSHUD::DrawWaveLine(float X0, float X1, float Y, float Amplitude, float Wavelength, float RealNow, const FLinearColor& Color, float Thickness, float CalmFrom, float FadeFrom)
+void ADSHUD::DrawWaveLine(float X0, float X1, float Y, float Amplitude, float Wavelength, float RealNow, const FLinearColor& Color, float Thickness, float CalmFrom, float FadeFrom, float FadeInTo)
 {
 	const int32 Steps = FMath::Clamp(FMath::RoundToInt((X1 - X0) / 4.0f), 16, 240);
 	float PrevX = X0;
@@ -72,6 +72,10 @@ void ADSHUD::DrawWaveLine(float X0, float X1, float Y, float Amplitude, float Wa
 		const float Fy = Y - Amplitude * Height * FMath::Sin((X - X0) / Wavelength * 2.0f * PI - RealNow * 1.2f);
 		FLinearColor Segment = Color;
 		Segment.A *= 1.0f - FMath::SmoothStep(FadeFrom, 1.0f, T);
+		if (FadeInTo > 0.0f)
+		{
+			Segment.A *= FMath::SmoothStep(0.0f, FadeInTo, T);
+		}
 		DrawLine(PrevX, PrevY, X, Fy, Segment, Thickness);
 		PrevX = X;
 		PrevY = Fy;

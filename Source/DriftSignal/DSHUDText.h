@@ -8,6 +8,15 @@
 class UCanvas;
 class UObject;
 
+/** Which slot and weight a line uses. Logo and Heavy use the display font; Body and Light the body font. */
+enum class EDSTextStyle : uint8
+{
+	Logo,	// display font, its typeface (fallback Roboto BoldItalic)
+	Heavy,	// display font, upright (fallback Roboto Bold)
+	Body,	// body font (fallback Roboto Regular)
+	Light	// body font, light typeface (fallback Roboto Light)
+};
+
 /**
  * Screen text for the menu screens: two font slots (display and body) loaded from soft paths, sized in pixels
  * at 1080 lines, drawn on the canvas through Slate font info so large sizes stay sharp.
@@ -16,10 +25,11 @@ class UObject;
 struct FDSHUDText
 {
 	/** Loads both slots. Call once (BeginPlay). */
-	void Load(const FSoftObjectPath& DisplayFontPath, const FSoftObjectPath& BodyFontPath, FName DisplayTypeface, FName BodyTypeface);
+	void Load(const FSoftObjectPath& DisplayFontPath, const FSoftObjectPath& BodyFontPath, FName DisplayTypeface, FName BodyTypeface, FName BodyLightTypeface);
 
 	/** Font info for one slot. SizePx is at 1080 lines; Scale is the canvas scale (height / 1080). */
 	FSlateFontInfo Make(bool bDisplay, float SizePx, float Scale, int32 LetterSpacing = 0) const;
+	FSlateFontInfo Make(EDSTextStyle Style, float SizePx, float Scale, int32 LetterSpacing = 0) const;
 
 	FVector2D Measure(const FString& Text, const FSlateFontInfo& Font) const;
 
@@ -31,5 +41,7 @@ private:
 	TWeakObjectPtr<const UObject> DisplayFont;
 	TWeakObjectPtr<const UObject> BodyFont;
 	FName DisplayTypefaceName;
+	FName HeavyTypefaceName;
 	FName BodyTypefaceName;
+	FName LightTypefaceName;
 };

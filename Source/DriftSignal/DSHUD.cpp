@@ -530,7 +530,7 @@ void ADSHUD::BeginPlay()
 		UE_LOG(LogDriftSignal, Log, TEXT("HUD style %s not found; using UDSHUDStyle defaults."), *StyleAsset.ToString());
 	}
 	Sonar.Build(GetWorld());
-	MenuText.Load(DisplayFont, BodyFont, DisplayTypeface, BodyTypeface);
+	MenuText.Load(DisplayFont, BodyFont, DisplayTypeface, BodyTypeface, BodyLightTypeface);
 
 	// The level opens on the title screen: bring it up out of black.
 	FadeStartedAt = GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f;

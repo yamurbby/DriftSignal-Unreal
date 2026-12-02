@@ -51,6 +51,38 @@ public:
 		AddQuad(TopLeft, TopLeft + FVector2D(Size.X, 0.0f), TopLeft + Size, TopLeft + FVector2D(0.0f, Size.Y), Color);
 	}
 
+	/** Filled rectangle with rounded corners: a cross of three rects plus a quarter fan in each corner. */
+	void AddRoundedRect(const FVector2D& TopLeft, const FVector2D& Size, float Radius, const FLinearColor& Color, int32 CornerSegments = 4)
+	{
+		const float R = FMath::Clamp(Radius, 0.0f, FMath::Min(Size.X, Size.Y) * 0.5f);
+		if (R <= 0.0f)
+		{
+			AddRect(TopLeft, Size, Color);
+			return;
+		}
+		AddRect(TopLeft + FVector2D(R, 0.0f), FVector2D(Size.X - 2.0f * R, Size.Y), Color);
+		AddRect(TopLeft + FVector2D(0.0f, R), FVector2D(R, Size.Y - 2.0f * R), Color);
+		AddRect(TopLeft + FVector2D(Size.X - R, R), FVector2D(R, Size.Y - 2.0f * R), Color);
+		const FVector2D Centers[4] = {
+			TopLeft + FVector2D(R, R),
+			TopLeft + FVector2D(Size.X - R, R),
+			TopLeft + FVector2D(Size.X - R, Size.Y - R),
+			TopLeft + FVector2D(R, Size.Y - R)
+		};
+		const float StartAngles[4] = { PI, 1.5f * PI, 0.0f, 0.5f * PI };
+		for (int32 Corner = 0; Corner < 4; ++Corner)
+		{
+			FVector2D Previous = Centers[Corner] + FVector2D(FMath::Cos(StartAngles[Corner]), FMath::Sin(StartAngles[Corner])) * R;
+			for (int32 Step = 1; Step <= CornerSegments; ++Step)
+			{
+				const float Angle = StartAngles[Corner] + 0.5f * PI * Step / CornerSegments;
+				const FVector2D Next = Centers[Corner] + FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * R;
+				AddTriangle(Centers[Corner], Previous, Next, Color);
+				Previous = Next;
+			}
+		}
+	}
+
 	/** Filled circle as a triangle fan. */
 	void AddDisc(const FVector2D& Center, float Radius, int32 Segments, const FLinearColor& Color)
 	{

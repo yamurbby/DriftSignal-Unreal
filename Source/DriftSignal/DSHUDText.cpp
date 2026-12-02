@@ -14,7 +14,7 @@ namespace DSHUDTextDefaults
 	const TCHAR* EngineFont = TEXT("/Engine/EngineFonts/Roboto.Roboto");
 }
 
-void FDSHUDText::Load(const FSoftObjectPath& DisplayFontPath, const FSoftObjectPath& BodyFontPath, FName DisplayTypeface, FName BodyTypeface)
+void FDSHUDText::Load(const FSoftObjectPath& DisplayFontPath, const FSoftObjectPath& BodyFontPath, FName DisplayTypeface, FName BodyTypeface, FName BodyLightTypeface)
 {
 	const UObject* Fallback = FSoftObjectPath(DSHUDTextDefaults::EngineFont).TryLoad();
 	const UObject* Display = DisplayFontPath.IsNull() ? nullptr : DisplayFontPath.TryLoad();
@@ -22,15 +22,31 @@ void FDSHUDText::Load(const FSoftObjectPath& DisplayFontPath, const FSoftObjectP
 	DisplayFont = Display != nullptr ? Display : Fallback;
 	BodyFont = Body != nullptr ? Body : Fallback;
 	// A typeface name only applies to the font it was written for; the fallback uses Roboto's names.
-	DisplayTypefaceName = Display != nullptr ? DisplayTypeface : FName(TEXT("Bold"));
+	DisplayTypefaceName = Display != nullptr ? DisplayTypeface : FName(TEXT("BoldItalic"));
+	HeavyTypefaceName = Display != nullptr ? DisplayTypeface : FName(TEXT("Bold"));
 	BodyTypefaceName = Body != nullptr ? BodyTypeface : FName(TEXT("Regular"));
+	LightTypefaceName = Body != nullptr ? (BodyLightTypeface.IsNone() ? BodyTypeface : BodyLightTypeface) : FName(TEXT("Light"));
 }
 
 FSlateFontInfo FDSHUDText::Make(bool bDisplay, float SizePx, float Scale, int32 LetterSpacing) const
 {
+	return Make(bDisplay ? EDSTextStyle::Logo : EDSTextStyle::Body, SizePx, Scale, LetterSpacing);
+}
+
+FSlateFontInfo FDSHUDText::Make(EDSTextStyle Style, float SizePx, float Scale, int32 LetterSpacing) const
+{
+	const bool bDisplay = Style == EDSTextStyle::Logo || Style == EDSTextStyle::Heavy;
 	const UObject* Font = bDisplay ? DisplayFont.Get() : BodyFont.Get();
+	FName Typeface = BodyTypefaceName;
+	switch (Style)
+	{
+	case EDSTextStyle::Logo: Typeface = DisplayTypefaceName; break;
+	case EDSTextStyle::Heavy: Typeface = HeavyTypefaceName; break;
+	case EDSTextStyle::Light: Typeface = LightTypefaceName; break;
+	default: break;
+	}
 	// Slate sizes are points at 96 DPI: 1 pt = 4/3 px.
-	FSlateFontInfo Info(Font, FMath::Max(1.0f, SizePx * Scale * 0.75f), bDisplay ? DisplayTypefaceName : BodyTypefaceName);
+	FSlateFontInfo Info(Font, FMath::Max(1.0f, SizePx * Scale * 0.75f), Typeface);
 	Info.LetterSpacing = LetterSpacing;
 	return Info;
 }

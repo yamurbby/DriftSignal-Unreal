@@ -783,3 +783,11 @@ Canvas cannot blur the scene, and a Slate `SBackgroundBlur` on the viewport woul
 The first captures came out lighter and bluer than the reference at `EndingDarken` 0.62, so the ini sets 0.8. The bar glow reads as faint square frames rather than a soft glow; left as is for the owner to judge.
 
 The Unreal editor showed a "Memory Pressure Warning" during this PIE session.
+
+## 2026-12-02 — 5/5 screen polish
+
+Canvas colors are linear and shown through the sRGB conversion, so (1, 0.36, 0.08) came out as a light peach; (1, 0.12, 0.01) is the vivid orange of the reference. The wave's glow passes were first scaled with the screen, which at the 1280-wide PIE window still read as a thick band; its thicknesses are now plain pixels.
+
+In a single MCP script, several `ds.*` console lines run on consecutive frames. `ds.Enter` sent right after `ds.Lock` landed before the controller's Tick had opened the ending, so the screens were skipped; one command per call, with a capture between, steps through them.
+
+The bash tool failed twice on heredocs holding this C++ (an "unexpected EOF while looking for matching quote" before anything ran); the edits went through Python script files in the scratchpad instead.
