@@ -29,7 +29,7 @@ public class DriftSignal : ModuleRules
 			"DriftSignal/Variant_TimeTrial/UI"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "SlateCore" });
 
 		string GitHash = "unknown";
 		try

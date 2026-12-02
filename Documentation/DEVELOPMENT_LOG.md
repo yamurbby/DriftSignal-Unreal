@@ -761,3 +761,15 @@ The credits lines use the `.` config prefix. With `+` an entry is only added whe
 After the ending's Enter, the HUD opens the credits through the controller, which turns driving off. The same Enter press does not also close the credits: the menu context is added while Enter is down, and Enhanced Input's `FModifyContextOptions::bIgnoreAllPressedKeysUntilRelease` defaults to true. Not checked in PIE.
 
 The "GAME" credit is the git user name; the owner may want a different name there.
+
+## 2026-12-02 — Title stage
+
+Menu text now goes through `FSlateFontInfo` on `FCanvasTextStringViewItem` instead of scaling the engine's small bitmap font, so a 104 px logo stays sharp and any UFont can be dropped in from the ini. Slate sizes are points at 96 DPI, so pixel sizes are multiplied by 0.75.
+
+The controller re-applies the title view target each tick while the title is up, because possession resets the view to the car and BeginPlay order between the controller, the pawn, and the stage is not fixed. For the same reason the stage starts its static in its own BeginPlay when the controller has already activated it.
+
+The first composition put the column 35 m away; the column mesh from `DA_SignalScan` is sized to be read from across the map, so it filled the middle of the screen. At 70 m, 4 m right of the camera line, it reads as a thin beam right of the text. The car at 13 m, 3.8 m right, yaw −8° relative to the stage, shows its rear three-quarter with the headlights toward the column.
+
+After `ds.Play` the look-only column was still standing in front of the car, which would read as an unscanned signal, so it is now hidden outside the title.
+
+A vertical canvas line at 0.67 px (1 px × the 1280-wide PIE scale) did not show in the capture while the diagonal did; the frame line has a 1.5 px floor.

@@ -5,6 +5,7 @@
 #include "DSSignalSubsystem.h"
 #include "DSSignalZone.h"
 #include "DriftSignal.h"
+#include "DriftSignalPlayerController.h"
 #include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "Sound/SoundBase.h"
@@ -132,6 +133,9 @@ void ADSMusicDirector::Tick(float DeltaSeconds)
 	const float EndingRate = Settings->EndingFadeSeconds > 0.0f ? 1.0f / Settings->EndingFadeSeconds : 1000.0f;
 	EndingGain = FMath::FInterpConstantTo(EndingGain, EndingTarget, DeltaSeconds, EndingRate);
 
+	const ADriftSignalPlayerController* Menu = Cast<ADriftSignalPlayerController>(GetWorld()->GetFirstPlayerController());
+	const bool bTitle = Menu != nullptr && (Menu->GetMenuMode() == EDSMenuMode::Title || Menu->GetMenuMode() == EDSMenuMode::Frequencies);
+
 	const float LayerRate = Settings->LayerFadeSeconds > 0.0f ? 1.0f / Settings->LayerFadeSeconds : 1000.0f;
 	for (int32 Index = 0; Index < Stems.Num() && Index < Settings->Layers.Num(); ++Index)
 	{
@@ -141,7 +145,9 @@ void ADSMusicDirector::Tick(float DeltaSeconds)
 			continue;
 		}
 		const FDSMusicLayer& Layer = Settings->Layers[Index];
-		const float Target = Locked >= Layer.LocksNeeded ? 1.0f : 0.0f;
+		const float Target = bTitle
+			? (Index == 0 ? Settings->TitleFirstStemShare : 0.0f)
+			: (Locked >= Layer.LocksNeeded ? 1.0f : 0.0f);
 		LayerGains[Index] = FMath::FInterpConstantTo(LayerGains[Index], Target, DeltaSeconds, LayerRate);
 		Stem->SetVolumeMultiplier(Settings->MasterVolume * Layer.Volume * LayerGains[Index] * Duck * EndingGain);
 	}

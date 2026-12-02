@@ -55,6 +55,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Ducking", meta=(ClampMin="0.0", ClampMax="1.0"))
 	float FragmentShare = 0.3f;
 
+	/** Title screen: only the first stem plays, at this share of its volume; the others are silent. 0 keeps the title silent. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Title", meta=(ClampMin="0.0", ClampMax="1.0"))
+	float TitleFirstStemShare = 0.35f;
+
 	/** Music level while the last transmission's ending screen is up. 0 fades the music out under it; it comes back after Enter. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Ending", meta=(ClampMin="0.0", ClampMax="1.0"))
 	float EndingShare = 0.0f;

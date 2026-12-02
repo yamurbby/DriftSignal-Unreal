@@ -53,6 +53,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal", meta=(ClampMin="100.0"))
 	float Radius = 2000.0f;
 
+	/** Look only: column and dashed ring, no trigger, no audio, not registered (not counted in n/5). The title stage uses one. Set before BeginPlay. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Signal")
+	bool bDisplayOnly = false;
+
 	UPROPERTY(BlueprintAssignable, Category="Signal")
 	FDSSignalLockedSignature OnSignalLocked;
 

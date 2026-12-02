@@ -103,6 +103,9 @@ protected:
 
 public:
 
+	/** True while the level has a title stage, so the HUD can skip its own fade (the camera blends instead). */
+	bool HasTitleStage() const { return TitleStage.IsValid(); }
+
 	/** Update vehicle UI on tick */
 	virtual void Tick(float Delta) override;
 
@@ -148,6 +151,14 @@ protected:
 
 	EDSMenuMode MenuMode = EDSMenuMode::Title;
 	bool bCreditsReturnToDriving = false;
+
+	/** Title scene in the level (ADSTitleStage), found once; null in levels without one. */
+	TWeakObjectPtr<class ADSTitleStage> TitleStage;
+	bool bTitleStageSearched = false;
+	class ADSTitleStage* FindTitleStage();
+	/** Puts the car on the stage's spot and starts the stage's drift and static. */
+	void EnterTitleStage();
+	bool IsTitleMode() const { return MenuMode == EDSMenuMode::Title || MenuMode == EDSMenuMode::Frequencies; }
 	void CloseCredits();
 	int32 MenuSelection = 0;
 

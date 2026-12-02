@@ -569,3 +569,12 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - Music fades out under the last transmission ending screen (`EndingShare` 0, `EndingFadeSeconds` 6 in `UDSMusicSettings`; `DA_Music` gets the C++ defaults until it is saved with other values) and comes back after Enter.
 - Credits: a new title option CREDITS (title is now TUNE IN / FREQUENCIES / CREDITS / QUIT) shows a looping credits roll; Enter or Esc goes back. The roll also opens after the ending is dismissed and returns to driving. Text is `CreditsLines` in `DefaultGame.ini` (`#` = heading, empty = gap), taken from `ASSET_REGISTRY.md` for the assets in use.
 - Built `DriftSignalEditor` Win64 Development: succeeded. Not seen in PIE or played.
+
+## 2026-12-02 — Title screen redesign (step 1 of 3)
+
+- New `ADSTitleStage`, placed in Graybox as `DS_TitleStage` at the pier's east end looking toward the crane. While the title is up, the car waits on `CarSpot`, the camera drifts slowly (30 s pass, 1.2 m, 1.5°), a look-only signal column with its dashed ring stands at `ColumnSpot`, and a quiet procedural static plays. TUNE IN blends to the car's camera in 1.6 s instead of the fade from black; driving starts from that spot. Quit to title puts the car back.
+- `ADSSignalZone::bDisplayOnly`: column and ring only, no trigger, no audio, not registered (n/5 unchanged). The title's column is hidden outside the title.
+- Title layout from the owner's design reference: left shade, thin frame line, "● 98.7 MHz — STATIC", DRIFT//SIGNAL logo with orange flickering slashes, tagline, TUNE IN / FREQUENCIES n/5 / QUIT with an orange arrow, a slow wave line, and "↑ ↓ SELECT  ENTER CONFIRM". FREQUENCIES opens the locked list in the same layout. CREDITS left the title (credits come after the ending in step 3).
+- Fonts: `DisplayFont`, `BodyFont`, `DisplayTypeface`, `BodyTypeface` in `DefaultGame.ini`; empty uses engine Roboto (BoldItalic and Regular). Colors: `MenuAccentColor`, `MenuTextColor`, `MenuMutedColor`, `MenuShadeColor`, `MenuLineColor`.
+- Music on the title: only the first stem, at `TitleFirstStemShare` 0.35 (`UDSMusicSettings`).
+- Built `DriftSignalEditor` Win64 Development: succeeded. Seen in PIE through MCP: title layout, car, column, and `ds.Play` blending to the chase camera with the HUD back. The column-hiding and frame-line fixes were built after those captures and not seen. Not heard: static or stem. FPS not measured.

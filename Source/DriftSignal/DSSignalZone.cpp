@@ -124,6 +124,17 @@ void ADSSignalZone::BeginPlay()
 	Super::BeginPlay();
 	Trigger->SetSphereRadius(Radius);
 
+	if (bDisplayOnly)
+	{
+		Trigger->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Trigger->SetGenerateOverlapEvents(false);
+		FindGround();
+		BuildAntenna();
+		BuildBoundary();
+		ApplyRevealLook();
+		return;
+	}
+
 	if (SignalData != nullptr)
 	{
 		StaticAudio->SetSound(SignalData->StaticSound);
@@ -163,7 +174,7 @@ void ADSSignalZone::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		Radio->Stop();
 	}
-	if (UDSSignalSubsystem* Signals = GetWorld() != nullptr ? GetWorld()->GetSubsystem<UDSSignalSubsystem>() : nullptr)
+	if (UDSSignalSubsystem* Signals = (GetWorld() != nullptr && !bDisplayOnly) ? GetWorld()->GetSubsystem<UDSSignalSubsystem>() : nullptr)
 	{
 		Signals->ClearObservedSignal(GetSignalId());
 		Signals->UnregisterZone(this);
@@ -196,6 +207,10 @@ void ADSSignalZone::Tick(float DeltaSeconds)
 
 	UpdateAntenna(DeltaSeconds);
 	UpdateReveal(DeltaSeconds);
+	if (bDisplayOnly)
+	{
+		return;
+	}
 
 	UDSSignalSubsystem* Signals = World->GetSubsystem<UDSSignalSubsystem>();
 	if (!AllowsTransmission())

@@ -1,0 +1,35 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Fonts/SlateFontInfo.h"
+
+class UCanvas;
+class UObject;
+
+/**
+ * Screen text for the menu screens: two font slots (display and body) loaded from soft paths, sized in pixels
+ * at 1080 lines, drawn on the canvas through Slate font info so large sizes stay sharp.
+ * An empty or missing path falls back to the engine Roboto composite font.
+ */
+struct FDSHUDText
+{
+	/** Loads both slots. Call once (BeginPlay). */
+	void Load(const FSoftObjectPath& DisplayFontPath, const FSoftObjectPath& BodyFontPath, FName DisplayTypeface, FName BodyTypeface);
+
+	/** Font info for one slot. SizePx is at 1080 lines; Scale is the canvas scale (height / 1080). */
+	FSlateFontInfo Make(bool bDisplay, float SizePx, float Scale, int32 LetterSpacing = 0) const;
+
+	FVector2D Measure(const FString& Text, const FSlateFontInfo& Font) const;
+
+	/** Draws at the top-left corner X, Y. Returns the drawn size. */
+	FVector2D Draw(UCanvas* Canvas, const FString& Text, const FSlateFontInfo& Font, float X, float Y, const FLinearColor& Color) const;
+
+private:
+
+	TWeakObjectPtr<const UObject> DisplayFont;
+	TWeakObjectPtr<const UObject> BodyFont;
+	FName DisplayTypefaceName;
+	FName BodyTypefaceName;
+};

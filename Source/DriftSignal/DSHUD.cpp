@@ -273,7 +273,7 @@ void ADSHUD::DrawHUD()
 void ADSHUD::TrackScreenFade(ADriftSignalPlayerController* Controller, float RealNow)
 {
 	const EDSMenuMode Mode = Controller->GetMenuMode();
-	if (Mode == EDSMenuMode::Playing && LastMenuMode == EDSMenuMode::Title)
+	if (Mode == EDSMenuMode::Playing && LastMenuMode == EDSMenuMode::Title && !Controller->HasTitleStage())
 	{
 		FadeStartedAt = RealNow;
 		FadeSeconds = DriveFadeInSeconds;
@@ -386,6 +386,12 @@ void ADSHUD::DrawMenuOverlay(UFont* Font, ADriftSignalPlayerController* Controll
 		return;
 	}
 	CreditsStartedAt = -1.0f;
+
+	if (Mode == EDSMenuMode::Title || Mode == EDSMenuMode::Frequencies)
+	{
+		DrawTitleScreen(Controller, GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f);
+		return;
+	}
 
 	const float Dim = Mode == EDSMenuMode::Title || Mode == EDSMenuMode::Frequencies ? 0.55f : 0.72f;
 	DrawRect(FLinearColor(0.02f, 0.01f, 0.05f, Dim), 0.0f, 0.0f, Canvas->SizeX, Canvas->SizeY);
@@ -500,6 +506,7 @@ void ADSHUD::BeginPlay()
 		UE_LOG(LogDriftSignal, Log, TEXT("HUD style %s not found; using UDSHUDStyle defaults."), *StyleAsset.ToString());
 	}
 	Sonar.Build(GetWorld());
+	MenuText.Load(DisplayFont, BodyFont, DisplayTypeface, BodyTypeface);
 
 	// The level opens on the title screen: bring it up out of black.
 	FadeStartedAt = GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f;

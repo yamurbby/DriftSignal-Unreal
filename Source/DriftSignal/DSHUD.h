@@ -6,6 +6,8 @@
 #include "GameFramework/HUD.h"
 #include "DSHUDDial.h"
 #include "DSHUDSonar.h"
+#include "DSHUDText.h"
+#include "DSHUDCanvasBatch.h"
 #include "DriftSignalPlayerController.h"
 #include "DSHUD.generated.h"
 
@@ -71,6 +73,48 @@ public:
 	UPROPERTY(Config, EditDefaultsOnly, Category="Credits", meta=(ClampMin="1.0"))
 	float CreditsScrollSpeed = 45.0f;
 
+	// Menu screens (title, frequencies, later ending and credits). Fonts change here only.
+
+	/** Logo and large numbers. A UFont asset (import the TTF in the editor). Empty: engine Roboto. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FSoftObjectPath DisplayFont;
+
+	/** Menu lines, tagline, hints. A UFont asset. Empty: engine Roboto. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FSoftObjectPath BodyFont;
+
+	/** Typeface inside DisplayFont (for example Bold). Ignored when DisplayFont is empty (Roboto BoldItalic is used). */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FName DisplayTypeface;
+
+	/** Typeface inside BodyFont. Ignored when BodyFont is empty (Roboto Regular). */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FName BodyTypeface;
+
+	/** Accent only: the logo's slashes, the selection arrow, ENTER in hints, the last signal bar. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FLinearColor MenuAccentColor = FLinearColor(1.0f, 0.36f, 0.08f, 1.0f);
+
+	/** Selected menu line and logo letters. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FLinearColor MenuTextColor = FLinearColor(0.96f, 0.94f, 1.0f, 1.0f);
+
+	/** Unselected lines, tagline, small labels. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FLinearColor MenuMutedColor = FLinearColor(0.62f, 0.60f, 0.78f, 0.9f);
+
+	/** Dark purple shade behind the title text, fading out toward the screen's middle. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FLinearColor MenuShadeColor = FLinearColor(0.025f, 0.012f, 0.07f, 0.8f);
+
+	/** Frame line and wave line on the title. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FLinearColor MenuLineColor = FLinearColor(0.45f, 0.55f, 1.0f, 0.5f);
+
+	/** Small line above the logo. */
+	UPROPERTY(Config, EditDefaultsOnly, Category="Menu Look")
+	FString TitleRadioLine = TEXT("98.7 MHz — STATIC");
+
 	virtual void BeginPlay() override;
 	virtual void DrawHUD() override;
 
@@ -101,6 +145,16 @@ private:
 	const class UDSHUDStyle& GetStyle() const;
 
 	void DrawMenuOverlay(UFont* Font, class ADriftSignalPlayerController* Controller);
+
+	/** Title and frequencies screen (DSHUDTitle.cpp). */
+	void DrawTitleScreen(class ADriftSignalPlayerController* Controller, float RealNow);
+	/** Logo: DRIFT, accent slashes with a short flicker, SIGNAL. Returns the drawn height. */
+	float DrawLogo(float X, float Y, float SizePx, float RealNow);
+	/** Up/down arrows, SELECT, accent ENTER, CONFIRM (or the given words). */
+	void DrawKeyHint(float X, float Y, const TCHAR* Action, const TCHAR* KeyWord, const TCHAR* KeyAction, bool bArrows);
+
+	FDSHUDText MenuText;
+	FDSHUDCanvasBatch MenuBatch;
 	void DrawCredits(UFont* Font, float RealNow);
 	void TrackScreenFade(class ADriftSignalPlayerController* Controller, float RealNow);
 	void DrawScreenFade(float RealNow);

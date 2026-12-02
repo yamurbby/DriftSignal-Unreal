@@ -13,6 +13,8 @@
 #include "DSSignalSubsystem.h"
 #include "DSSignalZone.h"
 #include "DSGrayboxBuilder.h"
+#include "DSTitleStage.h"
+#include "EngineUtils.h"
 #include "DSScriptedInputComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
@@ -126,6 +128,18 @@ void ADriftSignalPlayerController::Tick(float Delta)
 {
 	Super::Tick(Delta);
 
+	// Possession resets the view to the car; keep the title camera while the title is up.
+	if (IsTitleMode())
+	{
+		if (ADSTitleStage* Stage = FindTitleStage())
+		{
+			if (GetViewTarget() != Stage)
+			{
+				SetViewTarget(Stage);
+			}
+		}
+	}
+
 	if (IsValid(VehiclePawn) && IsValid(VehicleUI))
 	{
 		VehicleUI->UpdateSpeed(VehiclePawn->GetChaosVehicleMovement()->GetForwardSpeed());
@@ -142,6 +156,12 @@ void ADriftSignalPlayerController::OnPossess(APawn* InPawn)
 
 	// subscribe to the pawn's OnDestroyed delegate
 	VehiclePawn->OnDestroyed.AddDynamic(this, &ADriftSignalPlayerController::OnPawnDestroyed);
+
+	// BeginPlay may open the title before the car is possessed; put it on the stage now.
+	if (IsTitleMode())
+	{
+		EnterTitleStage();
+	}
 }
 
 void ADriftSignalPlayerController::OnPawnDestroyed(AActor* DestroyedPawn)
@@ -173,7 +193,7 @@ int32 ADriftSignalPlayerController::GetMenuOptionCount() const
 {
 	switch (MenuMode)
 	{
-	case EDSMenuMode::Title: return 4;
+	case EDSMenuMode::Title: return 3;
 	case EDSMenuMode::Frequencies: return 1;
 	case EDSMenuMode::Credits: return 1;
 	case EDSMenuMode::Pause: return 5;
@@ -303,6 +323,34 @@ void ADriftSignalPlayerController::OpenTitle()
 	MenuMode = EDSMenuMode::Title;
 	MenuSelection = 0;
 	SetDrivingEnabled(false);
+	EnterTitleStage();
+}
+
+ADSTitleStage* ADriftSignalPlayerController::FindTitleStage()
+{
+	if (!bTitleStageSearched && GetWorld() != nullptr)
+	{
+		bTitleStageSearched = true;
+		for (TActorIterator<ADSTitleStage> It(GetWorld()); It; ++It)
+		{
+			TitleStage = *It;
+			break;
+		}
+	}
+	return TitleStage.Get();
+}
+
+void ADriftSignalPlayerController::EnterTitleStage()
+{
+	ADSTitleStage* Stage = FindTitleStage();
+	if (Stage == nullptr)
+	{
+		return;
+	}
+	const FTransform Spot = Stage->GetCarTransform();
+	PlaceCar(Spot.GetLocation(), Spot.Rotator());
+	SetViewTarget(Stage);
+	Stage->SetTitleActive(true);
 }
 
 void ADriftSignalPlayerController::OpenPause()
@@ -319,6 +367,17 @@ void ADriftSignalPlayerController::OpenPause()
 
 void ADriftSignalPlayerController::CloseMenuToDriving()
 {
+	if (IsTitleMode())
+	{
+		if (ADSTitleStage* Stage = FindTitleStage())
+		{
+			Stage->SetTitleActive(false);
+			if (GetPawn() != nullptr)
+			{
+				SetViewTargetWithBlend(GetPawn(), Stage->BlendToCarSeconds, VTBlend_EaseInOut, 2.0f);
+			}
+		}
+	}
 	SetPause(false);
 	MenuMode = EDSMenuMode::Playing;
 	MenuSelection = 0;
@@ -345,7 +404,7 @@ void ADriftSignalPlayerController::CloseCredits()
 		return;
 	}
 	MenuMode = EDSMenuMode::Title;
-	MenuSelection = 2;
+	MenuSelection = 0;
 }
 
 void ADriftSignalPlayerController::MenuUp()
@@ -382,10 +441,6 @@ void ADriftSignalPlayerController::MenuAccept()
 		{
 			MenuMode = EDSMenuMode::Frequencies;
 			MenuSelection = 0;
-		}
-		else if (MenuSelection == 2)
-		{
-			OpenCredits(false);
 		}
 		else
 		{
