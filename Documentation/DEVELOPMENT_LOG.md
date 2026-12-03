@@ -809,3 +809,7 @@ At 40 unitless the light did not show at all; 3000 showed a white pool, because 
 ## 2026-12-02 — Livery by projection
 
 The template body has no UV layout made for a wrap, and a Gemini image cannot follow one, so the masks are projected in local space instead. `SKM_SportsCar` is only a 4-vertex placeholder; the visible body is the static mesh `SM_SportsCar` on the Blueprint component `Chassis_Main` (slot 1 is the paint, slot 0 the chassis). Its local bounds are x −223..248, y ±114, z −2..121 cm. The Custom node's `Inputs` array was grown in two `set_properties` calls (first keeping the existing element, then renaming), as on 2026-11-25. Blue on black read faintly at night until `LiveryGlow` added it as emissive.
+
+## 2026-12-03 — Night freight street
+
+The first placement of the car in that street showed a wall: the capture came while the title-to-car camera blend was still running. A second capture a few seconds later was correct. The neon window at (1.6, 0.25, 4.0) read white; (0.55, 0.08, 1.5) keeps it purple. New rect and spot light actors default to lumens here: 600 lm (purple) and 2500 lm (dock) read right under the fixed exposure.

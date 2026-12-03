@@ -638,3 +638,11 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 ## 2026-12-02 — Font licenses in the packaged build
 
 - `RawAssets/Fonts/OFL-Exo2.txt` and `OFL-ShareTechMono.txt` added by the owner. `Tools/package_win64.bat` now copies them into `Licenses\` next to the exe (`%OUT%\Windows`, or `%OUT%` if that folder is missing) after a successful package, and stops with an error if the copy fails. Not run: the packaging script has still never been run.
+
+## 2026-12-03 — Night freight street (owner reference)
+
+- The street from the parking area to the pier ("Parking to pier", x = 0, y −55 to −193 m) now follows the owner's reference: left, a new loading dock (`Freight dock` building, `Freight dock ramp`, `Freight dock canopy`, kept 3 m off the road edge, nothing on the 14 m road) with a cool white lamp under the canopy that stutters now and then (`NF_DockLamp` spot light with the light function `M_DS_LampFlicker`, body `M_DS_LampFlickerFixture`, same flicker); right, a purple service window on Warehouse west (`NF_ServiceWindow`, `MI_DS_Neon_ServicePurple`, and a purple rect light onto the sidewalk and street).
+- Sea view at the street end: a far quay and two crane silhouettes across the water (builder boxes `Far quay`, `Far crane A/B …`) with small warm lights (`NF_HarborLight*`, `NF_CraneLight*`, `MI_DS_Neon_HarborLight`).
+- Readable right turn: a dark board on posts on the existing pier barrier at the street end with four glowing chevrons pointing right along the pier (`NF_Chevron*`, `MI_DS_Neon_Chevron`). The barrier line itself is unchanged, so the drift line through the T is not narrowed.
+- Level actors are in the outliner folder `NightFreight`; the builder boxes are map data. All saved through MCP; no C++.
+- Seen in PIE through MCP: an approach frame at y −78 m (dock, lamp, purple window and glow, sea, crane, chevrons) and a frame placed in the turn (chevrons, pier road to the right in the headlights) (`Saved/MCPShots/street/04_approach.png`, `07_in_turn.png`). The car was placed, not driven (`ds.Drive` did not move it after the teleport), and the in-turn camera looks along the old controller yaw. Not seen: the flicker in motion, the far lights after resizing to 1.6 m, cost on the RTX 3050 (two movable shadowless lights and one light function).
