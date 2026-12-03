@@ -713,10 +713,12 @@ void UDSDistrictDresser::DressStreetLights(ADSGrayboxBuilder& Builder, const UDS
 		{
 			Toward = FVector::ForwardVector;
 		}
-		// Turn the mesh's +Y toward the road. The pivot is taken as the foot of the pole.
+		// Turn the mesh's +Y toward the road, plus the yaw offset. The pole foot (StreetLightPoleOffsetCm) lands on the lamp base,
+		// so the spot lights under the builder's lamp heads stay under the mesh's head.
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Toward.Y, Toward.X)) - 90.0f + Dressing.StreetLightYawOffset;
 		const FQuat Rotation(FRotator(0.0f, Yaw, 0.0f));
-		const FVector Foot = Lamp.BaseMeters * DSDress::Cm - Rotation.RotateVector(FVector(0.0f, 0.0f, MeshBounds.Min.Z * Scale));
+		const FVector PoleLocal(Dressing.StreetLightPoleOffsetCm.X, Dressing.StreetLightPoleOffsetCm.Y, MeshBounds.Min.Z);
+		const FVector Foot = Lamp.BaseMeters * DSDress::Cm - Rotation.RotateVector(PoleLocal * Scale);
 		AddInstance(Light, nullptr, FTransform(Rotation, Foot, FVector(Scale)), false);
 	}
 	if (UMaterialInterface* Bulb = DSDress::LoadIfPresent(Dressing.StreetLightBulbMaterial))

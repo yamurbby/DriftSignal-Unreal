@@ -813,3 +813,15 @@ The template body has no UV layout made for a wrap, and a Gemini image cannot fo
 ## 2026-12-03 — Night freight street
 
 The first placement of the car in that street showed a wall: the capture came while the title-to-car camera blend was still running. A second capture a few seconds later was correct. The neon window at (1.6, 0.25, 4.0) read white; (0.55, 0.08, 1.5) keeps it purple. New rect and spot light actors default to lumens here: 600 lm (purple) and 2500 lm (dock) read right under the fixed exposure.
+
+## 2026-12-03 — Art review 01, round 1
+
+Each item was applied by a separate scene-builder run through MCP. `set_properties` on the builder stores values but does not run `OnConstruction`, so the editor view kept the old neon until the saved level was reloaded with `SceneTools.load_level` (`RerunConstructionScripts` is editor-only and not a UFUNCTION in 5.8). In PIE the builder rebuilds at BeginPlay anyway.
+
+The bright walls do not come from the lamps: they stay evenly lit with no lamp-pool lights at all. Sky light 0.24, moon 0.32 lux and the fixed +1.9 exposure on light wall material do it. With the wet reflections gone the asphalt reads near black (about 4, 6, 12 in the capture). Both are left for an owner decision on exposure/ambient.
+
+Spot lights in lumens get brighter when the cone narrows (`SpotLightComponent.cpp`), so the dock lamp dropped to 700 lm at 40°. The moon moved from yaw 200 (lit from the right, right building shadowed the street) to yaw 330; pitch −30 because at −35/−45 the left building's shadow stopped at the sidewalk. With cascaded shadows and PCF, `LightSourceAngle` does not soften edges; only PCSS (experimental) would, so it was left as is. The sky and water `MoonDirection` are plain vector parameters and were updated with it. The moon light is now 30 degrees up (the 2026-11-20 entry says 45).
+
+The owner's PIE shot showed no pool under a lamp and a bright band about 10 m ahead of the car. The lamp pool code puts each spot light straight down, 0.3 m under the builder head (1.6 m out from the pole), so a pool cannot sit 10 m away. The band matches the headlights (1500 cd, aimed 4° down from about 0.7 m), which on wet asphalt reflected away and now show on the matte ground. At 110 cd the lamp gave a fraction of that, so it was raised to 350 cd.
+
+The second owner shot showed lamp heads and pools disagreeing in every direction. `get_bounds` on `Street_Light_A_05`: x −4.6..90.3, y 357.9..373.8, z 0..307 cm. The arm runs along +X (so the saved yaw offset 90 was right; −90 was tried and reverted) and the pole stands at y ≈ 366, not at the pivot. Scaled ×2.44 to 7.5 m, that is about 8.9 m sideways along the road. The pole offset is a data value on the dressing asset, so another lamp mesh can set its own.

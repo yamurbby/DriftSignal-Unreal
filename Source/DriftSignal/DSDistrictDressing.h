@@ -181,6 +181,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models")
 	float StreetLightYawOffset = 0.0f;
 
+	/**
+	 * Where the foot of the pole sits in the mesh's own space, in unscaled cm (Z is ignored; the bounds bottom is used).
+	 * The mesh is placed so this point lands on the builder's lamp base. The default matches
+	 * Street_Light_A_05, whose pivot is about 3.66 m off the pole (about 9 m once scaled to the lamp height).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models")
+	FVector StreetLightPoleOffsetCm = FVector(0.0f, 365.8f, 0.0f);
+
 	/** Emissive material put on the street light's bulb slot, so every lamp head glows whether or not a spot light is near. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Models")
 	TSoftObjectPtr<UMaterialInterface> StreetLightBulbMaterial;
