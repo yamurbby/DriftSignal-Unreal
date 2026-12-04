@@ -3,8 +3,10 @@
 Bu dosya projenin görsel hedefini tanımlar. art-critic ve scene-builder agent'ları işe başlamadan önce bu dosyayı okur.
 
 ## Referanslar
-- Ana referans görsel: `Documentation/art/reference_port_night.png` (Gemini ile üretilen "Night Freight" liman sokağı)
-- Referanstan alınacaklar: ışık, renk, atmosfer, prop dili ve derinlik (arka plandaki liman). Bina tasarımları birebir kopyalanmayacak.
+- Liman: `Documentation/art/reference_port_night.png` (Gemini ile üretilen "Night Freight" liman sokağı)
+- Tepe yolu: `Documentation/art/reference_hillside_night.png` (Gemini, limanın üstünden geçen kıvrımlı yol)
+- Referanslardan alınacaklar: ışık, renk, atmosfer, prop dili ve derinlik. Bina tasarımları birebir kopyalanmayacak.
+- Hangi sahnede hangi referansın kullanılacağı aşağıdaki "Bölgeler" bölümünde yazıyor.
 
 ## Tek cümlelik hava
 Gece yarısı, sessiz ve kuru bir liman sokağı. Her şey karanlık, sadece birkaç sıcak lamba ve uzakta limanın ışıkları var. Asfalttaki eski lastik izleri burada daha önce birinin drift attığını söylüyor.
@@ -44,6 +46,31 @@ Doygunluk: düşük (vurgular dışında) · Kontrast: yüksek (karanlık sahned
 ## Prop dili
 Kalın metal babalar (bazıları sarı), elektrik direkleri ve aralarında kablolar, tel örgü çit, beton merdiven ve metal korkuluk, varil, yerde kablolar, kapıların üstünde saçak.
 
+## Bölgeler
+Tek bir bölge var, iki farklı havası var. Yukarıdaki palet, ışık ve atmosfer kuralları ikisi için de geçerli. Aşağıda sadece aralarındaki farklar yazıyor.
+
+### Liman / sanayi
+- Referans: `reference_port_night.png`
+- Kapalı ve dar: iki yanda büyük depolar, gökyüzü sadece yukarıda görünüyor
+- Odak noktası: yolun sonunda deniz ve vinçler
+- Yüzeyler: beton ve oluklu metal, yol kenarında bordür ve babalar
+
+### Tepe yolu
+- Referans: `reference_hillside_night.png`
+- Açık ve yüksek: bir yanda kaya duvarı, diğer yanda bariyer ve aşağıya doğru geniş manzara
+- Odak noktası: aşağıdaki liman. Liman sahnesindeki aynı vinçler ve turuncu ışıklar buradan da görünmeli, böylece iki bölge birbirine bağlanır.
+- Yüzeyler: daha yıpranmış asfalt (çatlak ve yama daha fazla), paslı metal bariyer ve ahşap direkler, toprak yol kenarı
+- Prop'lar: tek katlı küçük kulübeler (birinde mor vurgu ışığı), elektrik direkleri ve kablolar, seyrek ağaç ve çalılar
+- Işık: kulübe lambaları dışında yapay ışık neredeyse yok. Asıl ışık ay ışığı ve aşağıdaki limanın parıltısı.
+- Ton: liman referansından biraz daha sıcak (paslı bariyer, kahverengi toprak). Gökyüzü ve gece rengi aynı kalmalı.
+- Performans uyarısı: ağaç, çalı ve kaya bu bölgenin en pahalı kısmı. Ağaçlar seyrek olacak, uzaktaki bitkiler basit siluet olarak kalacak, foliage yoğunluğu düşük tutulacak.
+
+### Ortak kurallar (iki bölge de)
+- Gökyüzü, yıldızlar ve ufuktaki mavi pus aynı
+- Kuru, mat asfalt ve eski lastik izleri
+- Renkli ışık sadece küçük vurgu (mor ve camgöbeği)
+- Elektrik direkleri ve kablolar iki bölgede de var ve sahneyi birbirine bağlıyor
+
 ## Bilinçli farklar (referanstan alınmayacak şeyler)
 - "NIGHT FREIGHT" yazısı birebir kopyalanmayacak (kendi tabelamızı yapabiliriz)
 - KARAR BEKLİYOR: çatı ve zemindeki camgöbeği neon şeritler referansta yok. Oyunun kimliği mi, kaldırılacak mı? Kullanıcı karar verecek.
@@ -58,4 +85,4 @@ Kalın metal babalar (bazıları sarı), elektrik direkleri ve aralarında kablo
 
 ## Kamera açıları (karşılaştırma için hep aynı açılar kullanılır)
 1. Başlangıç noktası, araç arkası kamera, limana doğru bakış (ilk karşılaştırma bu açıyla yapıldı)
-2. Tepe yolu virajı (henüz belirlenmedi)
+2. Tepe yolu virajı, araç arkası kamera, bariyer sağda ve liman aşağıda görünecek şekilde (tam konum ilk tepe yolu incelemesinde belirlenecek)

@@ -2,7 +2,7 @@
 
 `Tools/package_win64.bat` asks Unreal Automation Tool to compile a Win64 Shipping game, cook the Graybox map and the assets it references, stage a pak, and copy the result to `D:\DriftSignal_Build`.
 
-This script was written and not run. There is no measured size or duration yet.
+First run 2026-12-03: succeeded on the third try (see "Known issue" below). Archive: 35 files, about 976 MB, in `D:\DriftSignal_Build\Windows`. The first full cook took about 19 minutes, most of it shader compiling; the next cook, with shaders cached, took under a minute. The packaged game was not started from the coding session.
 
 ## Before you run it
 
@@ -12,7 +12,7 @@ This script was written and not run. There is no measured size or duration yet.
 2. Close the Unreal editor. The cook launches `UnrealEditor-Cmd`, and a second editor on this machine will fight it for memory.
 3. Confirm `D:\UE_5.8\Engine\Build\BatchFiles\RunUAT.bat` is the 5.8 install.
 
-The editor startup map in `Config/DefaultEngine.ini` stays `VehicleBasic`. The script overrides the packaged default with the Graybox path it selected, so the gift build opens the district. `-map` is the only map passed to the cook, so VehicleBasic, the offroad level, and the time-trial level are not cooked.
+The editor startup map in `Config/DefaultEngine.ini` stays `VehicleBasic`. `GameDefaultMap` in the same file is `/Game/DriftSignal/Graybox` (since 2026-12-03), and that is what the packaged game opens. The script's `-ini:` overrides reach only the build and cook processes, not the staged config: the first package opened the template's daytime `VehicleBasic` map. `-map` is the only map passed to the cook, so VehicleBasic, the offroad level, and the time-trial level are not cooked.
 
 ## How to run
 
@@ -36,3 +36,7 @@ Not measured. On this laptop, a first Shipping cook of one small map plus the ve
 2. `-prereqs` stages the Visual C++ installer beside the game. If the other machine has never run an Unreal game, they should run that installer first.
 3. They unzip the folder and start `DriftSignal.exe`. No Epic Launcher and no Unreal install are required.
 4. Shipping builds do not register `ds.Goto`, `ds.ResetSignals`, `ds.UnlockAll`, or `ds.Respawn`.
+
+## Known issue (fixed 2026-12-03)
+
+The editor-only `AllToolsets` (MCP) plugin pulls in `GameFeatures`. The cook runs as `UnrealEditor-Cmd`, so GameFeatures loads there too and logs `Error: Asset manager settings do not include a rule for assets of type GameFeatureData` when no rule exists. UAT then stops with `ExitCode=25 (Error_UnknownCookFailure)`. `Config/DefaultGame.ini` now has a `PrimaryAssetTypesToScan` rule for `GameFeatureData` that scans the empty `/Game/Unused` folder, so nothing is added to the game.
