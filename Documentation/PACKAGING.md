@@ -7,6 +7,7 @@ First run 2026-12-03: succeeded on the third try (see "Known issue" below). Arch
 ## Before you run it
 
 - The third-party Fab packs are not in git. Package on the machine that has them (see "Setting up the project on a new computer" in `ASSET_REGISTRY.md`), or the build ships the plain graybox.
+- On a new machine, the pack materials also need their saved usage flag again, or the cooked game draws them as a checker: `bUsedWithInstancedStaticMeshes` on `M_Spec3d_ORM`, `M_OverviewFloor`, `M_StandardPBR` (Sayantan), `M_Wooden_Pallet` and the non-decal `M_MS_*` masters, and the glTF-imported pack instances (Containers, Freight container, Neon Signs, Vending Machine) reparented from the engine `M_GLTF` to `/Game/DriftSignal/Materials/M_DS_GLTF`. To check: `Tools/package_win64.bat Development`, run the exe with `-FORCELOGFLUSH`, and search its log for `usage flag`.
 
 1. Save the district as `Content/DriftSignal/Graybox` (see `M3_GRAYBOX.md`). The script also accepts `Content/DriftSignal/Maps/Graybox` if that file is the one on disk. It cooks whichever of those two exists, and prefers `Content/DriftSignal/Graybox` when both exist.
 2. Close the Unreal editor. The cook launches `UnrealEditor-Cmd`, and a second editor on this machine will fight it for memory.
