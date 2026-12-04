@@ -33,12 +33,19 @@ namespace DSDress
 		{
 			return nullptr;
 		}
+		// In the editor a missing pack is normal (packs are git-ignored) and is skipped quietly. A cooked game always tries
+		// the load and logs a miss, so a pack left out of the cook shows up in the log instead of as plain boxes.
 		const FSoftObjectPath& Path = Ptr.ToSoftObjectPath();
-		if (!FPackageName::DoesPackageExist(Path.GetLongPackageName()))
+		if (!FPlatformProperties::RequiresCookedData() && !FPackageName::DoesPackageExist(Path.GetLongPackageName()))
 		{
 			return nullptr;
 		}
-		return Ptr.LoadSynchronous();
+		T* Loaded = Ptr.LoadSynchronous();
+		if (Loaded == nullptr && FPlatformProperties::RequiresCookedData())
+		{
+			UE_LOG(LogDriftSignal, Warning, TEXT("Dressing asset %s did not load in the cooked game."), *Path.ToString());
+		}
+		return Loaded;
 	}
 
 	template <typename T>

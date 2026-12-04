@@ -661,3 +661,12 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 ## 2026-12-03 — First packaged build
 
 - `Tools/package_win64.bat` ran for the first time. The first full cook failed after about 19 minutes with UAT exit code 25: the editor-only `AllToolsets` plugin loads `GameFeatures` in the cook commandlet, which logs an Error when `GameFeatureData` has no asset manager rule. Added that rule to `Config/DefaultGame.ini` (scans the empty `/Game/Unused`). The next run succeeded: `D:\DriftSignal_Build\Windows`, 35 files, about 976 MB, font licenses copied. The packaged game was not started from the coding session.
+
+## 2026-12-05 — Packaged build showed plain boxes and checkered walls
+
+- Owner: in the packaged exe the district dressing was missing (checkered walls, orange signal column). The assets were in the pak. A Development package (`Tools/package_win64.bat Development`, new argument, output `D:\DriftSignal_Build_Dev`) logged the cause: pack materials drawn as instanced static meshes had no saved `bUsedWithInstancedStaticMeshes`, so the cooked game used the default (checkered) material. The editor sets that flag in memory without saving it.
+- Flag set and saved through MCP on 30 parent materials: `M_Spec3d_ORM`, `M_OverviewFloor`, `M_StandardPBR` (Sayantan), `M_Wooden_Pallet`, and the 26 Megascans masters `M_MS_*` (not the decal ones). These packs are git-ignored, so the fix lives on this machine; a new machine needs it again. A second Development run no longer logged them.
+- Still logged (not fixed yet): 14 materials of the Containers, Freight container, Neon Signs and Vending Machine packs.
+- `DA_SignalScan` was not cooked (reached only through a soft path in a C++ default), so signals fell back to class-default colors (the orange column). `/Game/DriftSignal` is now always cooked; it is in the new Shipping pak.
+- `DSLook` and the district dresser no longer skip a load on `DoesPackageExist` in a cooked game, and log a warning when a load fails.
+- Built: editor target succeeded. Packaged Development and Shipping (`D:\DriftSignal_Build`, 2026-12-05 00:39): both succeeded. The Shipping exe was not started by the coding session.

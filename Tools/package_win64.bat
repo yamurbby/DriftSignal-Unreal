@@ -5,7 +5,11 @@ rem RunUAT starts UnrealEditor-Cmd for the cook. Run this only when that is acce
 
 set "UE=D:\UE_5.8\Engine\Build\BatchFiles\RunUAT.bat"
 set "PROJECT=D:\DriftSignal\DriftSignal.uproject"
+rem Optional first argument: Shipping (default) or Development. Development keeps logs and the console and goes to its own folder.
+set "CONFIG=%~1"
+if "%CONFIG%"=="" set "CONFIG=Shipping"
 set "OUT=D:\DriftSignal_Build"
+if /I "%CONFIG%"=="Development" set "OUT=D:\DriftSignal_Build_Dev"
 set "CONTENT=D:\DriftSignal\Content\DriftSignal"
 set "MAP=/Game/DriftSignal/Graybox"
 
@@ -33,7 +37,7 @@ call "%UE%" BuildCookRun ^
 	-project="%PROJECT%" ^
 	-noP4 ^
 	-platform=Win64 ^
-	-clientconfig=Shipping ^
+	-clientconfig=%CONFIG% ^
 	-build -cook -stage -pak -archive -prereqs ^
 	-archivedirectory="%OUT%" ^
 	-map=%MAP% ^

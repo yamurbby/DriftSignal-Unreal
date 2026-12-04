@@ -825,3 +825,7 @@ Spot lights in lumens get brighter when the cone narrows (`SpotLightComponent.cp
 The owner's PIE shot showed no pool under a lamp and a bright band about 10 m ahead of the car. The lamp pool code puts each spot light straight down, 0.3 m under the builder head (1.6 m out from the pole), so a pool cannot sit 10 m away. The band matches the headlights (1500 cd, aimed 4° down from about 0.7 m), which on wet asphalt reflected away and now show on the matte ground. At 110 cd the lamp gave a fraction of that, so it was raised to 350 cd.
 
 The second owner shot showed lamp heads and pools disagreeing in every direction. `get_bounds` on `Street_Light_A_05`: x −4.6..90.3, y 357.9..373.8, z 0..307 cm. The arm runs along +X (so the saved yaw offset 90 was right; −90 was tried and reverted) and the pole stands at y ≈ 366, not at the pivot. Scaled ×2.44 to 7.5 m, that is about 8.9 m sideways along the road. The pole offset is a data value on the dressing asset, so another lamp mesh can set its own.
+
+## 2026-12-05 — Cooked materials and the usage flag
+
+Shipping writes no log, so the diagnosis needed a Development package. Stopping the game with a kill lost the buffered log tail once; `-FORCELOGFLUSH` keeps it. `FPackageName::DoesPackageExist` does check the IoDispatcher in a cooked game, so it was not the cause, but the cooked path now always tries the load and logs a miss. Fab glTF-style packs (Containers, Neon Signs, Vending Machine, Freight container) bring their own materials, which still need the flag.

@@ -23,12 +23,19 @@ namespace DSLook
 
 	UMaterialInterface* LoadOptionalMaterial(const TCHAR* ObjectPath)
 	{
+		// In the editor, skip a missing package quietly. A cooked game always tries the load: the existence check is
+		// only a shortcut, and when it is wrong there the whole look falls back to engine materials.
 		const FString PackageName = FPackageName::ObjectPathToPackageName(FString(ObjectPath));
-		if (!FPackageName::DoesPackageExist(PackageName))
+		if (!FPlatformProperties::RequiresCookedData() && !FPackageName::DoesPackageExist(PackageName))
 		{
 			return nullptr;
 		}
-		return LoadObject<UMaterialInterface>(nullptr, ObjectPath);
+		UMaterialInterface* Loaded = LoadObject<UMaterialInterface>(nullptr, ObjectPath);
+		if (Loaded == nullptr)
+		{
+			UE_LOG(LogDriftSignal, Warning, TEXT("Look material %s did not load; using the engine fallback."), ObjectPath);
+		}
+		return Loaded;
 	}
 
 	UMaterialInterface* LoadEmissiveMaterial()
