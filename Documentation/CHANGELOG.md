@@ -671,3 +671,8 @@ Plan for all three stages: `Documentation/PLAN_VISUAL_PASS_2.md`.
 - `DA_SignalScan` was not cooked (reached only through a soft path in a C++ default), so signals fell back to class-default colors (the orange column). `/Game/DriftSignal` is now always cooked; it is in the new Shipping pak.
 - `DSLook` and the district dresser no longer skip a load on `DoesPackageExist` in a cooked game, and log a warning when a load fails.
 - Built: editor target succeeded. Packaged Development and Shipping (`D:\DriftSignal_Build`, 2026-12-05 00:39): both succeeded. After the glTF fix, Shipping was packaged again (2026-12-05 02:46, 0 errors). The Shipping exe was not started by the coding session; the Development exe was, and its log was clean.
+
+## 2026-12-05 — Public archive
+
+- History rewritten before the repository went public as `DriftSignal-Unreal`: Co-authored-by lines removed from commit messages, and the author/committer email replaced with the GitHub noreply address. Full pre-rewrite mirror backup kept locally.
+- Added `README.md`: this is the Unreal Engine 5.8 + C++ prototype; the game moved to Godot after playtest feedback (https://github.com/yamurbby/DriftSignal); Fab/Megascans packs are not included for license reasons, so the project does not open in full without them.
