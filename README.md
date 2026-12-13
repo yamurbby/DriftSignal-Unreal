@@ -4,13 +4,9 @@
 
 This repository is the **Unreal Engine 5.8 + C++ prototype** of DRIFT//SIGNAL, a small night-time drift game. Hidden radio transmissions sit around a harbour district. Near one, the radio plays static and the HUD shows a target drift band. Holding a clean drift inside that band raises Clarity. At 100% the signal locks: a voice or music fragment plays, and a new layer joins the music. There is no points score.
 
-## The game moved to Godot
+## Project status
 
-After playtest feedback, development of DRIFT//SIGNAL moved to Godot. The current game is here:
-
-**https://github.com/yamurbby/DriftSignal**
-
-This repository is kept as an archive of the Unreal prototype and is not under active development.
+This is a finished prototype, kept as an archive. It is not under active development.
 
 ## What is in here
 
