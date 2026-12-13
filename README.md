@@ -4,6 +4,12 @@
 
 This repository is the **Unreal Engine 5.8 + C++ prototype** of DRIFT//SIGNAL, a small night-time drift game. Hidden radio transmissions sit around a harbour district. Near one, the radio plays static and the HUD shows a target drift band. Holding a clean drift inside that band raises Clarity. At 100% the signal locks: a voice or music fragment plays, and a new layer joins the music. There is no points score.
 
+![Main menu](Documentation/screenshots/menu.webp)
+
+| Tuning into a signal | Harbour overpass | Lookout |
+|:---:|:---:|:---:|
+| ![Concrete Echo signal with the Shallow / Mid / Deep drift bands](Documentation/screenshots/liman.webp) | ![Driving under the harbour overpass toward First Contact](Documentation/screenshots/first-contact.webp) | ![Lookout area, signal too weak to lock](Documentation/screenshots/lookout.webp) |
+
 ## Project status
 
 This is a finished prototype, kept as an archive. It is not under active development.
